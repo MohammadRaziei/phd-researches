@@ -22,7 +22,17 @@ __pycache__/
 *.synctex.gz
 *.fdb_latexmk
 *.vlog
-/*.pdf
+*.pdf
+
+# VS Code and other IDE files
+.vscode/
+.vscode-test/
+vscode-user-data/
+
+# Editor swap files
+*~
+*.swp
+*.swo
 
 # Lean specific files
 *.olean
