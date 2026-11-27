@@ -1,0 +1,21 @@
+(1) Fourier series of |sin| verified to 1e-9 at 5 random points
+(2) max over 2000 random configurations of sum_(i<j) / ((sum r)^2/pi) = 0.9938 (< 1)
+(3a) k=2: max tournament norm 1.000000   cot(pi/2k)=1.000000   2k/pi=1.2732
+(3a) k=3: max tournament norm 1.732051   cot(pi/2k)=1.732051   2k/pi=1.9099
+(3a) k=4: max tournament norm 2.414214   cot(pi/2k)=2.414214   2k/pi=2.5465
+(3a) k=5: max tournament norm 3.077684   cot(pi/2k)=3.077684   2k/pi=3.1831
+(3a) k=6: max tournament norm 3.732051   cot(pi/2k)=3.732051   2k/pi=3.8197
+(3b) q=1019 k=50: random max 13.30, interval 15.63, bound 2k/pi=31.83
+(3b) q=1019 k=133: random max 21.34, interval 26.00, bound 2k/pi=84.67
+(3b) q=2003 k=50: random max 13.46, interval 18.37, bound 2k/pi=31.83
+(3b) q=2003 k=133: random max 22.13, interval 30.05, bound 2k/pi=84.67
+(4) q=1019 L=9 w=4 k=229: true 0.9811, rigorous 0.5492, ok=True
+(4) q=1019 L=9 w=4 k=305: true 0.9992, rigorous 0.6615, ok=True
+(4) q=1019 L=9 w=4 k=509: true 1.0000, rigorous 0.7972, ok=True
+(4) q=2003 L=9 w=4 k=450: true 0.9928, rigorous 0.5490, ok=True
+(4) q=2003 L=9 w=4 k=600: true 1.0000, rigorous 0.6618, ok=True
+(4) q=2003 L=9 w=4 k=1001: true 1.0000, rigorous 0.7973, ok=True
+(4) q=4003 L=10 w=4 k=900: true 0.9950, rigorous 0.5493, ok=True
+(4) q=4003 L=10 w=4 k=1200: true 1.0000, rigorous 0.6620, ok=True
+(4) q=4003 L=10 w=4 k=2001: true 1.0000, rigorous 0.7973, ok=True
+(5) Weil count lower bound holds against brute force (q in 1019,2003,4003,10007; L=3..7; both signs)

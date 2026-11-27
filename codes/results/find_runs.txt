@@ -1,0 +1,8 @@
+first q=3 mod 4 with a run >= 17: q=5443 (longest run 17, starts at b=2516, sign -1)
+first q=3 mod 4 with a run >= 19: q=8867 (longest run 19, starts at b=2947, sign +1)
+first q=3 mod 4 with a run >= 21: q=10559 (longest run 22, starts at b=1, sign +1)
+first q=3 mod 4 with a run >= 23: q=18191 (longest run 28, starts at b=1, sign +1)
+first q=3 mod 4 with a run >= 25: q=18191 (longest run 28, starts at b=1, sign +1)
+first q=3 mod 4 with a run >= 27: q=18191 (longest run 28, starts at b=1, sign +1)
+first q=3 mod 4 with a run >= 29: q=31391 (longest run 30, starts at b=1, sign +1)
+q=18191: chi(1..28)=+1; k=1212; delta_S >= 1-4q/(pi^2 w k) = 0.53208 > 1/2: True

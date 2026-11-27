@@ -1,0 +1,7 @@
+q, L (longest run of equal symbols), log2 q | w=(L-1)//2, k=ceil(q/w), k/q | test-vector LB | actual delta(interval) if k<=3000 || k=floor(q/L): delta(interval)
+    2003  L= 9  log2q= 11.0 | w= 4 k=   501 k/q=0.250 | LB=0.849 | actual=0.999 || k=floor(q/L)=222: delta(interval)=0.722
+    8011  L=14  log2q= 13.0 | w= 6 k=  1336 k/q=0.167 | LB=0.887 | actual=0.992 || k=floor(q/L)=572: delta(interval)=0.745
+   20011  L=14  log2q= 14.3 | w= 6 k=  3336 k/q=0.167 | LB=0.899 | actual=n/a || k=floor(q/L)=1429: delta(interval)=0.746
+   40031  L=18  log2q= 15.3 | w= 8 k=  5004 k/q=0.125 | LB=0.898 | actual=n/a || k=floor(q/L)=2223: delta(interval)=0.834
+  100003  L=17  log2q= 16.6 | w= 8 k= 12501 k/q=0.125 | LB=0.898 | actual=n/a || k=floor(q/L)=5882: delta(interval)=n/a
+ 1000003  L=19  log2q= 19.9 | w= 9 k=111112 k/q=0.111 | LB=0.913 | actual=n/a || k=floor(q/L)=52631: delta(interval)=n/a

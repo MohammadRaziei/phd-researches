@@ -1,0 +1,14 @@
+name = "RIPProof"
+defaultTargets = ["RIPProof", "RIPCert"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.24.0"
+
+[[lean_lib]]
+name = "RIPProof"
+
+# core-Lean-only certificates (no Mathlib import); `lake build RIPCert`
+[[lean_lib]]
+name = "RIPCert"

@@ -1,0 +1,24 @@
+q=1019 k=67
+  random subsets (mean of 5)      0.470   (limit edge 2*sqrt(a(1-a)) = 0.4957)
+  interval {0..k-1}               0.547
+  first k quadratic residues      0.520
+  first k non-residues            0.524
+  mult. subgroup                  n/a (no odd divisor of q-1 in [k/2, 2k])
+q=2003 k=133
+  random subsets (mean of 5)      0.484   (limit edge 2*sqrt(a(1-a)) = 0.4980)
+  interval {0..k-1}               0.671
+  first k quadratic residues      0.520
+  first k non-residues            0.544
+  mult. subgroup, order m=143       0.651   (|S|=143, not exactly k)
+q=4003 k=266
+  random subsets (mean of 5)      0.488   (limit edge 2*sqrt(a(1-a)) = 0.4981)
+  interval {0..k-1}               0.630
+  first k quadratic residues      0.553
+  first k non-residues            0.536
+  mult. subgroup                  n/a (no odd divisor of q-1 in [k/2, 2k])
+q=8011 k=534
+  random subsets (mean of 5)      0.490   (limit edge 2*sqrt(a(1-a)) = 0.4989)
+  interval {0..k-1}               0.702
+  first k quadratic residues      0.582
+  first k non-residues            0.568
+  mult. subgroup, order m=445       0.716   (|S|=445, not exactly k)

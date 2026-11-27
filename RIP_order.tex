@@ -1,0 +1,1490 @@
+\documentclass[11pt]{article}
+
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{bm}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+
+\newtheorem{definition}{Definition}
+\newtheorem{construction}{Construction}
+\newtheorem{conjecture}{Conjecture}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
+
+% shorthand
+\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
+\newcommand{\RIP}{\mathrm{RIP}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\Hop}{\mathsf{H}}
+
+\title{Breaking the Square-root Bottleneck}
+\author{Arash Amini\\ \texttt{aamini@sharif.ir}}
+\date{August 12, 2015}
+
+\begin{document}
+\maketitle
+
+\begin{definition}
+A matrix $\bm{\Phi}_{m\times n}$ is said to satisfy the \emph{restricted isometry
+property} (RIP) of order $k$ with constant $0\le \delta_k<1$ if
+\begin{equation}
+  \forall\, \bm{x}_{n\times 1}\in\Sigma_k:\quad
+  1-\delta_k \;\le\; \frac{\norm{\bm{\Phi} \bm{x}}_2^2}{\norm{\bm{x}}_2^2} \;\le\; 1+\delta_k,
+\end{equation}
+where $\Sigma_k$ represents the set of all $k$-sparse vectors (vectors with at
+most $k$ non-zero elements). It is common to denote this property by
+$\RIP(k,\delta_k)$.
+\end{definition}
+
+\section*{Background}
+
+In the fields of compressed sensing and dimensionality reduction, it is
+desirable to be able to reconstruct a vector $\bm{x}$ in high dimensions from its
+projection $\bm{y}=\bm{\Phi} \bm{x}$ onto much lower dimensions, given that $\bm{x}$ is either
+sparse or approximately sparse in some transform domain. It is shown that
+stable recovery of $\bm{x}$ from $\bm{y}$ for all $\bm{x}\in\Sigma_k$ necessitates a weak form
+of RIP of order $2k$. On the other hand, $\RIP\bigl(2k,\delta_{2k}=\sqrt2-1\bigr)$
+is known to guarantee the stable recovery for a range of $\ell_1$-minimization
+techniques (basis pursuit). Also, there is a series of results increasing the
+acceptable range for $\delta_{2k}$ almost up to $0.5$.
+
+A well-studied result states that a random matrix $\bm{\Phi}_{m\times n}$ with
+zero-mean i.i.d.\ Gaussian entries and variance $\frac1m$ satisfies RIP of
+order $k$ with high probability if
+$m\ge O\!\left(k\log\frac nk\right)$; here, the choice of $\delta_k$ and the
+lower bound on the probability affect the scaling only by a constant.
+Baraniuk et al.\ showed that the Gaussian distribution can be relaxed to a
+large class of sub-Gaussian laws without changing the scaling form.
+
+Due to practical issues such as storage, implementation and other concerns,
+deterministic matrices $\bm{\Phi}$ that mimic random matrices in the sense of RIP
+are of great interest in applications. Unfortunately, the deterministic side
+of the story is far behind. The mainstream technique to deterministically
+construct a matrix $\bm{\Phi}$ with an RIP guarantee is to design a set of $n$
+unit-norm vectors in $\mathbb R^m$ or $\mathbb C^m$ with very small absolute
+cross correlations (known as \emph{coherence}). To better explain this
+concept, let $\bm{G}_{n\times n}$ be the Grammian matrix $\bm{\Phi}^{\Hop}\bm{\Phi}$. It is not
+difficult to show that the $\RIP(k,\delta_k)$ property of $\bm{\Phi}$ is equivalent
+to
+\begin{equation}
+  \norm{\bm{P}\,(\bm{G}_{n\times n}-\bm{I}_{n\times n})\,\bm{P}}\le\delta_k,
+\end{equation}
+where $\bm{P}$ is any diagonal projection matrix with exactly $k$ elements of $1$
+on the diagonal (the rest are zero), and $\bm{I}_{n\times n}$ stands for the
+identity matrix. As the $(i,j)$ element of $\bm{G}$ equals the inner product of the
+$i$th and $j$th columns of $\bm{\Phi}$, the diagonal elements of $\bm{G}$ shall all be
+$1$ if the columns of $\bm{\Phi}$ are unit-norm. Thus, $\bm{G}-\bm{I}$ amounts to the
+off-diagonal entries of $\bm{G}$. If the maximum cross-correlation among distinct
+columns of $\bm{\Phi}$ is $\mu$ in absolute value, then
+\begin{equation}
+  \norm{\bm{P}\,(\bm{G}_{n\times n}-\bm{I}_{n\times n})\,\bm{P}}\le (k-1)\mu .
+\end{equation}
+Therefore, such a $\bm{\Phi}$ satisfies $\RIP\bigl(k,\delta_k=(k-1)\mu\bigr)$, as
+long as $k<1+\frac1\mu$. However, the Welch bound states that for all
+$\bm{\Phi}_{m\times n}$ with $m\le n$, we have the universal bound
+\begin{equation}
+  \mu\;\ge\;\sqrt{\frac{n-m}{m(n-1)}} .
+\end{equation}
+For $m\le cn$ with $c<1$ (range of interest for the purpose of dimensionality
+reduction), this essentially implies $\mu\ge O(m^{-0.5})$, which leads to RIP
+orders $k$ up to $O(\sqrt m)$ (the \emph{square-root bottleneck}), or
+alternatively, $m\simeq O(k^2)$. Compared to the random matrices where
+$m\simeq O\!\left(k\log\frac nk\right)$, there is a huge scaling gap.
+
+The only available construction that avoids this approach is by Bourgain et
+al.\ which scales like $m\simeq O(k^{2-\epsilon})$ for $\epsilon\approx10^{-24}$.
+The design borrows ideas from additive combinatorics and forms the matrix
+$\bm{\Phi}$ using chirp functions (for each row, we fix $a,b$ and fill the row with
+the elements of the form $e^{j(am^2+bm)}$).
+
+\section*{Sensing Matrix}
+
+Below, I propose a matrix construction that I believe could potentially
+overcome the square-root bottleneck, but as of now, I have not been able to
+prove it.
+
+\begin{construction}
+Let $q\equiv3 \pmod 4$ be a prime and let
+$\{s_0,s_1,\dots,s_{\frac{q-1}{2}}\}\subset\mathbb Z_q$ with $s_0=0$ be
+quadratic residues modulo $q$. We construct the matrix
+$\bm{\Phi}_{\frac{q+1}{2}\times q}$ as follows:
+\begin{equation}
+  \bm{\Phi}_{\frac{q+1}{2}\times q}
+  = \operatorname{diag}\Bigl(\tfrac{1}{\sqrt q},\;
+      \underbrace{\sqrt{\tfrac2q},\dots,\sqrt{\tfrac2q}}_{\frac{q-1}{2}\ \text{times}}\Bigr)
+    \Bigl[\,e^{\,j\frac{2\pi}{q}s_i k}\,\Bigr]_{\substack{0\le i\le\frac{q-1}{2}\\[2pt] 0\le k\le q-1}}
+\end{equation}
+\end{construction}
+
+Obviously, the matrix in Construction~1 is a normalized Fourier submatrix, in
+which the first row that generates the DC coefficient is normalized
+differently. Further, the aspect ratio of the matrix is
+$\frac{q}{(q+1)/2}\approx2$, and unlike the random matrices does not provide
+much diversity. My conjecture regarding the RIP behavior of this matrix is:
+
+\begin{conjecture}
+The matrix $\bm{\Phi}_{\frac{q+1}{2}\times q}$ in Construction~1 satisfies
+$\RIP\bigl(\lfloor\tfrac{q}{15}\rfloor,\tfrac12\bigr)$.
+\end{conjecture}
+
+The scaling in Conjecture~1 matches that of random matrices. Hence, it might be
+quite difficult to prove. However, smaller RIP orders such as
+$O\bigl(q^{0.5+\epsilon}\bigr)$ are also sufficient to break the square-root
+bottleneck and improve the existing deterministic designs.
+
+\section*{Some Thoughts}
+
+The matrix $\bm{\Phi}$ in Conjecture~1 is not arbitrary and has some nice
+properties which I list below. In addition, I explain some of my ideas to
+attack the problem.
+
+\begin{enumerate}[leftmargin=*, itemsep=0.6em]
+
+\item It is straightforward to check that the columns of $\bm{\Phi}$ are unit-norm.
+In addition,
+\begin{equation}
+  \bm{A}=j\sqrt q\,\bigl(\bm{\Phi}^{\Hop}\bm{\Phi}-\bm{I}\bigr)
+\end{equation}
+is the adjacency matrix of the Paley digraph which is a quasi-random
+tournament. This implies that $\bm{A}$ is anti-symmetric with all non-diagonal
+elements being $\pm1$. Moreover, $\bm{A}$ has three distinct eigenvalues: $0$ with
+multiplicity $1$ and $\pm\sqrt q$, each with multiplicity $\frac{q-1}{2}$.
+
+\item The coherence value of $\bm{\Phi}$ is $\mu=\frac1{\sqrt q}$ which is almost
+equal to the Welch bound $\frac1{\sqrt{q+1}}$ for this matrix size. Thus,
+$\bm{\Phi}$ enjoys at least the $O(q^{0.5})$ RIP guarantee using Gershgorin's
+circle theorem. However, as $\bm{A}$ and all of its principal sub-matrices are
+anti-symmetric, it is possible to improve the existing RIP bounds by a
+$\sqrt2$ factor.
+
+\item As explained before, the condition $\RIP(k,\delta_k)$ on $\bm{\Phi}$ can be
+interpreted as follows: for any diagonal projection matrix $\bm{P}$ with $k$
+elements of $1$ on the diagonal (and the rest $0$), we shall have
+\begin{equation}
+  \norm{\bm{P}\bm{A}\bm{P}}\le\delta_k\,\norm{\bm{A}}.
+\end{equation}
+
+\item Let $a,b\in\mathbb Z_q$ with $a\neq0$, and form the permutation matrix
+$\bm{\Pi}_{a,b}$ associated with the one-to-one mapping
+$f_{a,b}:\mathbb Z_q\mapsto\mathbb Z_q$ satisfying $f(x)=ax+b$. The structure
+of $\bm{A}$ is such that for all diagonal projection matrices $\bm{P}$ (arbitrary
+number of non-zero elements on the diagonal), the two matrices $\bm{P}\bm{A}\bm{P}$ and
+$\bm{\Pi}_{a,b}^{T}\bm{P}\bm{A}\bm{P}\,\bm{\Pi}_{a,b}$ have the same spectrum. One can also show that
+\begin{equation}
+  \frac{1}{\tr(\bm{P})^2-\tr(\bm{P})}
+  \sum_{a=1}^{q-1}\sum_{b=0}^{q-1}\bm{\Pi}_{a,b}^{T}\,\bm{P}\bm{A}\bm{P}\,\bm{\Pi}_{a,b}=\bm{A} .
+\end{equation}
+
+\item For a given $\delta_k$, the recently proved Kadison--Singer conjecture
+demonstrates the existence of an integer $N(\delta_k)$ and diagonal
+projections $\bm{P}_1,\dots,\bm{P}_{N(\delta_k)}$ summing up to identity such that
+\begin{equation}
+  \forall\,1\le i\le N(\delta_k):\quad
+  \norm{\bm{P}_i\bm{A}\bm{P}_i}\le\delta_k\,\norm{\bm{A}}.
+\end{equation}
+If for an arbitrary diagonal projection $\bm{P}$ there exists a permutation matrix
+$\bm{\Pi}_{a,b}$, such that the support of $\bm{P}\bm{\Pi}_{a,b}$ (location of non-zero
+elements) is a subset of the support of any of the $\bm{P}_i$'s, then the above
+inequality also holds for $\bm{P}$. Unfortunately, for large values of $k$, this
+argument is not strong enough to include all diagonal projections $\bm{P}$ with $k$
+non-zero entries.
+
+\item A closer look at $\bm{P}\bm{A}\bm{P}$ reveals that we are looking at the spectrum of
+subgraphs of the Paley digraph. It is interesting to mention that the RIP of
+order $k$ on $\bm{\Phi}$ is closely related to the expander-type of inequality over
+the subgraphs of size $k$ (of the Paley digraph). However, a tighter deviation
+bound (than the standard one by Chung and Graham) is required to surpass the
+square-root bottleneck. Another fact here is that the induced subgraphs of
+the Paley digraph form quasi-random tournaments only if their size exceeds
+$O(q^{0.5})$, which coincides with the bound for breaking the square-root
+bottleneck.
+
+\item By considering $\tr\bigl((\bm{P}\bm{A}\bm{P})^4\bigr)$, we can prove RIP of order
+$k=O\bigl(q^{\frac23}\bigr)$ if the following statement holds:
+``In any subgraph of size $k$ of the Paley digraph there are
+$\frac1{16}k^4+O(k^3)$ induced subgraphs of size $4$ with exactly one
+directed cycle (the same number as expected in random digraphs).''
+
+\item If $\bm{x}_{q\times1}$ is a real-valued vector, then
+$\norm{\bm{\Phi} \bm{x}}^2=\norm{\bm{x}}^2$. In other words, the RIP inequalities hold with
+$\delta_k=0$ for all $k$, as long as the vector $\bm{x}$ is real-valued.
+
+\end{enumerate}
+
+\bigskip
+\noindent\rule{\linewidth}{0.5pt}
+\medskip
+
+\section*{Remarks (added after the original note)}
+
+\paragraph{1. Gram matrix of Construction~1.}
+Let $\omega=e^{j2\pi/q}$, $\chi$ the Legendre symbol modulo $q$ and
+$\bm X=[\chi(l-k)]_{k,l}$. For $k\neq l$ the inner product of columns $k$ and $l$ of $\bm\Phi$ is
+\begin{equation}
+\begin{split}
+\frac1q\Bigl(1+2\sum_{s\in\mathrm{QR}}\omega^{s(l-k)}\Bigr)
+  &=\frac1q\sum_{t\in\mathbb Z_q}\omega^{t^2(l-k)}\\
+  &=\frac{\chi(l-k)}{q}\,j\sqrt q ,
+\end{split}
+\end{equation}
+by the quadratic Gauss sum (here $q\equiv3\pmod 4$ is used). Hence
+\begin{align}
+\bm\Phi^{\Hop}\bm\Phi&=\bm I+\frac{j}{\sqrt q}\,\bm X,\\
+\bm A&=j\sqrt q\,(\bm\Phi^{\Hop}\bm\Phi-\bm I)=-\bm X .
+\end{align}
+Since $\bm X$ is real and anti-symmetric with $\bm X\bm X^{T}=q\bm I-\bm J$,
+the eigenvalues of $\bm A$ are $0$ (once) and $\pm j\sqrt q$ (each
+$\frac{q-1}{2}$ times), i.e.\ the eigenvalues in item~1 are $\pm j\sqrt q$ and
+not $\pm\sqrt q$. The same formula gives item~8 at once: for real $\bm x$,
+$\bm x^{T}\bm X\bm x=0$, so $\norm{\bm\Phi\bm x}_2^2=\norm{\bm x}_2^2$.
+
+\paragraph{2. Conjecture~1 fails numerically; the constant $1/15$ matches typical, not worst-case, subsets.}
+For a $k$-subset $S$ of the columns put
+$\delta_S=\norm{\bm\Phi_S^{\Hop}\bm\Phi_S-\bm I}=\frac1{\sqrt q}\norm{\bm X_S}$
+(spectral norm; $\bm X_S$ is anti-symmetric, so its singular values are the
+absolute values of its eigenvalues). $\RIP(k,\delta)$ means $\delta_S\le\delta$
+for \emph{all} $|S|=k$.
+
+\smallskip\noindent\emph{(a) Typical subsets.} By Remark~1, $\bm G-\bm I$ has
+eigenvalues $\pm1$ (and one $0$), i.e.\ $\bm\Phi$ is a tight frame with frame
+bound $2$. For a uniformly random $S$ with $|S|=\alpha q$, the spectrum of
+$\bm\Phi_S^{\Hop}\bm\Phi_S-\bm I$ is then (by free compression of the law
+$\frac12(\delta_{1}+\delta_{-1})$; this is the Kesten--McKay law of
+\cite{magsino2019kestenmckay}) supported on
+\begin{equation}
+  \bigl[-2\sqrt{\alpha(1-\alpha)},\;2\sqrt{\alpha(1-\alpha)}\bigr].
+\end{equation}
+I derived this edge myself and checked it numerically; I did not check it
+against the statement in \cite{magsino2019kestenmckay}. At $\alpha=\frac1{15}$ it
+equals $0.4989<\frac12$, and it reaches $\frac12$ exactly at
+$\alpha^\ast=\frac12\bigl(1-\frac{\sqrt3}{2}\bigr)\approx0.0670\approx\frac1{14.93}$.
+So $1/15$ is essentially the largest constant for which \emph{typical} subsets
+satisfy $\delta_S<\frac12$. (An earlier draft of this remark used the
+semicircle edge $2\sqrt{k/q}$, which is not the right limit for this matrix.)
+Numerically (random subsets, $\delta_S$ computed from $\bm X_S$; $12$ samples
+each):
+\begin{table}[H]
+\centering
+\caption{Random subsets with $k=\lfloor q/15\rfloor$: mean and maximum $\delta_S$ over $12$ samples, next to the typical-subset edge $2\sqrt{\alpha(1-\alpha)}$.}\label{tab:random-subsets}
+\begin{tabular}{rrccc}
+\hline
+$q$ & $k=\lfloor q/15\rfloor$ & mean $\delta_S$ & max $\delta_S$ & $2\sqrt{\alpha(1-\alpha)}$ \\
+\hline
+1019  & 67   & 0.469 & 0.480 & 0.4989 \\
+4003  & 266  & 0.486 & 0.494 & 0.4989 \\
+10007 & 667  & 0.4935 & 0.4979 & 0.4989 \\
+20011 & 1334 & 0.4953 & 0.4982 & 0.4989 \\
+\hline
+\end{tabular}
+\end{table}
+The mean approaches the predicted edge from below as $q$ grows. For
+$\alpha=\frac1{30}$ the same experiment gives $0.3551$ (mean) versus the edge
+$0.3590$ at $q=20011$.
+
+\smallskip\noindent\emph{(b) Worst-case subsets.} RIP needs \emph{all}
+subsets, and a simple hill-climbing search (start from a random $S$; repeatedly
+swap the vertex with the smallest weight in the top eigenvector of $\bm X_S$ for the
+outside vertex with the largest overlap with it, keeping the swap if the top
+eigenvalue does not decrease; $300$--$400$ steps) finds subsets with much
+larger $\delta_S$:
+\begin{table}[H]
+\centering
+\caption{Hill-climbing search ($300$--$400$ steps): largest $\delta_S$ found at several ratios $k/q$ for $q=2003$ and $q=4003$, next to the typical-subset edge.}\label{tab:worst-case}
+\begin{tabular}{rrcc}
+\hline
+$k/q$ & $q=2003$ & $q=4003$ & typical edge \\
+\hline
+$1/15$  & 0.725 & 0.739 & 0.499 \\
+$1/20$  & 0.648 & 0.667 & 0.436 \\
+$1/30$  & 0.554 & 0.569 & 0.359 \\
+$1/50$  & 0.427 & 0.455 & 0.280 \\
+$1/100$ & 0.276 & 0.315 & 0.199 \\
+\hline
+\end{tabular}
+\end{table}
+(values are lower bounds for $\delta_k$, computed via the Gram formula of
+Remark~1). I verified one instance directly on the explicit matrix of
+Construction~1: for $q=1019$, $k=\lfloor q/15\rfloor=67$, a hill-climbed subset
+gives $\sigma_{\min}^2(\bm\Phi_S)=0.3077$ and $\sigma_{\max}^2(\bm\Phi_S)=1.6923$,
+so $\delta_S=0.6923>\frac12$. Hence $\RIP(\lfloor q/15\rfloor,\frac12)$ fails at
+$q=1019$, and by the search also at $q=2003,4003$. (A plain random subset
+already gives $\delta_S=0.5026>\frac12$ at $q=2003$, $k=133$, directly from the
+matrix; this is a finite-size fluctuation above the limiting edge $0.4989$.)
+
+The worst-case values grow with $q$ at fixed $k/q$, which is consistent with
+the polylogarithmic loss in the conjecture of \cite{bfmw2013road}: a fixed
+constant $\delta<\frac12$ at linear order $k=cq$ looks false even for small $c$
+(at $c=\frac1{30}$ already for $q\approx4000$; $c=\frac1{50}$ is still below
+$\frac12$ there but increasing in $q$). These are lower bounds on $\delta_k$ from a
+heuristic search, not a proof; the search can only increase them.
+
+\smallskip\noindent\emph{(c) Scaling at fixed $k/q$.} Same search ($300$ steps,
+$2$ restarts; for the last column $1200$ steps with randomised choice among the
+five best candidates), larger $q$; entries are lower bounds for $\delta_k$:
+\begin{table}[H]
+\centering
+\caption{Lower bounds on $\delta_k$ from the swap search at fixed $k/q$, for $q=1019,\dots,8011$.}\label{tab:scaling}
+\begin{tabular}{rcccc}
+\hline
+$k/q$ & $q=1019$ & $q=2003$ & $q=4003$ & $q=8011$ \\
+\hline
+$1/30$  & 0.513 & 0.554 & 0.566 & 0.576 \\
+$1/50$  & 0.376 & 0.434 & 0.460 & 0.478 \\
+$1/100$ & 0.198 & 0.275 & 0.311 & 0.344 \\
+\hline
+\end{tabular}
+\end{table}
+For $q\ge4003$ the ratio $\delta_k/\sqrt{k/q}$ lies in $3.0$--$3.4$, i.e.\ roughly
+$\delta_k\approx3\sqrt{k/q}$ there; for the smaller $q$ it is lower (from $1.98$ at
+$q=1019,\ k/q=1/100$ up to $3.07$), so the ratio itself increases with $q$. Taken at
+face value this would give $\delta_k\le\frac12$ only for $k/q\lesssim\frac1{36}$
+(the largest tested ratio staying below $\frac12$ at $q=8011$ was $1/50$, but
+only barely: $0.376,\,0.434,\,0.460,\,0.478$ for $q=1019,\dots,8011$, still
+increasing, so $1/50$ is unlikely to survive for larger $q$). The search
+stalls in local optima after about $300$ steps (longer runs changed the values
+by $\le0.01$ for $q\le4003$ and by about $0.016$ at $q=8011$), so these numbers
+are underestimates of the true worst case.
+Whether the growth continues, as the $\log$ factor in \cite{bfmw2013road}
+suggests, or saturates, I cannot tell from these runs. A corrected conjecture
+such as $\RIP(\lfloor q/50\rfloor,\frac12)$ is therefore supported only for
+$q\le8011$, is unproven, and probably fails for larger $q$; a statement with a
+$\mathrm{polylog}\,q$ loss in $k$ is the safer form.
+
+\smallskip\noindent\emph{(d) Structured subsets, no search.} The failure in (b)
+does not depend on a heuristic search: simple deterministic subsets already give
+$\delta_S>\frac12$ at $k=\lfloor q/15\rfloor$ (script \texttt{codes/check\_structured.py},
+output in \texttt{codes/results/structured.txt}):
+\begin{table}[H]
+\centering
+\caption{Structured subsets without any search ($k=\lfloor q/15\rfloor$): $\delta_S$ for a random subset, an interval, the quadratic residues, the non-residues and a multiplicative subgroup (script \texttt{codes/check\_structured.py}).}\label{tab:structured}
+\begin{tabular}{rrccccc}
+\hline
+$q$ & $k$ & random & interval & QR & non-QR & subgroup \\
+\hline
+1019 & 67  & 0.470 & 0.547 & 0.520 & 0.524 & --\\
+2003 & 133 & 0.484 & 0.671 & 0.520 & 0.544 & 0.651 ($m=143$)\\
+4003 & 266 & 0.488 & 0.630 & 0.553 & 0.536 & --\\
+8011 & 534 & 0.490 & 0.702 & 0.582 & 0.568 & 0.716 ($m=445$)\\
+\hline
+\end{tabular}
+\end{table}
+(``random'': mean of $5$ random $k$-subsets; ``interval'': $\{0,\dots,k-1\}$;
+``QR''/``non-QR'': the first $k$ quadratic residues/non-residues; ``subgroup'':
+multiplicative subgroup of odd order $m\in[k/2,2k]$, which exists only for some
+$q$ and has $|S|=m\ne k$, shown for information only.) Since
+$\bm X_S$ depends only on differences, one interval suffices. For $q=2003$ and
+$q=8011$ I checked the interval directly on the explicit matrix
+$\bm\Phi$: $\sigma^2_{\min},\sigma^2_{\max}=0.3285,\,1.6715$ and
+$0.2978,\,1.7022$, i.e.\ $\delta_S=0.6715$ and $0.7022$. So already an interval of
+length $\lfloor q/15\rfloor$ violates $\RIP(\lfloor q/15\rfloor,\frac12)$ for these
+four $q$. The interval values are not monotone in $q$
+($0.547,\,0.671,\,0.630,\,0.702$), so the arithmetic of $q$ matters; I make no
+claim about their dependence on $q$ from four data points.
+
+\section*{Literature search (added)}
+
+\paragraph{3. Where Construction~1 appears in the literature.}
+Construction~1 is the \emph{Paley equiangular tight frame} (Paley matrix),
+introduced via Paley tournaments in \cite{renes2007paley}; it is an ETF, so its
+coherence meets the Welch bound \cite{welch1974lower}. Satake
+\cite{satake2021paley} treats all odd primes, including $q\equiv3\pmod 4$ (the case
+outside the scope of \cite{bmm2017conditional}), with $\frac{q+1}{2}\times(q+1)$ rows/columns
+(Construction~1 is that matrix with one column deleted, which preserves RIP) and re-derives the Gram
+formula of Remark~1 above (his Lemma~12; full text read).
+
+\begin{itemize}[leftmargin=*, itemsep=0.4em]
+\item \textbf{Conditional results.} Under a character-sum conjecture of Chung
+\cite{chung1994weil}, Bandeira--Mixon--Moreira \cite{bmm2017conditional} show
+that the Paley matrix breaks the square-root bottleneck for $q\equiv1\pmod4$ (as described in
+\cite{satake2021paley}; I have read only the abstract of \cite{bmm2017conditional}).
+Satake \cite{satake2021paley} extends this to $q\equiv3\pmod4$ under the Paley
+graph conjecture (the Chor--Goldreich property $P(\alpha,\beta)$
+\cite{chorgoldreich1988unbiased}): $\RIP\bigl(q^{\tau+\beta_0},\,q^{\tau-1/2+o(1)}\bigr)$
+for suitable $\tau,\beta_0$, hence order $\Omega(q^{\gamma})$ with $\gamma>\frac12$.
+The proof goes through flat RIP, not through $\norm{\bm P\bm A\bm P}$ directly,
+and does \emph{not} give $k\asymp q$. For $q\equiv3\pmod4$ the character-sum conjecture
+used in \cite{bmm2017conditional} is vacuous ($\sum_{s_1,s_2\in S}\chi(s_1-s_2)=0$ because $\chi(-1)=-1$), which
+is why \cite{satake2021paley} needs the Paley graph conjecture (his Conjectures~6, 7; full text read).
+\item \textbf{The expected truth (a conjecture, not a theorem).}
+Bandeira--Fickus--Mixon--Wong \cite{bfmw2013road} state as Conjecture~25 (numbering of arXiv:1202.1234v2;
+I read the pages around it in full text), in my paraphrase: \emph{the Paley ETF has the $(K,\delta)$-RIP
+for some $\delta<\sqrt2-1$ whenever $K\le Cp/\log^{\alpha}p$, for some universal constants $C$ and $\alpha$.}
+The exponent $\alpha$ is left unspecified, and they work with primes $p\equiv1\pmod4$ only.
+\cite{satake2021paley} quotes the conjecture as $K\ge C_\delta\,p/\mathrm{polylog}\,p$ and remarks that he knows of no
+evidence against the same expectation for $p\equiv3\pmod4$; that is a belief, not a result.
+The only support in \cite{bfmw2013road} is heuristic: replacing the quadratic residues by random rows and
+applying a random-partial-Fourier theorem gives $\delta^2\approx C'K\log^2K\log^2p/p$, i.e.\
+$\delta\approx\sqrt{K/p}\,\log K\,\log p$. Unconditionally they prove only $\delta_K<1$ for $K\le M$
+(their Lemma~22, via the spark). So $\sqrt{K/q}\,\log K\,\log q$ is the heuristic, not the text of the
+conjecture; it corresponds to $\alpha\approx4$ if $\log K\asymp\log q$ (my reading of their displayed formula;
+they do not state it). The conjecture is consistent with Remark~2 above: order $q/\mathrm{polylog}\,q$, not $cq$.
+\item \textbf{Converse directions.} Satake \cite{satake2021paley} shows that RIP
+of the Paley matrix beating $\sqrt q$ implies new bounds on transitive
+subtournaments of the Paley tournament; \cite{satake2024extractor} shows (for
+$q\equiv1\pmod4$) that it implies the Chor--Goldreich conjecture on the Paley
+graph extractor. So a proof of Conjecture~1 would settle hard questions on
+both sides.
+\item \textbf{Unconditional explicit constructions.} Until 2026 only
+\cite{bdfkk2011explicit} (improved in \cite{mixon2015explicit} and
+\cite{fks2022update}) beat $m\simeq k^2$, with an exponent gap of order $10^{-7}$.
+A preprint of 10 November 2026, \cite{kummerle2026twothirds}, claims an unconditional explicit family with
+$k=m^{2/3-o(1)}$, built from the strongly regular graph $\mathrm{VO}^-_4(p)$ ($p\equiv3\pmod4$) and an incidence
+theorem of Zahl. It is version~1 and unrefereed; the authors state that the proof was found with AI assistance and
+formalised in Lean. I read its full text but did not check the proof or the Lean code. It is \emph{not} about the
+Paley ETF: its method uses only $|\bm\Phi^*\bm\Phi|$, and for an equiangular frame this stops at
+$k=o(\sqrt m)$ (here $\||\bm G_S-\bm I|\|=(k-1)/\sqrt q$ for every $k$-subset $S$, since all off-diagonal entries have modulus $1/\sqrt q$), so the Paley matrix needs phase
+cancellation; the same preprint still lists the Paley results as conditional
+\cite{bmm2017conditional,satake2021paley}. Mixon's exposition \cite{mixon2015explicit} also records two tools:
+flat RIP $\Rightarrow$ RIP with a $150\log K$ loss, and
+$(K,\delta)$-RIP $\Rightarrow(sK,2s\delta)$-RIP.
+\item \textbf{Legendre-symbol Bernoulli matrices} (a different matrix, filled
+with Legendre symbols) are studied in \cite{bfmm2014legendre}; only a
+derandomised version is proved.
+\item \textbf{Same matrix, other hypothesis.} Arian and Yilmaz (as cited in
+\cite{satake2021breaking}; I have not seen the paper) obtain, under a different
+number-theoretic conjecture and for $q\equiv3\pmod4$, $\RIP(K,\delta)$ of the
+$\frac{q+1}{2}\times q$ matrix --- this is exactly Construction~1 --- for
+$K<q^{5/7}/2$ and $\delta<1/\sqrt2$ (the figure $q^{5/7}$ comes from this secondhand citation; a literature database confirmed
+that the paper exists and that its abstract is conditional, but the abstract did not show $q^{5/7}$, and I did not read the paper).
+Satake--Gu \cite{satake2021breaking}
+extend Satake's conditional result to higher power residues.
+\item \textbf{Spectral approach.} Kunisky \cite{kunisky2024spectral} notes that
+RIP of the Paley ETF amounts to all small principal submatrices of the Gram
+matrix being uniformly close to a multiple of the identity, proves Kesten--McKay
+limits for Paley subgraphs on structured vertex sets conditionally on
+character-sum estimates, and conjectures convergence of the minimum eigenvalue
+to the left edge of that law. An appendix shows that these precise conjectures
+do \emph{not} extend to arbitrary induced subgraphs of order $\Theta(p)$, which
+the author takes as evidence that this approach may not be the right one for
+RIP. Random subensembles are treated in \cite{magsino2019kestenmckay}. Clique
+side: the degree-4 sum-of-squares bound is $\Omega(p^{1/3})$
+\cite{kunisky2023sos}. Clum--Mixon \cite{clum2022derandomized} remark that the
+Paley ETF conjecture can be attacked via flat RIP conditional on Legendre-symbol
+cancellation conjectures.
+\item \textbf{Random-model benchmark (2026).} Burstein--Iosevich--Krause
+\cite{burstein2026entropic} prove that for an $n\times n$ matrix $H$ with
+unimodular entries and $H^*H=nI$ (e.g.\ the DFT), Bernoulli row selection with
+$m\ge C_{\varepsilon}\,r\log\frac{2en}{r}\log(2r)$ rows ($m\le n/2$) preserves
+the norm of all $r$-sparse vectors up to $1\pm\varepsilon$ with high
+probability. The factor $\log(2r)$ persists, so this gives nothing at
+$r\asymp n$, in line with the $q/\mathrm{polylog}\,q$ scaling above. (Abstract
+only; I have not checked the constants.)
+\item \textbf{Paving.} Ferudun \cite{ferudun2026paving} gives an
+$\varepsilon$-paving of symmetric zero-diagonal weighing matrices $W$ with
+$W^2=dI$ (including Paley conference matrices) into at most
+$\lceil36\varepsilon^{-q}\rceil$ parts. The note is self-described as
+unrefereed, treats symmetric (not the skew, $q\equiv3\pmod4$) case, and yields
+one fixed partition into $O(\varepsilon^{-2})$ blocks, i.e.\ the same
+limitation as in item~5 of the original note: it does not control $\bm P\bm A\bm P$
+for \emph{all} $k$-subsets.
+\end{itemize}
+
+\paragraph{4. A necessary consequence of Conjecture~1.}
+Let $U\subset\mathbb Z_q$ induce a transitive subtournament of the Paley
+tournament with $|U|=u$. Ordering $U$ along the transitive order, the
+principal submatrix of $\bm A$ on $U$ is the $u\times u$ matrix
+$\bm T=\bigl[\operatorname{sgn}(k-j)\bigr]_{j,k}$ (up to sign), whose
+eigenvalues are $\pm j\cot\frac{(2i-1)\pi}{2u}$, so
+$\norm{\bm T}=\cot\frac{\pi}{2u}\sim\frac{2u}{\pi}$ (checked numerically for
+$u=10,50,200$). By item~3, $\RIP(k,\tfrac12)$ with $k\ge u$ forces
+$\norm{\bm T}\le\frac12\sqrt q$, hence
+\begin{equation}
+  u\;\le\;\Bigl(\frac{\pi}{4}+o(1)\Bigr)\sqrt q\;\approx\;0.79\sqrt q .
+\end{equation}
+(Satake's elementary bound $\norm{\bm T}\ge\sqrt{(u^2-1)/3}$ gives
+$u\le\sqrt{\tfrac34 q+1}\approx0.87\sqrt q$; see \cite{satake2021paley}, Thm.~15.)
+Since $u=O(\sqrt q)\le q/15$, this applies to Conjecture~1. The best
+unconditional bound I am aware of is $u\le1+\sqrt{2q-1}\approx1.41\sqrt q$,
+obtained in \cite{satake2021paley} (Appendix) from \cite{hanson2021refined}.
+So even this weakest consequence of Conjecture~1 would improve the current
+bound by a factor $\approx1.8$.
+
+\paragraph{5. Numerical check of the idea in item~7.}
+Read literally, ``$\frac1{16}k^4+O(k^3)$ induced subgraphs of size $4$'' cannot
+count $4$-subsets (there are only $\binom k4\approx k^4/24$ of them), so I read
+it as the number of ordered $4$-tuples forming a directed $4$-cycle, i.e.\ as
+$\tr(\bm D_S^4)$ for the $0/1$ tournament matrix $\bm D_S$ (probability $2^{-4}$
+for each of $k^4$ ordered tuples in a random tournament). What the RIP argument
+actually uses is the consequence
+\begin{equation}
+  \norm{\bm A_S}^4\;\le\;\tr(\bm A_S^4)\;\le\;C\,k^3
+  \quad\text{for all }|S|=k
+  \;\Longrightarrow\;
+  \delta_S\le\frac{(C k^3)^{1/4}}{\sqrt q},
+\end{equation}
+which gives $\RIP(k,\delta)$ for $k\le(\delta^4q^2/C)^{1/3}\asymp q^{2/3}$. I
+tested whether $\tr(\bm A_S^4)/k^3$ stays bounded, for random $S$ and for $S$
+found by local search (swaps maximising either $\lambda_{\max}$ or $\tr(\bm A_S^4)$
+itself):
+\begin{table}[H]
+\centering
+\caption{$\tr(\bm A_S^4)/k^3$ for random subsets and for subsets found by local search, at $k\asymp q^{2/3}$ and at $k=q/30$.}\label{tab:tr4-check}
+\begin{tabular}{rrrccc}
+\hline
+$q$ & $k$ & regime & random & climb ($\lambda_{\max}$) & climb ($\tr$) \\
+\hline
+2003 & 159 & $q^{2/3}$ & 1.88 & 2.23 & 2.17 \\
+2003 & 66  & $q/30$    & 1.90 & 3.43 & 2.61 \\
+4003 & 252 & $q^{2/3}$ & 1.91 & 2.21 & 2.09 \\
+4003 & 133 & $q/30$    & 1.92 & 2.79 & 2.29 \\
+8011 & 400 & $q^{2/3}$ & 1.94 & 2.16 & 2.03 \\
+8011 & 267 & $q/30$    & 1.95 & 2.42 & 2.13 \\
+\hline
+\end{tabular}
+\end{table}
+Random subsets give $\approx2$ (the Wigner value), and the searched subsets stay
+below $3.5$ with no growth in $q$ at $k\asymp q^{2/3}$. So the hypothesis of
+item~7 is numerically plausible in this range, but it is a statement about
+\emph{all} $k$-subsets and the search is heuristic. Even if it holds with
+$C\approx3.5$, it only yields $\RIP(k,\frac12)$ for $k\lesssim0.26\,q^{2/3}$,
+and it is not implied by the pseudorandomness of the Paley tournament for
+$k\ll q$, which is exactly the hard part (the trivial bound
+$\tr(\bm A_S^4)\le q\,k^2$ is useful only for $k\gtrsim q$).
+
+\section*{Independent check and Lean formalization (added)}
+
+This section records checks made in a separate working session after the remarks
+above, and what has and has not been formalized in Lean~4. It does not rely on the
+tables above: the numerics were rerun from scratch.
+
+\paragraph{6. Independent numerical check of the failure of Conjecture~1.}
+I wrote a separate hill-climbing search (start from a uniformly random
+$S$ with $|S|=k$; repeatedly replace the vertex of smallest weight in the top
+eigenvector of $\bm X_S$ by the outside vertex with the largest overlap with
+it; keep the swap if $\delta_S$ does not decrease; $300$--$400$ steps, one run per
+row) and computed $\delta_S$ \emph{directly from the explicit matrix}
+$\bm\Phi$ of Construction~1 (rows $s_0=0$ and the quadratic residues, scaled by
+$\mathrm{diag}(1/\sqrt q,\sqrt{2/q},\dots)$; I checked that the columns are
+unit-norm and $q\equiv3\pmod4$):
+\begin{table}[H]
+\centering
+\caption{Independent check on the explicit matrix $\bm\Phi$ of Construction~1 at $k=\lfloor q/15\rfloor$: starting $\delta_S$, extreme squared singular values of $\bm\Phi_S$ and $\delta_S$ after the search.}\label{tab:explicit-check}
+\begin{tabular}{rrcccc}
+\hline
+$q$ & $k=\lfloor q/15\rfloor$ & start $\delta_S$ & $\sigma^2_{\min}(\bm\Phi_S)$ & $\sigma^2_{\max}(\bm\Phi_S)$ & $\delta_S$ \\
+\hline
+1019 & 67  & 0.464 & 0.2934 & 1.7066 & 0.7066 \\
+2003 & 133 & 0.484 & 0.2818 & 1.7182 & 0.7182 \\
+\hline
+\end{tabular}
+\end{table}
+Both values exceed $\frac12$ by a wide margin, so $\RIP(\lfloor q/15\rfloor,\frac12)$
+fails for these $q$; the margin is far larger than floating-point error. This
+agrees with Remark~2(b) ($0.692$ at $q=1019$, $0.725$ at $q=2003$). These are
+finite-$q$ counterexamples to the stated form of Conjecture~1. They are
+floating-point computations, not a formal proof, and they say nothing about
+whether some other order $k\gg\sqrt q$ (for instance $q^{\gamma}$ with
+$\gamma>\frac12$, or $q/\mathrm{polylog}\,q$) is attainable. I also checked the algebra of
+Remark~2(a): $2\sqrt{\alpha(1-\alpha)}$ equals $\frac12$ iff
+$\alpha(1-\alpha)=\frac1{16}$, i.e.\ $\alpha^\ast=\frac12\bigl(1-\frac{\sqrt3}{2}\bigr)\approx0.0670$.
+I did not independently check the Kesten--McKay statement against the original paper.
+
+\paragraph{7. Three machine-checked facts.}
+The Lean project is a Lake package \texttt{ripproof} (Lean~4.24.0, Mathlib
+\texttt{v4.24.0}). The three theorems below are formalized there. As reported in
+that session, each file compiles with no \texttt{sorry} and each theorem depends
+only on the standard axioms \texttt{propext}, \texttt{Classical.choice},
+\texttt{Quot.sound}; the sources contain no \texttt{sorry}, \texttt{admit} or
+\texttt{axiom}, but the build was not repeated when this file was assembled. The proofs
+given here are the pen-and-paper versions of the Lean proofs. All three are
+generic algebraic facts; none uses a property specific to the Paley construction.
+
+\begin{theorem}[Lean: \texttt{skew\_quadForm\_eq\_zero}, \texttt{RIPProof/Skew.lean}]\label{thm:skew}
+Let $R$ be a commutative ring of characteristic $0$ without zero divisors
+(e.g.\ $\mathbb R$ or $\mathbb C$), let $\bm X\in R^{n\times n}$ satisfy
+$X_{ji}=-X_{ij}$ for all $i,j$, and let $\bm x\in R^n$. Then
+\begin{equation}
+  \sum_{i,j} x_i X_{ij}\, x_j \;=\; 0 .
+\end{equation}
+\end{theorem}
+\begin{proof}
+Let $T=\sum_{i,j}x_iX_{ij}x_j$. Renaming the summation indices $i\leftrightarrow j$
+gives $T=\sum_{i,j}x_jX_{ji}x_i$. Using $X_{ji}=-X_{ij}$ and commutativity,
+$T=-\sum_{i,j}x_iX_{ij}x_j=-T$. Hence $2T=0$. Since $R$ has characteristic~$0$
+and no zero divisors, $2$ is not a zero divisor, so $T=0$.
+\end{proof}
+
+\begin{theorem}[Lean: \texttt{gram\_quadForm\_eq}, \texttt{RIPProof/Skew.lean}]\label{thm:gram}
+Under the hypotheses of Theorem~\ref{thm:skew}, let $c\in R$ and
+$\bm G=\bm I+c\bm X$. Then for every $\bm x\in R^n$,
+\begin{equation}
+  \sum_{i,j} x_i G_{ij}\, x_j \;=\; \sum_i x_i^2 .
+\end{equation}
+\end{theorem}
+\begin{proof}
+$\sum_{i,j}x_iG_{ij}x_j=\sum_{i,j}x_i\delta_{ij}x_j+c\sum_{i,j}x_iX_{ij}x_j
+=\sum_i x_i^2+c\cdot0$ by Theorem~\ref{thm:skew}.
+\end{proof}
+
+\noindent\emph{Consequence for item~8 of ``Some Thoughts''.} By Remark~1 the Gram
+matrix of Construction~1 is $\bm\Phi^{\Hop}\bm\Phi=\bm I+\frac{j}{\sqrt q}\bm X$ with
+$\bm X$ the real skew-symmetric Legendre matrix. For \emph{real} $\bm x$ we have
+$\bm x^{\Hop}=\bm x^{\!\top}$, so Theorem~\ref{thm:gram} (with $c=j/\sqrt q$, $R=\mathbb C$)
+gives $\norm{\bm\Phi\bm x}_2^2=\norm{\bm x}_2^2$. The Gram formula itself
+(Remark~1, which rests on the quadratic Gauss sum) is \emph{not} formalized; only
+the implication from it is.
+
+\begin{theorem}[Lean: \texttt{coherence\_quadForm\_le}, \texttt{RIPProof/Coherence.lean}]\label{thm:coh}
+Let $S$ be a finite index set, $\bm M\in\mathbb R^{S\times S}$ with $M_{ii}=0$ and
+$|M_{ij}|\le\mu$ for $i\ne j$, where $\mu\ge0$. Then for every $\bm x\in\mathbb R^S$,
+\begin{equation}
+  \Bigl|\sum_{i,j\in S}x_iM_{ij}\,x_j\Bigr|\;\le\;\mu\,(|S|-1)\sum_{i\in S}x_i^2 .
+\end{equation}
+\end{theorem}
+\begin{proof}
+By the triangle inequality and $M_{ii}=0$,
+\begin{equation}
+\begin{split}
+\Bigl|\sum_{i,j}x_iM_{ij}x_j\Bigr|
+  &\le\sum_{i\ne j}|x_i|\,|M_{ij}|\,|x_j|\\
+  &\le\mu\sum_{i\ne j}|x_i||x_j|\\
+  &=\mu\Bigl[\Bigl(\sum_i|x_i|\Bigr)^{2}-\sum_i x_i^2\Bigr].
+\end{split}
+\end{equation}
+By the Cauchy--Schwarz inequality, $\bigl(\sum_{i\in S}|x_i|\bigr)^2\le|S|\sum_{i\in S}x_i^2$.
+Substituting gives the claim.
+\end{proof}
+
+\noindent\emph{Relation to the Background section.} Theorem~\ref{thm:coh} is the
+coherence bound $\delta_k\le(k-1)\mu$, in quadratic-form shape and for
+\emph{real} vectors and a \emph{real} matrix. The complex (Hermitian) version needed for
+$\bm\Phi^{\Hop}\bm\Phi-\bm I$ is not formalized.
+
+\paragraph{8. What has \emph{not} been done.}
+\begin{itemize}[leftmargin=*, itemsep=0.4em]
+\item The failure of Conjecture~1 is \emph{not} formally refuted in Lean. A formal
+refutation needs an explicit $q$, an explicit vector $\bm x$, and the Gram formula
+$\bm\Phi^{\Hop}\bm\Phi=\bm I+\frac{j}{\sqrt q}\bm X$ of Remark~1 (which rests on the
+quadratic Gauss sum) formalized as well. Neither the Gauss-sum step nor the
+spectrum of $\bm A$ ($0$ and $\pm j\sqrt q$) has been formalized.
+\item Conjecture~1 itself, or any version beating $\sqrt q$, is not proved, and Lean
+does not help find such a proof; it can only check one. The question whether the
+Paley matrix satisfies $\RIP$ of order $q^{\gamma}$, $\gamma>\frac12$, or of order
+$q/\mathrm{polylog}\,q$ remains open (see item~3 above; item~5 gives numerical evidence only).
+\item Theorems~\ref{thm:skew}--\ref{thm:coh} are generic algebraic facts. They do not use any
+property specific to the Paley construction beyond its Gram matrix having the form
+$\bm I+c\bm X$ with $\bm X$ skew-symmetric, and Theorem~\ref{thm:coh} is only for real vectors
+and real matrices.
+\end{itemize}
+
+\paragraph{Reproducibility note.} The Lean files are in \texttt{codes/lean/ripproof/}
+(without \texttt{.git} and \texttt{.lake}; theorems in \texttt{RIPProof/Skew.lean} and
+\texttt{RIPProof/Coherence.lean}). Mathlib is taken from GitHub
+(\texttt{rev = "v4.24.0"}), not from Reservoir. With unrestricted internet access,
+\texttt{lake update \&\& lake exe cache get \&\& lake build} should suffice.
+
+
+\section*{Numerical study of $\operatorname{tr}(\bm A_S^4)/k^3$ (added)}
+
+This section refines item~5 above. Everything here is a \emph{numerical}
+experiment (floating point, heuristic search); nothing is proved. The scripts and
+the raw results are in \texttt{codes/} (see \texttt{handoff.md}).
+
+\paragraph{9. Question and setup.}
+Item~7 of ``Some Thoughts'' reduces RIP of order $k\asymp q^{2/3}$ to the bound
+$\tr(\bm A_S^4)\le C\,k^3$ for \emph{all} $|S|=k$. Item~5 tested this on a few
+$(q,k)$ pairs. Here I ask how the \emph{largest value found} of
+\begin{equation}
+  R(S)\;=\;\frac{\tr(\bm A_S^4)}{k^3},\qquad \bm A_S=-\bm X_S ,
+\end{equation}
+depends on the single parameter $x=k/\sqrt q$ and on $q$, and whether the
+constant $e\approx2.718$ plays any role (a column of item~5 stayed below $e$,
+which suggested the question). Here $\bm X$ is the real skew-symmetric Legendre
+matrix of $\mathbb Z_q$, $q\equiv3\pmod4$ prime, and $\tr(\bm A_S^4)=\norm{\bm A_S^2}_F^2$.
+
+\paragraph{Method.} For $q\in\{1019,2003,4003,8011\}$ and
+$x\in\{0.5,0.75,1,1.25,1.5,2,2.5,3,4,5.5\}$ (with $k=\mathrm{round}(x\sqrt q)$, and
+only $k\le260$ for cost reasons, so $q=1019,2003$ reach $x=5.5$, $q=4003$ reaches
+$x=4$, and $q=8011$ reaches only $x=2.5$) I ran an \emph{iterated local search} (Algorithms~\ref{alg:climb} and~\ref{alg:ils}):
+a greedy swap hill-climb on $R(S)$ (a vertex of small weight in $\operatorname{diag}(\bm A_S^4)$
+is replaced by an outside vertex chosen among those with the largest overlap with
+$\bm A_S^2\bm 1$; the swap is kept if $R$ increases), followed by $30$ rounds of
+``kick $3$ random vertices, re-climb, keep if better''. Each $(q,k)$ was run
+with $3$ independent random starts (fixed seeds); the table below reports the best
+and the mean over starts. The plain hill-climb of item~5 converged to a local
+optimum within $\approx\!300$ steps and never improved afterwards; the kicks
+raise the value found by about $4\%$ in the two cases I compared
+($q=4003$: $k=63$, $4.25\to4.42$ over $3$ seeds; $k=139$, $2.64\to2.74$).
+Since the search is heuristic, \emph{every number below is a lower bound on the
+true supremum over $S$.}
+
+
+\paragraph{The search procedure as an algorithm.} The search maximises an objective
+$f(S)$ over $k$-subsets $S\subset\mathbb Z_q$. In plain words: start from a random $S$;
+swap one member of $S$ with one non-member; keep the swap if $f$ increases and undo it
+otherwise; repeat; and, to escape local optima, occasionally replace a few members
+at random and climb again. Two objectives are used in this note:
+$f_{\tr}(S)=\tr(\bm A_S^4)/k^3$ (this section) and
+$f_{\lambda}(S)=\norm{\bm A_S}^4/k^3$ (next section). They differ only in the
+\emph{proposal scores} used to choose which vertex to remove and which to add:
+\begin{table}[H]
+\centering
+\caption{Proposal scores used by the two objectives $f_{\tr}$ and $f_{\lambda}$ to choose the vertex to remove and the vertex to add.}\label{tab:proposal-scores}
+\begin{tabular}{lll}
+\hline
+objective & removal weight $w_i$, $i\in S$ & addition overlap $o_u$, $u\notin S$ \\
+\hline
+$f_{\tr}$ & $(\bm A_S^4)_{ii}$ & $\bigl|\sum_{i\in S}X_{ui}\,(\bm A_S^2\bm 1)_i\bigr|$ \\
+$f_{\lambda}$ & $\norm{\bm U_{i,\cdot}}^2$ & $\norm{\bm X_{u,S}\,\bm U}^2$ \\
+\hline
+\end{tabular}
+\end{table}
+where $\bm U\in\mathbb R^{k\times2}$ holds the two eigenvectors of $-\bm A_S^2$ for its largest
+eigenvalue $\norm{\bm A_S}^2$ (the singular pair of the skew matrix $\bm A_S$), and $\bm X_{u,S}$
+is the row of $\bm X$ indexed by $u$ restricted to the columns in $S$.
+
+\begin{algorithm}[ht]
+\caption{\textsc{SwapClimb}$(S_0;\,f,T,c,P)$: greedy swap hill-climb}\label{alg:climb}
+\begin{algorithmic}[1]
+\Require start set $S_0$ with $|S_0|=k$; objective $f$; maximal number of steps $T$;
+candidate-pool size $c$; patience $P$
+\State $S\gets S_0$;\quad $v\gets f(S)$;\quad $s\gets0$ \Comment{$s$ counts consecutive failed steps}
+\For{$t=1,\dots,T$}
+  \State compute the weights $w_i$ ($i\in S$) and overlaps $o_u$ ($u\notin S$) of the table above
+  \State $D\gets$ the $c$ elements of $S$ with the smallest $w_i$
+  \State $C\gets$ the $c$ elements of $\mathbb Z_q\setminus S$ with the largest $o_u$
+  \State $\textit{improved}\gets\textsc{false}$
+  \For{$j=1,\dots,c$}
+    \State draw $i\in D$ and $u\in C$ uniformly at random;\quad $S'\gets(S\setminus\{i\})\cup\{u\}$
+    \If{$f(S')>v$}
+      \State $S\gets S'$;\quad $v\gets f(S')$;\quad $\textit{improved}\gets\textsc{true}$;\quad \textbf{break}
+    \EndIf
+  \EndFor
+  \If{\textit{improved}}
+    \State $s\gets0$
+  \Else
+    \State $s\gets s+1$
+    \If{$s\ge P$} \State \textbf{break} \EndIf
+  \EndIf
+\EndFor
+\State \Return $(S,v)$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[ht]
+\caption{\textsc{ILS}$(k;\,f,R,\kappa,T,c,P)$: iterated local search (one ``start'')}\label{alg:ils}
+\begin{algorithmic}[1]
+\Require subset size $k$; objective $f$; number of kick rounds $R$; kick size $\kappa$;
+parameters $T,c,P$ of Algorithm~\ref{alg:climb}
+\State draw $S_0\subset\mathbb Z_q$ with $|S_0|=k$ uniformly at random
+\State $(S,v)\gets\textsc{SwapClimb}(S_0;f,T,c,P)$
+\For{$r=1,\dots,R$}
+  \State $S'\gets S$;\quad choose $\kappa$ positions of $S'$ uniformly at random and replace the
+  members there by $\kappa$ distinct elements drawn uniformly from $\mathbb Z_q\setminus S$ \Comment{kick}
+  \State $(S',v')\gets\textsc{SwapClimb}(S';f,T,c,P)$
+  \If{$v'>v$} \State $(S,v)\gets(S',v')$ \EndIf \Comment{keep only strict improvements}
+\EndFor
+\State \Return $(S,v)$
+\end{algorithmic}
+\end{algorithm}
+
+\noindent Parameters used: for $f_{\tr}$, $R=30$, $\kappa=3$, $T=400$, $c=15$, $P=4$;
+for $f_{\lambda}$, $R=20$, $\kappa=3$, $T=300$, $c=15$, $P=4$. One \emph{start} is one call of
+Algorithm~\ref{alg:ils}; each $(q,k)$ was run with $3$ starts and fixed seeds
+(\texttt{codes/common.py}, \texttt{codes/lmax.py}). Evaluating $f$ costs
+$O(k^3)$ ($\bm A_S^2$, resp.\ a symmetric eigendecomposition), and there are up to
+$c$ evaluations per step. The procedure is a heuristic: it has no guarantee of finding the
+maximiser, so every value it returns is a lower bound on $\sup_S f(S)$.
+
+\paragraph{10. Results.}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{img/tr4_fit.png}
+\caption{Best found $\tr(\bm A_S^4)/k^3$ against $x=k/\sqrt q$, four values of $q$.
+Curves: fit $c+a\,e^{-bx}$ on the points with $x\ge1$, per $q$ (Table~\ref{tab:fit}).
+Dashed line: $e$; dotted line: $2$.}
+\label{fig:tr4}
+\end{figure}
+
+Observations (all for the best-found values):
+\begin{enumerate}[leftmargin=*, itemsep=0.3em]
+\item \textbf{$e$ is not a ceiling.} For $x\le2$ every $q$ gives values well above $e$
+(e.g.\ $5.0$ at $x=1,\ q=1019$; $6.5$ at $x=0.5$). The curve crosses $e$ at
+$x\approx2$--$2.4$ (last column of Table~\ref{tab:fit}); that crossing point moves to
+the left as $q$ grows ($2.37,2.38,2.16,1.91$), so it is not a fixed constant either.
+In the regime used in item~7 (here $k=q^{2/3}$, i.e.\ $x=q^{1/6}\approx3.2$--$4.5$ for these $q$) the values found
+are $\approx2.2$--$2.4$, below $e$, which is what the item~5 table showed; I did not find a reason
+for $e$ to appear and I do not claim one. (For $q=8011$, $x\approx4.5$ lies beyond the
+range of this sweep; the only value there comes from the weaker search of item~5,
+$2.16$ at $k=400$.)
+\item \textbf{The right-hand side tends to the random value.} For large $x$ the
+best found value approaches $2$ ($2.02$ at $x=5.5$, $q=1019$; $2.06$ at $q=2003$),
+the Wigner value $2$ also seen for random $S$ (mean over random subsets with $k\ge60$: $\mathbf{1.905}$).
+\item \textbf{No clean collapse in $x$: values at fixed $x$ \emph{decrease} slowly with $q$}
+(Table~\ref{tab:fixed}; Figure~\ref{fig:vsq}). My earlier, weaker search suggested that the
+three smaller $q$ lay on one curve; with the improved search they do not
+(e.g.\ at $x=1$: $5.03\to4.51\to4.24\to4.06$). Whether this drift continues, or
+saturates, cannot be told from four values of $q$.
+\item \textbf{Small $k$ ($x<1$)} gives the largest values ($\approx5$--$6.5$), consistent with
+sets $S$ that contain a large transitive sub-tournament (item~4), whose $u$ vertices
+would contribute a term of order $u^4$ to $\tr(\bm A_S^4)$; the experiment cannot reach that regime
+(the largest transitive subsets of Paley tournaments are small), and it is not the regime
+relevant to $k\asymp q^{2/3}$.
+\end{enumerate}
+
+\begin{table}[H]
+\centering
+\caption{Fit $\tr(\bm A_S^4)/k^3\approx c+a\,e^{-bx}$ to the best-found values with $x\ge1$, per $q$.
+RMSE is over the fitted points; the last column solves $c+a e^{-bx}=e$.
+For $q=8011$ only $x\le2.5$ is available, so $c$ is poorly constrained
+(the fitted $c=2.43$ should not be read as a limit).}\label{tab:fit}
+\begin{tabular}{rccccc}
+\hline
+$q$ & $c$ & $a$ & $b$ & RMSE & $x$ at which fit $=e$ \\
+\hline
+1019 & 2.05 & 8.66 & 1.08 & 0.053 & 2.37 \\
+2003 & 2.03 & 6.54 & 0.95 & 0.060 & 2.38 \\
+4003 & 2.17 & 7.68 & 1.22 & 0.015 & 2.16 \\
+8011 & 2.43 & 10.67 & 1.89 & 0.030 & 1.91 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Best found $\tr(\bm A_S^4)/k^3$ at fixed $x$ (linear interpolation in $x$
+between the sampled values; ``--'' = outside the sampled range).}\label{tab:fixed}
+\begin{tabular}{rcccc}
+\hline
+$x$ & $q=1019$ & $q=2003$ & $q=4003$ & $q=8011$ \\
+\hline
+1.0 & 5.03 & 4.51 & 4.24 & 4.06 \\
+1.5 & 3.77 & 3.69 & 3.41 & 3.09 \\
+2.0 & 2.98 & 2.93 & 2.83 & 2.70 \\
+2.5 & 2.73 & 2.60 & 2.52 & 2.50 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\linewidth]{img/tr4_vs_q.png}
+\caption{The same data read at fixed $x$ as a function of $q$ (log scale); dashed: $e$.}
+\label{fig:vsq}
+\end{figure}
+
+\paragraph{Fits.} On $x\ge1$ the shifted exponential $c+a e^{-bx}$ fits each $q$ with
+RMSE $0.015$--$0.06$, and the shifted power law $c+a x^{-b}$ with RMSE $0.019$--$0.10$ (not tabulated;
+see \texttt{codes/results/fit.json}); neither is clearly preferred, the fits have $3$
+parameters on $5$--$8$ points, and they only describe the data. They are not a model of the underlying quantity.
+
+\paragraph{11. What this does and does not say.}
+\begin{itemize}[leftmargin=*, itemsep=0.4em]
+\item It does \emph{not} support a role for $e$, and it corrects item~5 in one respect: the
+column ``climb ($\tr$)'' there was produced by a weaker search. With iterated local search,
+the best value at $q=2003$, $k=67$ (item~5 had $k=66$) is $3.70$ instead of $2.61$, above the ``$3.5$'' mentioned in item~5. Hence
+\emph{the statement ``the searched subsets stay below $3.5$'' in item~5 holds only for the
+large-$k$ rows} ($k\asymp q^{2/3}$); for $k\asymp q/30$ (here $x\approx1.5$--$3$) the new search finds
+values up to about $3.7$.
+\item For $k\asymp q^{2/3}$ the best found values ($\approx2.2$--$2.4$) are close to the random
+value $2$ and do not grow with $q$ in this range (for $q=8011$ this regime was reached only by the
+weaker search of item~5). This is still only a lower bound
+on a supremum over all $k$-subsets, found by a heuristic.
+\item The experiment says nothing about $q\gg8011$, about subsets outside the
+reach of a swap-based search, or about the conjectured bound itself.
+\end{itemize}
+
+\paragraph{12. Raw data.} Best and mean over the independent starts, and the mean over
+random subsets, for each $(q,k)$.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Raw data for $\tr(\bm A_S^4)/k^3$: best and mean over the independent starts and mean over random subsets, for each $(q,k)$.}\label{tab:tr4-raw}
+\begin{tabular}{rrcrccc}
+\hline
+$q$ & $k$ & $x$ & starts & best & mean & random \\
+\hline
+1019 & 16 & 0.50 & 3 & 5.254 & 5.254 & 1.582 \\
+1019 & 24 & 0.75 & 3 & 5.745 & 5.553 & 1.802 \\
+1019 & 32 & 1.00 & 3 & 5.023 & 4.842 & 1.827 \\
+1019 & 40 & 1.25 & 3 & 4.239 & 4.158 & 1.819 \\
+1019 & 48 & 1.50 & 3 & 3.762 & 3.686 & 1.833 \\
+1019 & 64 & 2.00 & 3 & 2.969 & 2.926 & 1.873 \\
+1019 & 80 & 2.51 & 3 & 2.724 & 2.668 & 1.875 \\
+1019 & 96 & 3.01 & 3 & 2.415 & 2.395 & 1.861 \\
+1019 & 128 & 4.01 & 3 & 2.175 & 2.159 & 1.842 \\
+1019 & 176 & 5.51 & 3 & 2.021 & 2.013 & 1.801 \\
+2003 & 22 & 0.49 & 3 & 6.394 & 6.144 & 1.739 \\
+2003 & 34 & 0.76 & 3 & 5.535 & 5.415 & 1.753 \\
+2003 & 45 & 1.01 & 3 & 4.482 & 4.445 & 1.863 \\
+2003 & 56 & 1.25 & 3 & 4.103 & 3.841 & 1.871 \\
+2003 & 67 & 1.50 & 3 & 3.697 & 3.601 & 1.885 \\
+2003 & 90 & 2.01 & 3 & 2.917 & 2.868 & 1.898 \\
+2003 & 112 & 2.50 & 3 & 2.603 & 2.597 & 1.914 \\
+2003 & 134 & 2.99 & 3 & 2.412 & 2.407 & 1.889 \\
+2003 & 179 & 4.00 & 3 & 2.222 & 2.202 & 1.873 \\
+2003 & 246 & 5.50 & 3 & 2.060 & 2.057 & 1.859 \\
+4003 & 32 & 0.51 & 3 & 6.476 & 6.412 & 1.850 \\
+4003 & 47 & 0.74 & 3 & 5.174 & 5.059 & 1.919 \\
+4003 & 63 & 1.00 & 3 & 4.249 & 4.210 & 1.903 \\
+4003 & 79 & 1.25 & 3 & 3.836 & 3.745 & 1.923 \\
+4003 & 95 & 1.50 & 3 & 3.410 & 3.336 & 1.962 \\
+4003 & 127 & 2.01 & 3 & 2.820 & 2.799 & 1.945 \\
+4003 & 158 & 2.50 & 3 & 2.524 & 2.517 & 1.929 \\
+4003 & 190 & 3.00 & 3 & 2.396 & 2.391 & 1.931 \\
+4003 & 253 & 4.00 & 3 & 2.220 & 2.209 & 1.921 \\
+8011 & 45 & 0.50 & 3 & 6.469 & 6.157 & 1.921 \\
+8011 & 67 & 0.75 & 3 & 4.874 & 4.730 & 1.910 \\
+8011 & 90 & 1.01 & 3 & 4.040 & 3.965 & 1.932 \\
+8011 & 112 & 1.25 & 3 & 3.384 & 3.375 & 1.947 \\
+8011 & 134 & 1.50 & 3 & 3.089 & 3.072 & 1.942 \\
+8011 & 179 & 2.00 & 3 & 2.696 & 2.664 & 1.950 \\
+8011 & 224 & 2.50 & 3 & 2.504 & 2.484 & 1.954 \\
+\hline
+\end{tabular}
+\end{table}
+
+\paragraph{Checks after the fact.} The file was compiled afterwards (\texttt{pdflatex}\,+\,\texttt{bibtex}, no
+undefined references). Two entries of the table were re-run with a simpler, independent search
+(plain swap hill-climb, no kicks): $q=2003,\ k=67$ gave $3.53$ (reported best: $3.70$) and
+$q=1019,\ k=128$ gave $2.07$ (reported best: $2.175$); both are below the reported values, as expected
+for lower bounds. The identity $\tr(\bm A_S^4)=\norm{\bm A_S^2}_F^2$ holds because $\bm A_S^2$ is symmetric for
+real skew-symmetric $\bm A_S$. The $k\le260$ cap, $3$ starts, and $30$ kick rounds are choices made for run time,
+not for statistical power.
+
+
+\section*{Spectral-norm objective: $\norm{\bm A_S}$ and $\delta_S$ (added)}
+
+The previous section optimised $\tr(\bm A_S^4)/k^3$, which is only an \emph{upper
+proxy} for the quantity that actually enters RIP, namely the spectral norm
+$\norm{\bm A_S}$ with $\delta_S=\norm{\bm X_S}/\sqrt q=\norm{\bm A_S}/\sqrt q$. This section runs the
+same search (Algorithms~\ref{alg:climb}--\ref{alg:ils}, $f=f_{\lambda}$) on the
+spectral norm itself. Everything is numerical and heuristic.
+
+\paragraph{13. Quantity and relation to the trace.} Put
+\begin{equation}
+  L(S)\;=\;\frac{\norm{\bm A_S}^4}{k^3}\;=\;\frac{\delta_S^{\,4}\,q^2}{k^3}.
+\end{equation}
+Since $\bm A_S$ is real skew-symmetric, its eigenvalues come in pairs $\pm j\mu_i$ and
+$\tr(\bm A_S^4)=2\sum_i\mu_i^4\ge2\norm{\bm A_S}^4$, so $2L(S)\le\tr(\bm A_S^4)/k^3$ for every $S$
+(the inequality of item~5, $\norm{\bm A_S}^4\le\tr(\bm A_S^4)$, with the factor $2$ that
+the pairing gives). Hence a large $2L$ is also a valid lower bound for the
+trace-ratio of the previous section, and the converse fails: the trace also counts the bulk
+of the spectrum.
+
+\paragraph{Setup.} $q\in\{1019,2003,4003,8011\}$,
+$x=k/\sqrt q\in\{0.5,1,1.5,2,3,4\}$ with $k=\mathrm{round}(x\sqrt q)$ and $k\le260$
+(so $q=8011$ reaches only $x=2$), $3$ starts per $(q,k)$, $R=20$ kicks, fixed seeds. The
+column ``random'' is $L$ of one uniformly random $S$ per start, averaged over the starts.
+
+\paragraph{14. Results.}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{img/lmax_fit.png}
+\caption{Left: best found $L=\norm{\bm A_S}^4/k^3$ against $x=k/\sqrt q$ (log scale), with
+power-law fits $a\,x^{-b}$ on $x\ge1$ for $q\le4003$. Right: best found $\delta_S$ against $k/q$;
+dashed: $\delta=\frac12$.}\label{fig:lmax}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Raw data for $L=\norm{\bm A_S}^4/k^3$: best and mean over the starts, best $\delta_S$, the ratio $\delta_S/\!\sqrt{k/q}$ and the mean $L$ of random subsets.}\label{tab:lmax-raw}
+\begin{tabular}{rrcccccc}
+\hline
+$q$ & $k$ & $x$ & best $L$ & mean $L$ & best $\delta_S$ & $\delta_S/\!\sqrt{k/q}$ & random $L$ \\
+\hline
+1019 & 16 & 0.50 & 2.594 & 2.594 & 0.318 & 2.54 & 0.485 \\
+1019 & 32 & 1.00 & 2.462 & 2.412 & 0.528 & 2.98 & 0.292 \\
+1019 & 48 & 1.50 & 1.576 & 1.507 & 0.640 & 2.95 & 0.210 \\
+1019 & 64 & 2.00 & 1.023 & 1.001 & 0.713 & 2.84 & 0.172 \\
+1019 & 96 & 3.01 & 0.512 & 0.494 & 0.813 & 2.65 & 0.115 \\
+1019 & 128 & 4.01 & 0.287 & 0.281 & 0.873 & 2.46 & 0.085 \\
+2003 & 22 & 0.49 & 3.210 & 3.186 & 0.304 & 2.90 & 0.391 \\
+2003 & 45 & 1.01 & 2.312 & 2.147 & 0.479 & 3.19 & 0.260 \\
+2003 & 67 & 1.50 & 1.448 & 1.411 & 0.574 & 3.14 & 0.159 \\
+2003 & 90 & 2.01 & 0.910 & 0.909 & 0.638 & 3.01 & 0.127 \\
+2003 & 134 & 2.99 & 0.497 & 0.484 & 0.739 & 2.86 & 0.087 \\
+2003 & 179 & 4.00 & 0.294 & 0.290 & 0.805 & 2.69 & 0.065 \\
+4003 & 32 & 0.51 & 3.272 & 3.219 & 0.286 & 3.20 & 0.257 \\
+4003 & 63 & 1.00 & 1.967 & 1.962 & 0.419 & 3.34 & 0.191 \\
+4003 & 95 & 1.50 & 1.202 & 1.189 & 0.504 & 3.27 & 0.125 \\
+4003 & 127 & 2.01 & 0.836 & 0.794 & 0.572 & 3.21 & 0.101 \\
+4003 & 190 & 3.00 & 0.453 & 0.444 & 0.664 & 3.05 & 0.069 \\
+4003 & 253 & 4.00 & 0.286 & 0.280 & 0.733 & 2.92 & 0.050 \\
+8011 & 45 & 0.50 & 3.325 & 3.104 & 0.262 & 3.50 & 0.253 \\
+8011 & 90 & 1.01 & 1.650 & 1.628 & 0.370 & 3.49 & 0.139 \\
+8011 & 134 & 1.50 & 1.021 & 1.010 & 0.442 & 3.42 & 0.095 \\
+8011 & 179 & 2.00 & 0.720 & 0.705 & 0.504 & 3.37 & 0.077 \\
+\hline
+\end{tabular}
+\end{table}
+
+Observations (best-found values; ``mean'' is within about $7\%$ of ``best'' in every row):
+\begin{enumerate}[leftmargin=*, itemsep=0.3em]
+\item \textbf{$\delta_S>\frac12$ at $k\approx q/15$ again.} For $q=1019,\ k=64$ ($k/q\approx1/15.9$),
+$q=2003,\ k=134$ ($\approx1/14.9$) and $q=4003,\ k=253$ ($\approx1/15.8$) the best $\delta_S$ found is
+$0.713$, $0.739$ and $0.733$. These are finite-$q$ lower bounds on $\delta_k$ and agree with, and for
+$q=2003$ slightly exceed, the values of item~6 ($0.7066$ and $0.7182$, found at $k=67$ and
+$k=133$, a different $k$). For $q=8011$ the sweep stops at $k=179$, where $\delta_S=0.504$; the case
+$k=\lfloor q/15\rfloor=534$ was \emph{not} run with this search.
+\item \textbf{$L$ decreases with $x$ and, at fixed $x$, with $q$.} From $2.6$--$3.3$ at $x=0.5$ to
+$\approx0.29$ at $x=4$ ($q\le4003$); at $x=1$: $2.46,\,2.31,\,1.97,\,1.65$ for $q=1019,\dots,8011$.
+As in the trace sweep the curves do not collapse in $x$.
+\item \textbf{The ratio $\delta_S/\sqrt{k/q}$} lies in $2.5$--$3.5$ over the whole grid and, at fixed
+$x$, increases with $q$ ($x=1$: $2.98,\,3.19,\,3.34,\,3.49$), in line with the remark in (c) that
+$\delta_k\approx3\sqrt{k/q}$ with a ratio that grows with $q$.
+\item \textbf{Relation to the trace sweep.} The ratio $\tr_{\rm best}/(2L_{\rm best})$ (best trace value of the previous
+section divided by twice the best $L$ at the same $(q,k)$) is $\approx1.0$ at $x=0.5$, between $0.97$ and $1.22$ at $x=1$, and grows to $\approx3.8$ at
+$x=4$: for small $k$ the trace is dominated by the top eigenpair, for larger $k$ by the bulk. At three
+points the ratio is slightly \emph{below} $1$ ($q=2003,k=45$: $0.97$; $q=8011,k=45$: $0.97$; $q=4003,k=32$: $0.99$).
+Because $\tr(\bm A_S^4)\ge2\norm{\bm A_S}^4$ holds for \emph{every} $S$, the set found by the spectral
+search proves that the trace sweep under-estimated the supremum there, by at least $1$--$3\%$
+(e.g.\ $\tr(\bm A_S^4)/k^3\ge2L=4.62$ at $q=2003,\,k=45$ against $4.48$ in the trace sweep).
+\end{enumerate}
+
+\begin{table}[H]
+\centering
+\caption{Power-law fit $L\approx a\,x^{-b}$ to the best-found values with $x\ge1$ (descriptive only;
+$4$--$5$ points each; $q=8011$ has only $3$ such points and is not fitted).}
+\begin{tabular}{rcccc}
+\hline
+$q$ & $a$ & $b$ & RMSE & points \\
+\hline
+1019 & 2.52 & 1.35 & 0.080 & 5 \\
+2003 & 2.36 & 1.37 & 0.052 & 5 \\
+4003 & 2.16 & 1.41 & 0.019 & 4 \\
+\hline
+\end{tabular}
+\end{table}
+
+\paragraph{15. What this does and does not say.}
+\begin{itemize}[leftmargin=*, itemsep=0.4em]
+\item All numbers are lower bounds on $\sup_S$ from a heuristic with $3$ starts per point; the
+fits are descriptive ($2$ parameters on $4$--$5$ points) and I have no theoretical reason for the exponent $b\approx1.35$--$1.41$.
+\item The sweep does not reach the regime $k\asymp q^{2/3}$ for $q=8011$, nor $x>4$, nor $q>8011$.
+\item The column of item~5 labelled ``climb ($\lambda_{\max}$)'' reports $\tr(\bm A_S^4)/k^3$ on a set
+chosen by maximising $\lambda_{\max}$; it is \emph{not} the quantity $L$ of this section, and the two were not
+compared on the same sets.
+\item Nothing here is proved, and nothing says that a set found by a swap-based search is close
+to the worst case.
+\end{itemize}
+
+\paragraph{Not verified.} I did not independently re-derive the identity
+$\tr(\bm A_S^4)=2\sum_i\mu_i^4$ beyond the standard eigenvalue pairing for real skew-symmetric matrices, and I did not
+repeat the spectral sweep with a different search method.
+
+
+
+\section*{A route to a rigorous negative result (added)}
+
+\paragraph{16. Methodological remark.}
+To \emph{refute} a statement of the form ``for all $q$: $\RIP(k,\delta)$ holds'', one
+counterexample suffices, and an explicit finite computation on the explicit matrix
+$\bm\Phi$ is a counterexample (Remark~2 and Section~``Independent check''). To
+\emph{prove} a positive statement, a computation cannot help: one needs a principled
+method that bounds $\norm{\bm P\bm A\bm P}$ for \emph{all} $k$-subsets, i.e.\ that controls
+character sums over arbitrary subsets. The tools of that kind are analytic number
+theory (Weil, P\'olya--Vinogradov), additive combinatorics \cite{bdfkk2011explicit},
+and the Paley graph conjecture \cite{satake2021paley,bmm2017conditional}. All searches
+in this note give only \emph{lower} bounds on $\delta_k$.
+
+\paragraph{17. A test-vector identity (rigorous).}
+Let $q\equiv3\pmod4$ be prime, $\chi$ the Legendre symbol, $g=\sum_{t}\chi(t)e^{2\pi jt/q}$ the
+quadratic Gauss sum ($|g|=\sqrt q$), $\bm X_S=[\chi(l-i)]_{i,l\in S}$, and
+$\delta_S=\norm{\bm X_S}/\sqrt q=\norm{\bm\Phi_S^{\Hop}\bm\Phi_S-\bm I}$ (Remark~1).
+
+\begin{lemma}\label{lem:fejer}
+Let $S=\{0,\dots,k-1\}$ with $1\le k\le q$, $a\in\mathbb Z_q$, $x_i=e^{2\pi jai/q}$ ($i\in S$), and
+$K_k(\theta)=\sum_{|d|<k}(k-|d|)e^{2\pi jd\theta}=\sin^2(\pi k\theta)/\sin^2(\pi\theta)\ge0$. Then
+\begin{gather}
+x^{\Hop}\bm X_S\,x\;=\;\frac1g\sum_{b\in\mathbb Z_q}\chi(b)\,K_k\!\Bigl(\frac{a+b}{q}\Bigr),\\
+\delta_S\;\ge\;\frac{\bigl|\sum_{b}\chi(b)K_k\bigl(\frac{a+b}{q}\bigr)\bigr|}{q\,k},\\
+\sum_{b}K_k\Bigl(\frac{a+b}{q}\Bigr)=qk .
+\end{gather}
+\end{lemma}
+\begin{proof}
+For every $d\in\mathbb Z_q$, $\sum_b\chi(b)e^{2\pi jbd/q}=\chi(d)g$ (for $d=0$ both sides are $0$), so
+$\chi(d)=g^{-1}\sum_b\chi(b)e^{2\pi jbd/q}$. Then
+$x^{\Hop}\bm X_Sx=\sum_{i,l\in S}\chi(l-i)e^{2\pi ja(l-i)/q}=\sum_{|d|<k}(k-|d|)\chi(d)e^{2\pi jad/q}
+=g^{-1}\sum_b\chi(b)K_k\bigl(\frac{a+b}{q}\bigr)$.
+Since $\norm{x}_2^2=k$ and $|g|=\sqrt q$, $\delta_S=\norm{\bm X_S}/\sqrt q\ge|x^{\Hop}\bm X_Sx|/(k\sqrt q)$,
+which gives the bound. Finally $\sum_b e^{2\pi j(a+b)d/q}=q\,\mathbf 1[d\equiv0]$, and only $d=0$ occurs for $|d|<k\le q$,
+so $\sum_bK_k=qk$.
+\end{proof}
+(I also checked the identity numerically, $q=2003$, $k=133$: both sides agree to all printed digits, and
+$\sum_bK_k=266399=qk$.)
+
+\paragraph{17a. A power-spectrum identity (rigorous; added 27 November 2026).}
+This paragraph needs neither the Gauss sum nor $q\equiv3\pmod4$: it holds for every odd prime $q$ and the matrix $\bm\Phi$ of Construction~1.
+For $\bm x\in\mathbb C^q$ put $y(s)=\sum_{l}x_le^{2\pi jsl/q}$ and $F(s)=|y(s)|^2$.
+
+\begin{lemma}[spectral identity]\label{lem:spec}
+For every $\bm x\in\mathbb C^q$ with $\bm x\ne0$,
+\begin{equation}
+\frac{\norm{\bm\Phi\bm x}^2}{\norm{\bm x}^2}\;=\;1+\frac{\sum_{s}\chi(s)F(s)}{\sum_sF(s)},
+\end{equation}
+so $0\le\norm{\bm\Phi\bm x}^2/\norm{\bm x}^2\le2$, and for every $S\subseteq\mathbb Z_q$
+\begin{equation}
+\delta_S\;=\;\max_{\operatorname{supp}\bm x\subseteq S}\ \frac{\bigl|\sum_s\chi(s)F(s)\bigr|}{\sum_sF(s)} .
+\end{equation}
+\end{lemma}
+\begin{proof}
+The rows of $\bm\Phi$ are $s=0$ (weight $1/\sqrt q$) and the quadratic residues $s$ (weight $\sqrt{2/q}$), so
+$\norm{\bm\Phi\bm x}^2=\frac1qF(0)+\frac2q\sum_{s\in\mathrm{QR}}F(s)=\frac1q\sum_s(1+\chi(s))F(s)$, because $1+\chi$ equals $1$ at $s=0$, $2$ on residues and $0$ on non-residues.
+By Parseval $\sum_sF(s)=q\norm{\bm x}^2$; dividing gives the identity. For the second formula, $\bm\Phi_S^{\Hop}\bm\Phi_S-\bm I$ is Hermitian, so its norm is
+$\max|\bm x^{\Hop}(\bm\Phi_S^{\Hop}\bm\Phi_S-\bm I)\bm x|/\norm{\bm x}^2=\max|\,\norm{\bm\Phi\bm x}^2/\norm{\bm x}^2-1|$.
+\end{proof}
+(For $x_l=e^{2\pi jal/q}\mathbf 1[l<k]$ one has $F(s)=K_k\bigl(\frac{s+a}q\bigr)$ and $\sum_sF=qk$, so the identity reads
+$\norm{\bm\Phi\bm x}^2/\norm{\bm x}^2=1+\frac1{qk}\sum_s\chi(s)K_k\bigl(\frac{s+a}q\bigr)$; for $q\equiv3\pmod4$ this is Lemma~\ref{lem:fejer} combined with the Gram formula of Remark~1.
+I also checked the identity numerically on random complex $\bm x$ for $q=23,29,31,37$, i.e.\ for both residue classes mod~4.)
+
+\begin{proposition}[spectral bias]\label{prop:bias}
+Let $W\subseteq\mathbb Z_q\setminus\{0\}$ with $\chi\equiv\varepsilon\in\{\pm1\}$ on $W$, let $\bm x\neq0$ be supported on $S$, and $p_W=\sum_{s\in W}F(s)/\sum_sF(s)$. Then
+$\norm{\bm\Phi\bm x}^2/\norm{\bm x}^2\ge2p_W$ if $\varepsilon=+1$, and $\le2(1-p_W)$ if $\varepsilon=-1$. In both cases $\delta_S\ge2p_W-1$.
+\end{proposition}
+\begin{proof}
+By Lemma~\ref{lem:spec}, $r:=\norm{\bm\Phi\bm x}^2/\norm{\bm x}^2=1+\varepsilon p_W+\theta(1-p_W)$ with $|\theta|\le1$. For $\varepsilon=1$: $r\ge1+p_W-(1-p_W)=2p_W$, so $r-1\ge2p_W-1$.
+For $\varepsilon=-1$: $r\le1-p_W+(1-p_W)=2(1-p_W)$, so $1-r\ge2p_W-1$. Finally $\delta_S\ge|r-1|$.
+\end{proof}
+In words: a $k$-sparse vector whose spectrum sits (up to a fraction $1-p_W$ of its energy) on a set where the Legendre symbol is constant is mapped to energy $\approx2$ (residues) or $\approx0$ (non-residues).
+Nothing about consecutiveness of $W$ is used here; consecutiveness enters only through the concentration of the Fej\'er kernel in item~18.
+
+\paragraph{18. Runs of equal Legendre symbols give large $\delta_S$ (rigorous; completed 26 November 2026).}
+Notation as in item~17. The sketch of the earlier text is replaced by a complete proof with explicit constants.
+The only external input is Weil's bound for character sums (Lemma~\ref{lem:weil}); the estimate $\mu_0(k,q)\ge0.89$ that was missing
+is \emph{not needed}: a direct tail estimate for the Fej\'er kernel suffices.
+
+\begin{lemma}[tail of the Fej\'er kernel]\label{lem:tail}
+Let $1\le w<q/2$ and $1\le k\le q$. Then
+$\displaystyle\sum_{m\in\mathbb Z_q,\ w<|m|\le(q-1)/2}K_k\Bigl(\frac mq\Bigr)\;\le\;\frac{2q}{\pi}\cot\frac{\pi w}{q}\;\le\;\frac{2q^2}{\pi^2w}.$
+\end{lemma}
+\begin{proof}
+$K_k(\theta)=\sin^2(\pi k\theta)/\sin^2(\pi\theta)\le\csc^2(\pi\theta)$. The function $t\mapsto\csc^2(\pi t/q)$ is decreasing on $(0,q/2]$, hence with
+$M=(q-1)/2$, $\sum_{m=w+1}^{M}\csc^2\frac{\pi m}q\le\int_w^{M}\csc^2\frac{\pi t}q\,dt=\frac q\pi\bigl(\cot\frac{\pi w}q-\cot\frac{\pi M}q\bigr)\le\frac q\pi\cot\frac{\pi w}q$
+(as $\cot\frac{\pi M}{q}>0$). Doubling for $\pm m$ and using $\cot x\le1/x$ gives the claim.
+\end{proof}
+
+\begin{theorem}[runs force large $\delta_S$]\label{thm:runs}
+Let $q\equiv3\pmod4$ be prime, $1\le w<q/2$, and suppose $\chi(b)=\varepsilon\in\{\pm1\}$ for the $2w+1$ consecutive residues
+$b\in\{c-w,\dots,c+w\}$ (so none of them is $0$). Then for every $k\le q$ the interval $S=\{0,\dots,k-1\}$ satisfies
+\[
+\delta_S\;\ge\;1-\frac{4}{\pi k}\cot\frac{\pi w}{q}\;\ge\;1-\frac{4q}{\pi^2\,w\,k}.
+\]
+In particular $\delta_S>\frac12$ whenever $k>\frac8\pi\cot\frac{\pi w}q$ (implied by $k>0.82\,q/w$), and $\delta_S\ge\delta$ whenever
+$k\ge\frac4{\pi(1-\delta)}\cot\frac{\pi w}q$.
+\end{theorem}
+\begin{proof}
+Apply Lemma~\ref{lem:fejer} with $a=-c$ and put $W=\{b:|a+b|\le w\}$; on $W$, $\chi\equiv\varepsilon$. Since $K_k\ge0$, $|\chi|\le1$ and $\sum_bK_k=qk$,
+\[
+\Bigl|\sum_b\chi(b)K_k\bigl(\tfrac{a+b}q\bigr)\Bigr|\ge\sum_{W}K_k-\sum_{W^c}K_k=qk-2\sum_{W^c}K_k .
+\]
+By Lemma~\ref{lem:tail}, $\sum_{W^c}K_k\le\frac{2q}\pi\cot\frac{\pi w}q$. Divide by $qk$ and use the middle inequality of Lemma~\ref{lem:fejer}.
+\end{proof}
+
+\begin{lemma}[long runs exist (Weil)]\label{lem:weil}
+Let $q$ be an odd prime, $L\ge1$, $\varepsilon\in\{\pm1\}$ and $N=\#\{x\in\mathbb F_q:\chi(x+i)=\varepsilon,\ i=0,\dots,L-1\}$. Then
+\[
+N\;\ge\;\frac q{2^L}-\Bigl(\frac L2-1+2^{-L}\Bigr)\sqrt q-\frac L2 ,
+\]
+so $N>0$ whenever $L\,2^L<\sqrt q$.
+\end{lemma}
+\begin{proof}
+Let $\Pi(x)=\prod_{i<L}\frac{1+\varepsilon\chi(x+i)}2$. It equals $1$ if all $L$ symbols equal $\varepsilon$; it lies in $\{0,\frac12\}$ if some $x+i=0$
+(at most $L$ such $x$, total contribution $\le L/2$); and it is $0$ otherwise. Expanding the product,
+$\sum_x\Pi(x)=2^{-L}\sum_{T\subseteq\{0,\dots,L-1\}}\varepsilon^{|T|}\sum_x\chi\bigl(\prod_{i\in T}(x+i)\bigr)$.
+The term $T=\emptyset$ is $q$. For $T\neq\emptyset$ the polynomial $\prod_{i\in T}(x+i)$ is squarefree of degree $|T|$, so Weil's bound \cite{weil1948courbes}
+gives $|\sum_x\chi(\cdot)|\le(|T|-1)\sqrt q$. Since $\sum_{T\ne\emptyset}(|T|-1)=L2^{L-1}-2^L+1$,
+$\sum_x\Pi(x)\ge q2^{-L}-(\frac L2-1+2^{-L})\sqrt q$; subtract the degenerate contribution. If $L2^L<\sqrt q$ then
+$q2^{-L}>L\sqrt q\ge\frac L2(\sqrt q+1)$. (Checked against brute force for $q\in\{1019,2003,4003,10007\}$, $L\le7$, both signs.)
+\end{proof}
+
+\begin{corollary}[the RIP order is $O(q/\log q)$]\label{cor:order}
+Let $q\equiv3\pmod4$ be prime, $L$ the largest integer with $L\,2^L<\sqrt q$ (so $L=(\frac12+o(1))\log_2q$) and $w=\lfloor(L-1)/2\rfloor\ge1$. Then
+$\delta_k\ge1-\frac4{\pi k}\cot\frac{\pi w}q$ for all $k\le q$, hence for each fixed $\delta<1$, $\RIP(k,\delta)$ fails for all
+$k>\frac{4}{\pi(1-\delta)}\cot\frac{\pi w}q$, i.e.\ the RIP order (constant $\delta$) of this matrix is at most
+$\frac{16+o(1)}{\pi^2(1-\delta)}\cdot\frac q{\log_2q}$.
+For fixed $c>0$ and $\delta<1$, $\RIP(\lfloor cq\rfloor,\delta)$ fails for all sufficiently large $q$. For $c=\frac1{15}$, $\delta=\frac12$ the proof needs $w>\frac{8}{\pi^2c}\approx12.2$, i.e.\
+$w\ge13$, $L\ge27$, and the Weil condition holds for $q\gtrsim1.3\cdot10^{19}$ (clean condition $L2^L<\sqrt q$; the exact inequality of Lemma~\ref{lem:weil} gives $\approx3\cdot10^{18}$).
+\end{corollary}
+\begin{proof}
+Lemma~\ref{lem:weil} gives a run of length $L\ge2w+1$; apply Theorem~\ref{thm:runs}. Since $\delta_S$ is monotone under inclusion of $S$ the failure persists for larger $k$ (for
+$k\le q$ the interval of length $k$ exists), and $\cot x\le1/x$ with $w\ge(L-2)/2$ gives the order bound.
+\end{proof}
+
+\noindent\emph{What this shows.} For the matrix of Construction~1 the RIP order (constant $\delta<1$) is $O(q/\log q)$. Conjecture~25 of \cite{bfmw2013road} is about the Paley ETF with
+$p\equiv1\pmod4$, a different matrix; Remark~(i) of Paragraph~18c transfers the argument to it (under a normalisation I took from memory), and only then does it follow that the unspecified exponent
+$\alpha$ there satisfies $\alpha\ge1$. (An earlier version of this note stated this for BFMW's conjecture without that step.) It does \emph{not} say that $q/\log q$ is attained, and the data ($q\le8011$) cannot tell $\alpha=1$ from $\alpha=4$.
+For $q$ between $8011$ and $\approx10^{19}$ the failure of Conjecture~1 for \emph{every} such $q$ is not covered by this argument; for single values of $q$ see Paragraph~18c(ii).
+
+\begin{corollary}[two-sided version of Theorem~\ref{thm:runs}]\label{cor:twosided}
+Let $q$ be an odd prime, $1\le w<q/2$, $k\le q$, $S=\{0,\dots,k-1\}$, and let $\chi\equiv\varepsilon$ on $2w+1$ consecutive non-zero residues centred at $c$.
+For $x_l=e^{-2\pi jcl/q}$ ($l\in S$) put $\eta=\frac4{\pi k}\cot\frac{\pi w}q$. Then
+$\norm{\bm\Phi\bm x}^2/\norm{\bm x}^2\ge2-\eta$ if $\varepsilon=+1$, and $\le\eta$ if $\varepsilon=-1$. In particular $\delta_S\ge1-\eta$, which is Theorem~\ref{thm:runs}, now without the Gauss sum and for every odd prime $q$.
+\end{corollary}
+\begin{proof}
+Here $F(s)=K_k\bigl(\frac{s-c}q\bigr)$ and $\sum_sF=qk$. Let $W=\{s:|s-c|\le w\}$. By Lemma~\ref{lem:tail}, $1-p_W=\frac1{qk}\sum_{W^c}K_k\le\frac2{\pi k}\cot\frac{\pi w}q=\eta/2$.
+Apply Proposition~\ref{prop:bias}: $\varepsilon=+1$ gives $r\ge2p_W\ge2-\eta$; $\varepsilon=-1$ gives $r\le2(1-p_W)\le\eta$.
+\end{proof}
+So the lower RIP side fails as well: $\lambda_{\min}(\bm\Phi_S^{\Hop}\bm\Phi_S)\le\eta$ when the run consists of non-residues, and $\lambda_{\max}\ge2-\eta$ when it consists of residues. (Whether this has consequences for recovery guarantees I did not work out.)
+
+\paragraph{18c. Consequences and corrections (rigorous unless marked; added 27 November 2026).}
+\begin{enumerate}[label=(\roman*),leftmargin=*,itemsep=0.3em]
+\item \emph{Transfer to $p\equiv1\pmod4$.} Lemma~\ref{lem:spec}, Proposition~\ref{prop:bias}, Corollary~\ref{cor:twosided}, Lemma~\ref{lem:weil} and Corollary~\ref{cor:order} use only that $q$ is an odd prime and
+$\bm\Phi$ is the Fourier submatrix of Construction~1. For $p\equiv1\pmod4$ its Gram matrix is $\bm I+\bm Q/\sqrt p$ with $\bm Q=[\chi(l-i)]$ symmetric (Gauss sum $g=\sqrt p$; checked numerically for $p=29,37$).
+The Paley ETF ($p+1$ vectors in $\mathbb R^{(p+1)/2}$) has Gram matrix $\bm I+\bm C/\sqrt p$ with $\bm C$ the bordered symmetric Paley conference matrix; restricted to the $p$ columns indexed by $\mathbb Z_p$ this is again $\bm I+\bm Q/\sqrt p$.
+\emph{Not verified:} I used this standard form of the Paley ETF from memory and did not re-check the normalisation in \cite{bfmw2013road}. If it is right, the RIP constants of every column subset $S\subseteq\mathbb Z_p$ coincide for the two matrices
+(they depend only on $\norm{\bm G_{SS}-\bm I}$), so the Paley ETF satisfies $\delta_k\ge\delta_S$ for the intervals $S$ above and Corollary~\ref{cor:order} applies to it verbatim.
+\item \emph{An explicit $q$ without Weil's bound.} Let $q=18191$ (prime, $q\equiv7\pmod8$). By Euler's criterion $\chi(b)=+1$ for $b=1,\dots,28$ (and $\chi(29)=-1$); this is a finite exact check
+(\texttt{codes/find\_runs.py}, output in \texttt{codes/results/find\_runs.txt}). Take $c=14$, $w=13$ (so the run $\{1,\dots,27\}$ is used) and $k=\lfloor q/15\rfloor=1212$. Theorem~\ref{thm:runs} with $\cot x\le1/x$ gives
+$\delta_S\ge1-\frac{4q}{\pi^2wk}=1-\frac{72764}{\pi^2\cdot15756}>0.532>\tfrac12$. Hence $\RIP(\lfloor q/15\rfloor,\frac12)$ fails for $q=18191$: a rigorous refutation of Conjecture~1 whose only inputs are
+28 Legendre symbols and elementary arithmetic. (Numerically, for this $q$: the test vector gives $\norm{\bm\Phi\bm x}^2/\norm{\bm x}^2=1.891$ and the true $\delta_S$ of the interval is $0.969$; these are checks, not part of the proof.)
+Scanning all primes $q\equiv3\pmod4$ below $18191$ shows that $18191$ is the smallest one containing a run of $27$ equal symbols anywhere in $\{1,\dots,q-1\}$; the constants of Theorem~\ref{thm:runs} need $w\ge13$, i.e.\ such a run, for $c=\frac1{15}$, $\delta=\frac12$ (cf.\ Corollary~\ref{cor:order}).
+The value $10^{19}$ of Corollary~\ref{cor:order} is only what Weil's bound \emph{guarantees for every large $q$}.
+\item \emph{An infinite family without Weil's bound.} For every $N$ there are infinitely many primes $q\equiv3\pmod4$ with $\chi(n)=+1$ for all $1\le n\le N$: by multiplicativity it suffices to have $\chi(2)=1$, i.e.\ $q\equiv7\pmod8$, and for each odd prime $\ell\le N$
+$\chi(\ell)=\bigl(\tfrac\ell q\bigr)=\bigl(\tfrac q\ell\bigr)(-1)^{(\ell-1)/2}=1$ (quadratic reciprocity, $\frac{q-1}2$ odd), i.e.\ $q$ lies in a prescribed class mod $\ell$ (residue if $\ell\equiv1$, non-residue if $\ell\equiv3\pmod4$).
+These are finitely many congruence conditions, so Dirichlet's theorem gives infinitely many primes. For such $q$ Theorem~\ref{thm:runs} applies with the run $\{1,\dots,N\}$. Hence for every fixed $c>0$ and $\delta<1$ there are infinitely many $q$ for which
+$\RIP(\lfloor cq\rfloor,\delta)$ fails, with no use of Weil's bound ($q=18191$ is of this type with $N=28$). Weil's bound (Corollary~\ref{cor:order}) upgrades ``infinitely many'' to ``all sufficiently large'' and gives the $q/\log q$ rate.
+\item \emph{Not pursued.} I looked at smoother test vectors (e.g.\ a triangular window, whose spectrum is a squared Fej\'er kernel) to lower the constant $0.82$ of Theorem~\ref{thm:runs}; a rough estimate suggests the gain is small ($0.82\to$ about $0.7$) and I did
+not carry it out, so no claim is made.
+\end{enumerate}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Theorem~\ref{thm:runs} against the true $\delta_S$ of the interval $\{0,\dots,k-1\}$ (computed numerically from $\bm X_S$), with the longest run found for
+each $q$ ($L=2w+1$). The rigorous lower bound $1-\frac4{\pi k}\cot\frac{\pi w}q$ never exceeds the true value (script \texttt{codes/check\_rigorous\_bounds.py}).}\label{tab:runs-rig}
+\begin{tabular}{rrrrcc}
+\hline
+$q$ & $L$ & $w$ & $k$ & rigorous bound & true $\delta_S$ \\
+\hline
+1019 & 9 & 4 & 229  & 0.549 & 0.981 \\
+1019 & 9 & 4 & 509  & 0.797 & 1.000 \\
+2003 & 9 & 4 & 450  & 0.549 & 0.993 \\
+2003 & 9 & 4 & 1001 & 0.797 & 1.000 \\
+4003 & 10 & 4 & 900 & 0.549 & 0.995 \\
+4003 & 10 & 4 & 2001 & 0.797 & 1.000 \\
+\hline
+\end{tabular}
+\end{table}
+
+\emph{Numerical support} (\texttt{codes/check\_runs.py}, output in \texttt{codes/results/runs.txt}). $L$ is the longest run of equal Legendre
+symbols $\chi(1),\chi(2),\dots$ for that $q$; the run is centred under the kernel peak, $w=\lfloor(L-1)/2\rfloor$, $k=\lceil q/w\rceil$;
+``LB'' is the test-vector bound of Lemma~\ref{lem:fejer}, ``$\delta$'' the true $\delta_S$ of the interval (computed only for $k\le3000$):
+\begin{table}[H]
+\centering
+\small
+\caption{Longest runs of equal Legendre symbols: test-vector bound LB and the true $\delta_S$ of the interval, for two choices of $k$ (script \texttt{codes/check\_runs.py}).}\label{tab:runs}
+\begin{tabular}{rrrrrcc|cc}
+\hline
+$q$ & $L$ & $w$ & $k$ & $k/q$ & LB & $\delta$ & $k=\lfloor q/L\rfloor$ & $\delta$ \\
+\hline
+2003    &  9 & 4 &    501 & 0.250 & 0.849 & 0.999 & 222  & 0.722 \\
+8011    & 14 & 6 &   1336 & 0.167 & 0.887 & 0.992 & 572  & 0.745 \\
+20011   & 14 & 6 &   3336 & 0.167 & 0.899 & --    & 1429 & 0.746 \\
+40031   & 18 & 8 &   5004 & 0.125 & 0.898 & --    & 2223 & 0.834 \\
+100003  & 17 & 8 &  12501 & 0.125 & 0.898 & --    & 5882 & --    \\
+1000003 & 19 & 9 & 111112 & 0.111 & 0.913 & --    & 52631& --    \\
+\hline
+\end{tabular}
+\end{table}
+All LB values exceed the predicted $0.806$. (A longer run than the one used would allow smaller $k/q$; the longest runs
+found are close to $\log_2q$.) At $q=40031$ I also computed $\delta=0.996$ for $k=5004$ and $1.000$ for $k=6672$ in an
+interactive session; these two values are not in the repository output.
+
+\emph{Caveats.} (i) The table uses the longest run found for each $q$ and the test-vector bound of Lemma~\ref{lem:fejer};
+the rigorous statement is Theorem~\ref{thm:runs}, whose constants are weaker: for $k=q/w$ it gives $1-4/\pi^2\approx0.595$, for $k=0.9\,q/w$ it gives
+$\approx0.55$ (this is the $0.549$ of Table~\ref{tab:runs-rig} at $q=1019$, $k=229$), and it becomes vacuous only for $k\le(4/\pi^2)\,q/w\approx0.405\,q/w$.
+(An earlier version of this note said ``vacuous for $k=0.9\,q/w$''; that was wrong and is corrected here.) Every rigorous value is below the true $\delta_S$ (Table~\ref{tab:runs-rig}).
+(ii) I did not search the literature for whether this obstruction is already known (it may well be).
+(iii) It concerns intervals; other subsets can be worse (Remark~2(b)).
+
+\paragraph{18a. An upper bound for every subset; improvement of item~2 (rigorous; added 26 November 2026).}
+\begin{theorem}[upper bound valid for every $k$-subset]\label{thm:upper}
+Let $\bm M\in\mathbb R^{k\times k}$ be skew-symmetric with $|M_{ij}|\le1$. Then $\norm{\bm M}\le 2k/\pi$. Consequently, for every $S\subset\mathbb Z_q$ with $|S|=k$,
+\[
+\sqrt{\tfrac{k-1}{q}}\;\le\;\delta_S\;\le\;\tfrac2\pi\,\tfrac{k}{\sqrt q},
+\]
+and $\RIP(k,\delta)$ holds for all $k\le\frac\pi2\,\delta\sqrt q$.
+\end{theorem}
+\begin{proof}
+\emph{Step 1.} $\norm{\bm M}=\max\{\bm x^{\top}\bm M\bm y:\norm{\bm x}=\norm{\bm y}=1\}$ and, by skew-symmetry,
+$\bm x^{\top}\bm M\bm y=\sum_{i<j}M_{ij}(x_iy_j-x_jy_i)\le\sum_{i<j}|x_iy_j-x_jy_i|$. Write $(x_i,y_i)=r_i(\cos\theta_i,\sin\theta_i)$; then
+$|x_iy_j-x_jy_i|=r_ir_j|\sin(\theta_i-\theta_j)|$ and $\sum_ir_i^2=\norm{\bm x}^2+\norm{\bm y}^2=2$.
+
+\emph{Step 2.} For all real $\varphi$, $|\sin\varphi|=\frac2\pi-\frac4\pi\sum_{n\ge1}\frac{\cos(2n\varphi)}{4n^2-1}$ (absolutely and uniformly convergent). Therefore
+\[
+\sum_{i,j}r_ir_j|\sin(\theta_i-\theta_j)|=\frac2\pi\Bigl(\sum_ir_i\Bigr)^2-\frac4\pi\sum_{n\ge1}\frac{1}{4n^2-1}\Bigl|\sum_jr_je^{2in\theta_j}\Bigr|^2\le\frac2\pi\Bigl(\sum_ir_i\Bigr)^2,
+\]
+because $\sum_{i,j}r_ir_j\cos(2n(\theta_i-\theta_j))=|\sum_jr_je^{2in\theta_j}|^2\ge0$. The summand is symmetric with zero diagonal, so $\sum_{i<j}\le\frac1\pi(\sum_ir_i)^2$.
+
+\emph{Step 3.} Cauchy--Schwarz: $(\sum_ir_i)^2\le k\sum_ir_i^2=2k$. Hence $\bm x^{\top}\bm M\bm y\le2k/\pi$.
+
+For $\bm M=\bm X_S$ (real skew-symmetric, off-diagonal entries $\pm1$) this is the upper bound on $\delta_S$. The lower bound follows from $\norm{\bm X_S}_F^2=k(k-1)\le k\norm{\bm X_S}^2$.
+\end{proof}
+\noindent\emph{Remarks.} (i) The constant $2/\pi$ is optimal: the transitive tournament $[\operatorname{sgn}(l-i)]$ has norm $\cot\frac\pi{2k}\ge\frac{2k}\pi-\frac\pi{4k}$; I also checked
+numerically that over \emph{all} tournaments with $k\le6$ the maximal norm equals $\cot\frac\pi{2k}$ exactly (\texttt{codes/check\_rigorous\_bounds.py}).
+(ii) Item~2 of the note claimed an improvement by a factor $\sqrt2$ over the Gershgorin bound $(k-1)/\sqrt q$ for anti-symmetric matrices; Theorem~\ref{thm:upper} gives the factor $2/\pi\approx0.637<0.707$, and
+it matches the necessary condition $u\le(\frac\pi4+o(1))\sqrt q$ for transitive subtournaments (Remark~4). It does not break the square-root barrier.
+(iii) Neither this bound nor Theorem~\ref{thm:runs} was found in the literature searches of item~25 (absence of evidence only). I suspect that the extremal statement
+$\norm{\bm M}\le\cot\frac\pi{2k}$ for skew-symmetric $\bm M$ with $|M_{ij}|\le1$ may be classical; I did not search for it, so no novelty is claimed.
+(iv) For $k\le2$ one has $2k/\pi>k-1$, so there the trivial bound $\norm{\bm M}\le k-1$ is better; Theorem~\ref{thm:upper} improves on it for $k\ge3$.
+
+\paragraph{18b. Lean status of items 18 and 18a.}
+Not formalised: Theorem~\ref{thm:upper} needs the Fourier series of $|\sin|$ (or an isoperimetric inequality), Theorem~\ref{thm:runs}/Lemma~\ref{lem:weil} need the Gauss-sum formula and Weil's bound; none of
+these is available in a form I could build in the session (no Mathlib build or cache). What \emph{is} in \texttt{codes/lean/ripproof/RIPCert/} is a core-Lean (no Mathlib) certificate module: for $q=1019,2003$ (kernel-checked,
+axiom \texttt{propext} only) and $q=4003,8011$ (\texttt{native\_decide}, hence also \texttt{Lean.ofReduceBool}) it verifies in exact integer arithmetic that an explicit integer vector $v$ satisfies
+$4\norm{\bm X_Sv}^2>q\norm{v}^2$ for $S=\{0,\dots,\lfloor q/15\rfloor-1\}$, so $\delta_S>\frac12$ given the Gram formula (not formalised). This is a second, machine-checked confirmation of the numerical refutation
+of Conjecture~1; it is not needed for the argument above.
+
+\section*{Status, assessment and outlook (added)}
+
+\paragraph{19. Status ledger.}
+\begin{table}[H]
+\centering
+\small
+\caption{Status ledger: what is proved, what is only checked numerically, and what is open.}\label{tab:ledger}
+\begin{tabular}{p{5.2cm}p{3.3cm}p{6cm}}
+\hline
+Statement & Status & Where / how \\
+\hline
+Gram formula $\bm\Phi^{\Hop}\bm\Phi=\bm I+\frac{j}{\sqrt q}\bm X$; eigenvalues of $\bm A$ are $0,\pm j\sqrt q$
+ & proved (pen and paper, Gauss sum); checked numerically & Remark~1; $q=23$ on explicit $\bm\Phi$ \\
+Item~8: $\norm{\bm\Phi x}=\norm{x}$ for real $x$; coherence bound $(k-1)\mu$
+ & proved; the algebraic cores are in Lean & Section~``Independent check'', Thm.~1--3 (Lean build as reported by an earlier session; not re-run) \\
+Conjecture~1 as stated ($\RIP(\lfloor q/15\rfloor,\frac12)$)
+ & \textbf{refuted} for $q=1019,2003,4003,8011$: exact integer certificates $4\norm{\bm X_Sv}^2>q\norm{v}^2$ (recomputed independently in Python from the Lean files with Euler's criterion, 27 Nov 2026) plus $\delta_S=\norm{\bm X_S}/\sqrt q$ (Remark~1; also Lemma~\ref{lem:spec}); \textbf{refuted by pen and paper} for $q=18191$ (Theorem~\ref{thm:runs}, 28 Legendre symbols) & Remark~2(b),(d); item~18c(ii); \texttt{codes/find\_runs.py} \\
+Same for all large $q$ ($q\gtrsim10^{19}$ for $c=\frac1{15}$); RIP order $\le O(q/\log q)$
+ & \textbf{proved} (pen and paper; Weil's bound as input) & item~18: Lemma~\ref{lem:tail}, Thm.~\ref{thm:runs}, Lemma~\ref{lem:weil}, Cor.~\ref{cor:order}; constants checked numerically \\
+Power-spectrum identity $\norm{\bm\Phi x}^2/\norm{x}^2=1+\sum\chi F/\sum F$; two-sided run bound ($\lambda_{\min}\le\eta$ or $\lambda_{\max}\ge2-\eta$)
+ & \textbf{proved} (pen and paper; identity checked numerically for $q=23,29,31,37$) & Lemma~\ref{lem:spec}, Prop.~\ref{prop:bias}, Cor.~\ref{cor:twosided} \\
+Infinitely many $q$ with $\RIP(\lfloor cq\rfloor,\delta)$ failing, without Weil (Dirichlet + reciprocity)
+ & \textbf{proved} (pen and paper) & item~18c(iii) \\
+Transfer of the $O(q/\log q)$ bound to the Paley ETF for $p\equiv1\pmod4$ (BFMW Conj.~25: $\alpha\ge1$)
+ & argument written; \textbf{depends on the normalisation of the Paley ETF, not re-checked against \cite{bfmw2013road}} & item~18c(i) \\
+$\norm{\bm X_S}\le2k/\pi$ for every $k$-subset (improves item~2; optimal constant)
+ & \textbf{proved} (pen and paper, Fourier series of $|\sin|$) & item~18a, Thm.~\ref{thm:upper} \\
+Typical subsets: Kesten--McKay edge $2\sqrt{\alpha(1-\alpha)}$ ($=0.4989$ at $\alpha=\frac1{15}$)
+ & derived by me, checked numerically; not checked against \cite{magsino2019kestenmckay} & Remark~2(a) \\
+Worst-case $\delta_k\approx3\sqrt{k/q}$ in $q\le8011$ (lower bounds)
+ & numerical, heuristic search & Remark~2(c) \\
+$\tr(\bm A_S^4)\le Ck^3$ for $k\asymp q^{2/3}$ (item~7)
+ & numerically plausible for $q\le4003$; open & items~5, 9--12 \\
+Any RIP of the Paley matrix beating $\sqrt q$ (unconditionally)
+ & \textbf{open}; conditional on Paley graph conjecture \cite{satake2021paley} (other explicit matrices: see item~25) & Literature search, item~25 \\
+Lean check of the refutation of Conjecture~1 for fixed $q$
+ & partly done: exact integer certificate $4\norm{\bm X_Sv}^2>q\norm{v}^2$ for $q=1019,2003$ (kernel), $4003,8011$ (\texttt{native\_decide}); Gram formula \emph{not} formalised & item~18b, \texttt{codes/lean/ripproof/RIPCert} (built with core Lean 4.24.0 only) \\
+Lean proofs of Thm.~\ref{thm:upper}, Thm.~\ref{thm:runs}
+ & not done (need Mathlib build; Weil's bound) & item~18b \\
+\hline
+\end{tabular}
+\end{table}
+
+\paragraph{20. Assessment of likelihood (my judgment, not a theorem).}
+\begin{table}[H]
+\centering
+\small
+\caption{Assessment of likelihood (my judgment, not a theorem).}\label{tab:likelihood}
+\begin{tabular}{p{6cm}p{9cm}}
+\hline
+Claim & Confidence that it is true, and why \\
+\hline
+RIP of linear order $k=cq$ with $\delta=\frac12$
+ & \textbf{very low}: refuted for $c=\frac1{15}$; also numerically for $c=\frac1{30}$; Thm.~\ref{thm:runs} kills every fixed $c$ for large $q$. \\
+$\RIP(\lfloor q/50\rfloor,\frac12)$
+ & \textbf{low}: $\delta_k$ lower bounds $0.376,0.434,0.460,0.478$ for $q=1019,\dots,8011$, still increasing; and Thm.~\ref{thm:runs}. \\
+RIP of order $q/\mathrm{polylog}\,q$
+ & \textbf{medium}: matches the conjecture of \cite{bfmw2013road} (their Conjecture~25; heuristic evidence only) and the data; but Thm.~\ref{thm:runs} shows the power of $\log q$ must be $\ge1$ (order $\le O(q/\log q)$). Data only reach $q\le8011$, where $\log q$ and constants cannot be separated. \\
+RIP of order $q^{1/2+\epsilon}$
+ & \textbf{fairly high that it is true} (conditional proof exists under the Paley graph conjecture), \textbf{very low that it can be proved by the methods of this note}. \\
+$\tr(\bm A_S^4)\le Ck^3$ for $k\asymp q^{2/3}$
+ & \textbf{medium} (data: $\approx2.2$--$2.4$, no growth for $q\le4003$); a proof needs pseudo-randomness of the Paley tournament on all $q^{2/3}$-subsets, not available. \\
+Kesten--McKay law for random subsets
+ & \textbf{high} (numerics agree to $\approx0.004$ at $q=20011$; consistent with the title of \cite{magsino2019kestenmckay}). \\
+Improvement $\sqrt2$ from anti-symmetry (item~2 of the note)
+ & \textbf{true, in a stronger form}: factor $2/\pi$ (Thm.~\ref{thm:upper}); no change in the $\sqrt q$ barrier. \\
+\hline
+\end{tabular}
+\end{table}
+
+\paragraph{21. What a proof would be worth.}
+\begin{enumerate}[leftmargin=*, itemsep=0.3em]
+\item \emph{A rigorous refutation of Conjecture~1 for infinitely many $q$} (Section~18, now complete: Thm.~\ref{thm:runs}, Cor.~\ref{cor:order}): a short, genuine
+negative result; it also shows the $\log q$ loss in \cite{bfmw2013road} is necessary for this matrix. A modest but real note.
+\item \emph{Unconditional $\RIP$ of order $q^{1/2+\epsilon}$}: a simple explicit construction beating the square-root bottleneck
+with a reasonable exponent (compare $\epsilon\sim10^{-7}$ in \cite{fks2022update}; for other explicit matrices the unrefereed
+preprint \cite{kummerle2026twothirds} claims exponent $2/3$, which I have not verified); by \cite{satake2021paley} it would also improve the
+bound on transitive subtournaments of Paley tournaments (by a factor $\approx1.8$ over \cite{hanson2021refined}). A serious result;
+no method is known to me.
+\item \emph{A conditional result under weaker hypotheses} than the Paley graph conjecture: incremental but publishable.
+\item \emph{A Lean proof}: the three generic facts have no research value on their own; the integer certificates of item~18b already check the
+finite computation behind the refutation of Conjecture~1; formalising the Gram formula (Gauss sum) would turn them into a certified counterexample.
+\end{enumerate}
+
+\paragraph{22. Which methods could work.}
+For a positive result: control of $\sum_{i,l\in S}\chi(l-i)u_i\bar v_l$ uniformly over $S$ --- via Weil/P\'olya--Vinogradov (good for
+intervals, weak for arbitrary $S$ with $k\ll q$), additive combinatorics as in \cite{bdfkk2011explicit,fks2022update},
+the trace method of item~7 (needs counts of $4$-cycles in all $k$-subsets, i.e.\ the same pseudo-randomness), or the Paley
+graph conjecture \cite{satake2021paley}. More numerical search cannot prove anything. Questions worth asking the authors of
+\cite{satake2021paley,kunisky2024spectral,bfmw2013road}: is the runs obstruction of Section~18 known, and is the conjectured order
+$q/\log q$ or $q/\mathrm{polylog}\,q$?
+
+\paragraph{23. Suggested next steps.}
+(a) Done in this version: Section~18 is a theorem with explicit constants (no lobe-mass estimate needed). Still to do: check the literature, and tighten the constant ($0.82\,q/w$ versus the heuristic $q/w$).
+(b) Rebuild the Lean project (\texttt{RIPProof}) on a machine with Mathlib and record \texttt{\#print axioms}; \texttt{RIPCert} builds with core Lean only (done). Then formalise Gram formula, Thm.~\ref{thm:upper} and Thm.~\ref{thm:runs}.
+(c) Verify the remaining cited results against the original papers (status in item~25; still open: the Kesten--McKay edge against
+Magsino--Mixon--Parshall and $K<q^{5/7}/2$ of Arian--Yilmaz; the bound $1+\sqrt{2q-1}$ is Theorem~18 in the appendix of
+\cite{satake2021paley}, full text read, proof not re-derived).
+(d) Ask the author of the original note about the intended meaning of item~7 ($\frac1{16}k^4$).
+
+\paragraph{24. What I did not verify.}
+\emph{Update 27 November 2026.} The proofs of Lemmas~\ref{lem:fejer}--\ref{lem:weil}, Theorems~\ref{thm:runs} and~\ref{thm:upper} and Corollary~\ref{cor:order} were re-read line by line (arithmetic of the constants included);
+no gap was found, but this is still the author's own re-reading, not an independent referee, and none of it is formalised. The tex was edited in that session but \emph{not recompiled}, and \texttt{RIP\_order.pdf} is not part of this package version.
+The $\lambda_{\max}$ study (items~13--15) and the two search-algorithm boxes were added in a separate session; I read them but did not
+re-run or check them. I did not rebuild the Mathlib-based Lean project (\texttt{RIPProof}); the core-Lean module \texttt{RIPCert} was built with Lean 4.24.0. Which citations were read at source and which were not is listed in item~25.
+
+\paragraph{25. Literature verification, 26 November 2026 (added).}
+Done in a later session through a literature database (abstracts) and arXiv full text. Levels: \emph{full} = the relevant pages were
+read; \emph{abstract} = abstract only; \emph{not checked}.
+\begin{table}[H]
+\centering
+\small
+\caption{Verification level of each cited source (full text, abstract only, or not checked).}\label{tab:lit-verification}
+\begin{tabular}{p{4.6cm}p{2.0cm}p{8.4cm}}
+\hline
+Source & Level & What was confirmed \\
+\hline
+Satake, LAA 2021 \cite{satake2021paley} (arXiv:2011.02907)
+ & full
+ & Theorem~10 is conditional on the Paley graph conjecture and covers all odd primes, including $q\equiv3\pmod4$; the BMM
+   conjecture is vacuous for $q\equiv3\pmod4$; BFMW's conjecture is quoted as $K\ge C_\delta\,p/\mathrm{polylog}\,p$; Gram formula
+   (Lemma~12); no upper bound or obstruction on the RIP order is discussed; Amini and Arian--Yilmaz are not mentioned. \\
+Bandeira--Fickus--Mixon--Wong \cite{bfmw2013road} (arXiv:1202.1234v2)
+ & full (pages around Sec.~5.3)
+ & Conjecture~25 as in item~3 (a conjecture; $\alpha$ unspecified; $p\equiv1\pmod4$); Lemma~22; heuristic after Theorem~24. \\
+K\"ummerle--Mixon \cite{kummerle2026twothirds} (arXiv:2611.14475v1)
+ & full text, proof \emph{not} checked
+ & Exponent $2/3$ for non-Paley matrices; Paley results still described as conditional. Unrefereed, AI-assisted by the authors' own statement. \\
+Magsino--Mixon--Parshall \cite{magsino2019kestenmckay}
+ & abstract
+ & Exists; proves a Kesten--McKay law for random subensembles of (real) Paley ETFs; published in Constructive Approximation (2020) according to the
+   database. The arXiv number was not re-checked. \\
+Arian--Yilmaz (via \cite{satake2021breaking})
+ & abstract
+ & Exists; abstract is conditional on a number-theoretic conjecture. The figure $q^{5/7}$ was not seen. \\
+Bandeira--Mixon--Moreira \cite{bmm2017conditional}; Satake 2024 \cite{satake2024extractor}
+ & abstract
+ & Conditional result beyond the square-root bottleneck for $q\equiv1\pmod4$; Satake 2024 calls explicit RIP matrices an open problem and focuses on $q\equiv1\pmod4$. \\
+Kunisky \cite{kunisky2024spectral}; Satake--Gu \cite{satake2021breaking}; \cite{burstein2026entropic,ferudun2026paving}
+ & not checked here
+ & As in the earlier text of this note. \\
+Obstruction from runs of equal Legendre symbols (Section~18)
+ & --
+ & Two database queries on abstracts found nothing; this is absence of evidence, not evidence that it is new. \\
+\hline
+\end{tabular}
+\end{table}
+(The lobe-mass estimate $\mu_0(k,q)\ge0.89$ that was missing at the time of this check is no longer needed; see Theorem~\ref{thm:runs}.)
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
