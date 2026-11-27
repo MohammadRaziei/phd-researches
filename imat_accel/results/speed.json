@@ -1,0 +1,245 @@
+{
+ "t_pair_us": 31.328464499978278,
+ "rows": [
+  {
+   "scen": "S1a sparse K=30",
+   "noise": null,
+   "imat": {
+    "ms": 0.8478359999912755,
+    "pairs": 14.0,
+    "its": 14.0,
+    "succ": 1.0
+   },
+   "ours": {
+    "ms": 0.5123145000140994,
+    "pairs": 7.5,
+    "its": 4.0,
+    "succ": 1.0
+   }
+  },
+  {
+   "scen": "S1b sparse K=60",
+   "noise": null,
+   "imat": {
+    "ms": 1.7967244999965715,
+    "pairs": 29.0,
+    "its": 29.0,
+    "succ": 0.95
+   },
+   "ours": {
+    "ms": 0.9879565000119328,
+    "pairs": 14.0,
+    "its": 9.5,
+    "succ": 1.0
+   }
+  },
+  {
+   "scen": "S1c separated mags K=40",
+   "noise": null,
+   "imat": {
+    "ms": 0.8756315000084669,
+    "pairs": 14.0,
+    "its": 14.0,
+    "succ": 1.0
+   },
+   "ours": {
+    "ms": 0.7020845000056397,
+    "pairs": 11.0,
+    "its": 10.5,
+    "succ": 1.0
+   }
+  },
+  {
+   "scen": "S1d compressible q=1.2",
+   "noise": null,
+   "imat": {
+    "ms": 0.35963100000913073,
+    "pairs": 6.0,
+    "its": 6.0,
+    "succ": 1.0
+   },
+   "ours": {
+    "ms": 0.2682684999797402,
+    "pairs": 4.0,
+    "its": 4.0,
+    "succ": 1.0
+   }
+  },
+  {
+   "scen": "S3a low-pass support K=40",
+   "noise": null,
+   "imat": {
+    "ms": 1.911663000015551,
+    "pairs": 19.0,
+    "its": 19.0,
+    "succ": 0.8
+   },
+   "ours": {
+    "ms": 1.0231445000101758,
+    "pairs": 9.5,
+    "its": 6.0,
+    "succ": 1.0
+   }
+  },
+  {
+   "scen": "S3b burst loss K=30",
+   "noise": null,
+   "imat": {
+    "ms": 0.5765360000111741,
+    "pairs": 8.0,
+    "its": 8.0,
+    "succ": 1.0
+   },
+   "ours": {
+    "ms": 0.4333365000377398,
+    "pairs": 6.5,
+    "its": 4.0,
+    "succ": 1.0
+   }
+  },
+  {
+   "scen": "S4 filtered (fc=0.35N)",
+   "noise": null,
+   "imat": {
+    "ms": 1.3446560000147656,
+    "pairs": 20.0,
+    "its": 20.0,
+    "succ": 1.0
+   },
+   "ours": {
+    "ms": 0.55738699998642,
+    "pairs": 8.5,
+    "its": 4.0,
+    "succ": 1.0
+   }
+  },
+  {
+   "scen": "S1a sparse K=30",
+   "noise": 30,
+   "imat": {
+    "ms": 1.0297149999871635,
+    "pairs": 16.5,
+    "its": 15.5,
+    "succ": 1.0
+   },
+   "ours": {
+    "ms": 0.5211735000045792,
+    "pairs": 10.5,
+    "its": 4.0,
+    "succ": 1.0
+   }
+  },
+  {
+   "scen": "S1b sparse K=60",
+   "noise": 30,
+   "imat": {
+    "ms": 1.6748254999754408,
+    "pairs": 27.0,
+    "its": 26.0,
+    "succ": 1.0
+   },
+   "ours": {
+    "ms": 1.0033514999747695,
+    "pairs": 16.5,
+    "its": 9.0,
+    "succ": 1.0
+   }
+  },
+  {
+   "scen": "S3a low-pass support K=40",
+   "noise": 30,
+   "imat": {
+    "ms": 3.8188329999968573,
+    "pairs": 36.0,
+    "its": 35.0,
+    "succ": 1.0
+   },
+   "ours": {
+    "ms": 1.273468500016861,
+    "pairs": 14.5,
+    "its": 7.0,
+    "succ": 1.0
+   }
+  },
+  {
+   "scen": "S4 filtered (fc=0.35N)",
+   "noise": 30,
+   "imat": {
+    "ms": 1.393389999975625,
+    "pairs": 23.0,
+    "its": 22.0,
+    "succ": 1.0
+   },
+   "ours": {
+    "ms": 0.5256114999951933,
+    "pairs": 10.5,
+    "its": 4.0,
+    "succ": 1.0
+   }
+  },
+  {
+   "scen": "S1a sparse K=30",
+   "noise": 10,
+   "imat": {
+    "ms": 1.368619499999113,
+    "pairs": 22.5,
+    "its": 21.5,
+    "succ": 1.0
+   },
+   "ours": {
+    "ms": 0.5196925000063857,
+    "pairs": 9.25,
+    "its": 5.0,
+    "succ": 1.0
+   }
+  },
+  {
+   "scen": "S1b sparse K=60",
+   "noise": 10,
+   "imat": {
+    "ms": 1.9639340000026095,
+    "pairs": 32.0,
+    "its": 31.0,
+    "succ": 1.0
+   },
+   "ours": {
+    "ms": 0.3732965000153854,
+    "pairs": 6.0,
+    "its": 5.0,
+    "succ": 1.0
+   }
+  },
+  {
+   "scen": "S3a low-pass support K=40",
+   "noise": 10,
+   "imat": {
+    "ms": 0.7339210000054663,
+    "pairs": 12.0,
+    "its": 11.0,
+    "succ": 1.0
+   },
+   "ours": {
+    "ms": 0.4929489999767611,
+    "pairs": 8.0,
+    "its": 7.0,
+    "succ": 1.0
+   }
+  },
+  {
+   "scen": "S4 filtered (fc=0.35N)",
+   "noise": 10,
+   "imat": {
+    "ms": 1.8724954999811416,
+    "pairs": 31.0,
+    "its": 30.0,
+    "succ": 1.0
+   },
+   "ours": {
+    "ms": 0.5294620000029227,
+    "pairs": 10.5,
+    "its": 4.0,
+    "succ": 1.0
+   }
+  }
+ ]
+}

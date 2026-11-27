@@ -1,0 +1,1132 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,tabularx,enumitem,longtable}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,fit,backgrounds,decorations.pathreplacing}
+\usepackage{caption}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=green!40!black,urlcolor=blue!50!black]{hyperref}
+\usepackage[nameinlink,noabbrev]{cleveref}
+
+\setlist{itemsep=2pt,topsep=3pt}
+\captionsetup{font=small,labelfont=bf}
+
+% ---------- notation macros ----------
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Hs}{\mathcal{H}}              % hard-threshold operator on coefficients
+\newcommand{\THop}{\mathrm{TH}}              % TH_k = Psi H_{tau_k} Psi^T
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\Fop}{\mathbf F}               % support-restricted frame operator
+\newcommand{\Psit}{\Psi^{\!\top}}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\evid}[1]{\textsf{\textbf{[#1]}}}
+
+\theoremstyle{plain}
+\newtheorem{proposition}{Proposition}
+\newtheorem{conjecture}{Conjecture}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\title{\textbf{Support-Aware Polynomial Acceleration of the\\ Iterative Method with Adaptive Thresholding (IMAT)}\\[4pt]
+\large A Research Proposal}
+\author{Draft prepared for discussion with the research group}
+\date{22 November 2026 (revised 26 November 2026)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+The Iterative Method with Adaptive Thresholding (IMAT) recovers sparse signals from randomly sampled (and possibly filtered) data by alternating a data-consistency step with hard thresholding whose level decays exponentially.
+Each iteration costs one forward and one inverse transform, and typical runs use tens to a hundred iterations.
+We ask whether the number of transform pairs can be reduced \emph{without matrix inversion}.
+Our starting point is that, between two changes of the active support, IMAT is a Richardson iteration for a \emph{frame operator} restricted to that support, so classical polynomial acceleration (Chebyshev semi-iteration, conjugate gradients) is available at the same cost per iteration and lowers the iteration count from $O(\kappa)$ to $O(\sqrt\kappa)$ \cite{Gro93}.
+The obstacle is the nonlinearity of the threshold, which changes the support and hence the operator.
+
+We propose a family of \emph{support-aware} accelerations (restarted Chebyshev, conjugate gradients on the identified support, state-dependent step and momentum, diagonal preconditioning and weights for filtered or irregular sampling, and event-driven or closed-loop threshold schedules), a cost model, explicit hypotheses stated \emph{before} experiments with a prior ranking of combinations, and a benchmark protocol.
+All formulas are stated with every symbol defined; claims are tagged by evidence level.
+A reference NumPy/SciPy implementation accompanies this draft.
+
+A first simulation study (\cref{sec:sim}) confirms the fixed-support theory but overturns the prior ranking: a closed-loop, residual-proportional threshold (T2), not restarted Chebyshev, gives the clearest gains, and conjugate gradients add to it mainly in hard cases.
+Against the authors' code as published (P0, with its own parameter rules and stop rule), T2+CG is $1.3\times$ faster to the plateau of P0 on one $512\times512$ image ($2.2\times$ including the detection of the stop of P0), but it saturates $1.2$--$1.6$~dB lower than tuned plain IMAT.
+On our one-dimensional scenarios the rules of P0, which were designed for images, succeed in only four of seven, so there the reference is its tuned counterpart M0s (the same step $\lambda=1.8$, decay rate tuned): T2+CG needs $1.2$--$2.4\times$ fewer transform pairs than M0s in all seven noise-free scenarios with an oracle stop, and $1.1$--$2.6\times$ fewer when all methods use the stop rule of the published code.
+Against plain IMAT with the Richardson step (M0), however, it is ahead by $1.5$--$2.1\times$ in three scenarios (S1b, S1d, S4) and behind by $7$--$27\,\%$ in three others (S1a, S1c and the burst-loss scenario S3b), so a large part of the gain over M0s is the step size and not the threshold.
+An apparent loss of T2 under burst-loss sampling turned out to be an artefact of a coarse grid for its safety factor $\nu$; after refining the grids of all methods T2+CG is level with M0 there ($6.5$ against $6.0$ pairs).
+Under measurement noise only methods that solve least squares on the identified support reach oracle-support accuracy, with a discrepancy stop that uses the noise level; with the relative-change stop of the published code, T2+CG is not robust.
+The single hyperparameter of T2, $\nu$, needs no search for random sampling masks: $\nu\approx1$, predicted by a leakage argument whose derivation we had to correct, was among the cheapest values in all six settings of a sensitivity sweep ($N$ up to $4096$, $p$ from $0.2$ to $0.7$), and the lower end of its usable range, set by false inclusions, stayed below $0.9$.
+For burst-loss masks that lower end rises with the burst length (about $1.0$, $1.1$ and $1.3$ for bursts of 4, 8 and 16), so $\nu=1$ is not safe there.
+The upper end, set by a stall of the closed loop, depends on the problem; a guard that lowers $\nu$ when the support is stuck removes the stall but only as a safety net, not as a speed-up (\cref{sec:t2abl}).
+\end{abstract}
+
+\paragraph{Evidence tags used throughout.}
+\evid{T}: theorem or established result in the cited literature;
+\evid{N}: checked numerically by us while preparing this proposal (small, preliminary);
+\evid{C}: conjecture that we consider plausible but have not proved;
+\evid{P}: prior belief (a bet to be tested, not a result).
+
+\tableofcontents
+\newpage
+
+%=====================================================================
+\section{Introduction and motivation}
+%=====================================================================
+IMAT was introduced by Marvasti et al.\ \cite{Mar12,Mar12b} for recovering images, speech and other signals from random samples, and it has since been extended to interpolation-assisted variants (IMATI) and to compressed sensing (IMATCS) \cite{AM13,AM14}.
+The reference implementations published by the group (\url{http://ee.sharif.edu/~imat/}) share a common structure: a data-consistency step with relaxation parameter $\lambda$, a transform (DCT or FFT), a hard threshold $\tau_k=T_0e^{-\alpha(k-1)}$, and the inverse transform.
+Defaults in the published code use up to $100$ iterations and a relaxation parameter $\lambda=1.8$, with the stated requirement $0<\lambda<2$.
+
+\paragraph{Question.}
+Can we reach the same reconstruction quality with fewer transform pairs, while avoiding matrix inversions?
+
+\paragraph{Key observation.}
+Let $S_k$ denote the set of transform coefficients that survive the threshold at iteration $k$.
+As long as $S_k$ does not change, the IMAT recursion is \emph{linear} and equals a Richardson iteration for the normal equations of the restricted problem.
+Gr\"ochenig \cite{Gro93} showed for general frames that Chebyshev and conjugate-gradient (CG) acceleration of exactly this iteration reduces the number of iterations from $O(\kappa)$ to $O(\sqrt\kappa)$, where $\kappa$ is the ratio of the frame bounds, at the same cost per iteration.
+The threshold makes the global map nonlinear; we therefore organise the algorithm in \emph{phases} of constant support and study when acceleration can pay off.
+
+\paragraph{Planned contributions.}
+\begin{enumerate}[label=\textbf{C\arabic*.}]
+  \item A unified, corrected formulation of accelerated IMAT with step $\lambda_k$ and momentum $\beta_k$ depending on $k$ and on the state (\cref{sec:unified}).
+  \item Fixed-support theory expressed in IMAT notation, including explicit parameter maps from frame bounds to $(\beta_k,\lambda_k)$ (\cref{sec:fixed}).
+  \item A spectral prediction for the support-restricted frame operator under random sampling, with a numerical sanity check, and the effect of a low-pass filter (\cref{sec:spectrum}).
+  \item A phase-based view of the threshold nonlinearity, a cost model, and a principled coupling of the threshold trajectory to the inner contraction rate with four candidate trajectories (\cref{sec:phases,sec:traj}); the simulations single out the closed-loop trajectory T2 and correct one step of its derivation (\cref{sec:t2abl}).
+  \item Six concrete algorithms M1--M6 (\cref{sec:methods}), to be compared with P0 (IMAT as published, untuned, $\lambda=1.8$) and with two tuned plain-IMAT baselines, M0s (the iteration of P0 with its decay rate tuned) and M0 (plain IMAT with the Richardson step), pre-stated hypotheses and a ranking (\cref{sec:hyp}), a benchmark protocol (\cref{sec:exp}), and a tool map (\cref{sec:tools}).
+  \item A first simulation study with a reference implementation (\cref{sec:sim}), which tests the predictions above, revises the ranking, and includes a sensitivity analysis of the safety factor of T2 (\cref{sec:t2abl}).
+\end{enumerate}
+
+\paragraph{Status of this draft.}
+\Cref{sec:phases,sec:methods,sec:hyp,sec:exp} were written \emph{before} the experiments and state prior beliefs \evid{P}.
+\Cref{sec:sim} reports the first simulation study, and some earlier statements are revised there: the prior ranking of \cref{sec:hyp}, the factor $\sqrt{1-p}$ and the ``narrow window'' for $\nu$ in the derivation of \cref{sec:traj}.
+Where the two parts disagree, \cref{sec:sim} prevails; the earlier sections are kept as written so that the prior can be compared with the outcome.
+
+\paragraph{Honest positioning.}
+Parts of the idea already exist in the sparse-recovery literature for \emph{top-$K$} hard thresholding (IHT): momentum IHT, CG-based IHT, and, most closely, a 2026 preprint that switches to optimal heavy-ball parameters when two consecutive supports coincide, estimating extreme eigenvalues of the restricted Gram matrix by a power method \cite{MM26}; see \cref{sec:related}.
+Our planned novelty therefore lies in (i) transplanting this to IMAT's \emph{schedule-driven} support (no sparsity level $K$ needed), (ii) the Chebyshev transient instead of a switch to stationary parameters, (iii) the filtered-sampling model with diagonal preconditioning and Gr\"ochenig-type weights, and (iv) event-driven threshold schedules with an inner solver, and (v) an explicit restart policy at support changes, whereas CosMIHT keeps its tuned parameters.
+Whether any of this beats a well-tuned baseline is what the simulation study of \cref{sec:sim} addresses; its answer is mixed: T2+CG is cheaper than the published rules in all noise-free one-dimensional scenarios, but against plain IMAT with a good step size it is ahead in three of seven and level or behind in the others, and its final accuracy on the one image tested is lower; the prior ranking is not supported.
+
+%=====================================================================
+\section{Problem setting and notation}
+%=====================================================================
+\subsection{Signal and measurement model}
+\Cref{tab:symbols} lists every symbol used in the proposal.
+We work with real vectors; if $\Psi$ is the DFT, replace $(\cdot)^\top$ by the conjugate transpose.
+
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l Y@{}}
+\toprule
+Symbol & Meaning\\\midrule
+$N$ & signal length (number of pixels/samples), $x^\star\in\R^N$ the true signal\\
+$\Psi\in\R^{N\times N}$ & orthonormal synthesis transform, $\Psi^\top\Psi=I$ (e.g.\ inverse DCT); columns are atoms\\
+$c^\star=\Psi^\top x^\star$ & transform coefficients; $K=\norm{c^\star}_0$ is the sparsity; $S^\star=\supp(c^\star)$\\
+$\omega\in\{0,1\}^N$, $M=\diag(\omega)$ & sampling mask (1 = sample observed); $\omega_i$ i.i.d.\ Bernoulli$(p)$ in the random model; $m=\sum_i\omega_i\approx pN$ observed samples\\
+$H=\Psi D\Psi^\top$, $D=\diag(d_1,\dots,d_N)$ & optional low-pass filter, diagonal in the transform domain, $0\le d_i\le1$; $H=I$ if absent\\
+$G=MH$ & measurement operator; $y=Gx^\star+w\in\R^N$ (zero where $\omega_i=0$), $w$ noise on observed samples\\
+$g_{k}=G^\top(y-Gx_{k})$ & data-term direction at iterate $x_k$ (negative gradient of $\tfrac12\norm{y-Gx}^2$)\\
+$\Hs_\tau$ & hard threshold on a coefficient vector: $[\Hs_\tau(u)]_i=u_i$ if $|u_i|>\tau$, else $0$\\
+$\THop_k=\Psi\,\Hs_{\tau_k}\Psi^\top$ & threshold operator in the signal domain at iteration $k$\\
+$\tau_k=T_0e^{-\alpha(k-1)}$ & exponential threshold schedule; $T_0>0$ initial level, $\alpha>0$ decay rate\\
+$\lambda_k,\ \beta_k$ & step size (relaxation) and momentum coefficient at iteration $k$\\
+$S_k=\supp(\Psit x_k)$ & active support after the threshold at iteration $k$; $s_k=|S_k|/N$\\
+$\Psi_S\in\R^{N\times|S|}$, $P_S=\Psi_S\Psi_S^\top$ & atoms indexed by $S$; orthogonal projector onto their span\\
+$\Fop_S=\Psi_S^\top G^\top G\,\Psi_S$ & support-restricted \emph{frame operator} ($|S|\times|S|$, symmetric PSD)\\
+$a_S=\lambda_{\min}(\Fop_S),\ b_S=\lambda_{\max}(\Fop_S)$ & lower and upper frame bounds on $S$; $\kappa_S=b_S/a_S$\\
+$\rho_S=\frac{b_S-a_S}{b_S+a_S},\ \sigma_S=\frac{\sqrt{b_S}-\sqrt{a_S}}{\sqrt{b_S}+\sqrt{a_S}},\ \gamma_S=\frac{2}{a_S+b_S}$ & convergence factors of plain and accelerated iterations; optimal Richardson step\\
+$p,\ s$ & sampling density $p=m/N$ and support density $s=|S|/N$\\
+$\varepsilon$ & target relative accuracy\\
+\bottomrule
+\end{tabularx}
+\caption{Symbols.}\label{tab:symbols}
+\end{table}
+
+\subsection{What the published IMAT codes do}\label{sec:site}
+We read (but did not execute) the MATLAB files distributed with the group's site. Their common update is
+\begin{equation}\label{eq:imat}
+x_k=\THop_k\!\big(x_{k-1}+\lambda\,(y-Mx_{k-1})\big),\qquad \tau_k=T_0e^{-\alpha(k-1)},\qquad x_0=0,
+\end{equation}
+which is the plain gradient step $x_{k-1}+\lambda g_{k-1}$ for $G=M$ followed by the threshold.
+\Cref{tab:site} summarises the variants and their parameters.
+
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l Y Y Y@{}}
+\toprule
+Code & Data step & Threshold parameters & Other\\\midrule
+\texttt{IMAT.m} (image, DCT) & $x+\lambda(y-Mx)$ & $T_0=0.5\,\lvert\max(\mathrm{dct2}(Y))+0.1\rvert$, with $Y$ a $3{\times}3$ moving-average interpolation of the samples; $\alpha=\big|\mathrm{mean}(\mathrm{diff}(\mathrm{sort}(\mathrm{dct2}(Y),\text{desc})))\big|$, a data-driven heuristic & $\lambda=1.8$ in the example, requirement $0<\lambda<2$; at most $100$ iterations; stop if $\norm{x_{k-1}-x_k}/\norm{Y}<10^{-4}$\\
+\texttt{IMATI.m} & $x+\lambda(Y-\mathcal I(x))$, $\mathcal I$ = moving-average interpolator (not symmetric) & same as \texttt{IMAT.m} & same\\
+\texttt{Demo\_IMAT.m} & $x\leftarrow y+(1-M)\THop(x)$, i.e.\ $\lambda=1$ & fixed $T_0=50$, $\alpha=0.5$ & 30 iterations, no stopping rule\\
+HR-monitoring \texttt{IMAT.m} (FFT) & sample-and-hold interpolation instead of the mask & $T_0=\max|\mathrm{FFT}|/10$, $\alpha=0.1$ & $\lambda=0.2$, 5 iterations\\
+\texttt{IMATCS.m} & $x+\lambda A^\top(y-Ax)$ & user-supplied schedule; example $T_0=1000$, $\alpha=0.1$ & $\lambda=1.9/\lambda_{\max}(A^\top A)$ (computed with a full \texttt{eig}); threshold applied to $x$ directly\\
+\bottomrule
+\end{tabularx}
+\caption{Variants distributed with the group's site, as read from the source files.}\label{tab:site}
+\end{table}
+
+Two remarks matter for what follows.
+First, the threshold schedule is a \emph{clock}: $\tau_k$ depends only on $k$, not on the residual, the noise level or the support.
+Second, the requirement $0<\lambda<2$ is the classical Richardson condition $\lambda<2/\norm{G}^2$ with $\norm{G}\le1$ for a mask (and $\mathtt{IMATCS}$ normalises explicitly by $\lambda_{\max}$ with the factor $1.9$).
+This is a safe \emph{global} bound; on a small support the relevant bound is $2/b_S$, which is larger (\cref{sec:fixed,sec:spectrum}).
+
+\subsection{A unified accelerated iteration}\label{sec:unified}
+We consider the following family, in which $\lambda_k$ and $\beta_k$ may be constants, functions of $k$, or functions of the state:
+\begin{equation}\label{eq:unified}
+\boxed{\;
+V_k=\beta_k\,W_{k-1}+\lambda_k\,g_{k-1},\qquad
+x_k=\THop_k\big(x_{k-1}+V_k\big),\qquad g_{k-1}=G^\top(y-Gx_{k-1}).\;}
+\end{equation}
+Here $W_{k-1}$ is the \emph{velocity} carried over from the previous iteration. Two choices are meaningful:
+\begin{description}[leftmargin=1.2em]
+  \item[V1 (post-threshold velocity).] $W_{k-1}=x_{k-1}-x_{k-2}$, with $x_{-1}:=x_0:=0$.
+  This is Polyak's heavy ball $x_k=x_{k-1}+\beta_k(x_{k-1}-x_{k-2})+\lambda_kg_{k-1}$ followed by the threshold.
+  \item[V2 (accumulated pre-threshold velocity).] $W_{k-1}=V_{k-1}$, the literal recursion $V_k=\beta_kV_{k-1}+\lambda_kg_{k-1}$.
+  Without thresholding V1 and V2 coincide; with thresholding they differ, because $V_{k-1}$ retains components outside the support that the threshold removed from $x_{k-1}$. V2 is the form used by MIHT and CosMIHT \cite{JX25,MM26}. On the block of coefficients that stays in the support both give the same heavy-ball recursion (Appendix~A.6); they differ only in how off-support coefficients compete to enter. Which is better under the threshold is an empirical question (hypothesis H10).
+\end{description}
+\begin{remark}[sign convention]
+With $g=G^\top(y-Gx)$ the update must read $x_{k-1}+V_k$. A draft formula written as $x_{k-1}-V_k$ with the same $g$ would move away from the data; either flip the sign inside $g$ or use $+V_k$. Also note the transpose $G^\top$ in the data term; it is invisible when $G=M$ because $M^\top=M$.
+\end{remark}
+\begin{remark}[placement of the extrapolation]
+The preliminary study in our repository (\cref{sec:prelim}) used the extrapolation-first form $x_k=\THop_k(\text{Step}(x_{k-1}+\beta(x_{k-1}-x_{k-2})))$, i.e.\ the gradient is evaluated at the extrapolated point (Nesterov-style placement). The Chebyshev and CG theory below is for the Polyak placement \eqref{eq:unified} (on a constant support V1 and V2 give the same recursion on the support block); the two placements, Polyak and Nesterov, have different optimal constants and should not be mixed.
+\end{remark}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  blk/.style={draw,rounded corners,minimum height=8mm,minimum width=11mm,fill=blue!6,font=\small},
+  sm/.style={circle,draw,inner sep=1pt,font=\small},
+  >=Stealth]
+\node (xk1) {$x_{k-1}$};
+\node[blk,right=6mm of xk1] (G) {$G$};
+\node[sm,right=6mm of G] (sub) {$-$};
+\node[blk,right=6mm of sub] (Gt) {$G^{\top}$};
+\node[blk,right=6mm of Gt] (lam) {$\lambda_k$};
+\node[sm,right=6mm of lam] (add1) {$+$};
+\node[sm,right=6mm of add1] (add2) {$+$};
+\node[blk,right=6mm of add2] (Pt) {$\Psi^{\top}$};
+\node[blk,right=6mm of Pt] (thr) {$\mathcal H_{\tau_k}$};
+\node[blk,right=6mm of thr] (P) {$\Psi$};
+\node[right=6mm of P] (xk) {$x_k$};
+\node[above=7mm of sub] (y) {$y$};
+\draw[->] (xk1) -- (G);
+\draw[->] (G) -- (sub);
+\draw[->] (y) -- (sub);
+\draw[->] (sub) -- node[above,font=\scriptsize]{$r$} (Gt);
+\draw[->] (Gt) -- (lam);
+\draw[->] (lam) -- (add1);
+\draw[->] (add1) -- (add2);
+\draw[->] (add2) -- (Pt);
+\draw[->] (Pt) -- (thr);
+\draw[->] (thr) -- (P);
+\draw[->] (P) -- (xk);
+% x_{k-1} also enters the sum
+\draw[->] (xk1.north) -- ++(0,0.95cm) -| (add2.north);
+% momentum branch
+\node[sm] (diff) at ($(G)+(0,-1.7cm)$) {$-$};
+\node[blk] (beta) at ($(lam)+(0,-1.7cm)$) {$\beta_k$};
+\node (xk2) at ($(diff)+(0,-1.2cm)$) {$x_{k-2}$};
+\draw[->] (xk1.south) |- (diff.west);
+\draw[->] (xk2) -- (diff.south);
+\draw[->] (diff) -- node[above,font=\scriptsize]{$x_{k-1}-x_{k-2}$} (beta);
+\draw[->] (beta.east) -| (add1.south);
+\end{tikzpicture}
+\caption{One iteration of \eqref{eq:unified} with post-threshold velocity (V1). $x_{k-1}$ enters the sum node directly (top path); $x_{k-2}$ comes from a one-step delay. Per iteration: one application of $G$ and $G^\top$ and one transform pair $(\Psi^\top,\Psi)$; the momentum branch adds only vector operations.}\label{fig:block}
+\end{figure}
+
+%=====================================================================
+\section{Fixed-support analysis}\label{sec:fixed}
+%=====================================================================
+\subsection{Error recursion on a constant support}
+\begin{proposition}[plain iteration on a constant support]\evid{T}\label{prop:rich}
+Assume noise-free data $y=Gx^\star$, $S^\star\subseteq S$, and that for iterations $k=k_0+1,\dots,k_1$ the threshold keeps exactly the coefficients in $S$ (so $S_k=S$). Write $e_k=\Psi_S^\top(x^\star-x_k)$. Then
+\begin{equation}
+e_k=(I-\lambda\Fop_S)\,e_{k-1},\qquad \norm{e_k}\le\max_{\mu\in\operatorname{spec}\Fop_S}|1-\lambda\mu|^{\,k-k_0}\norm{e_{k_0}} .
+\end{equation}
+The optimal constant step is $\lambda=\gamma_S=2/(a_S+b_S)$, giving the factor $\rho_S=(\kappa_S-1)/(\kappa_S+1)$, and the iteration converges iff $0<\lambda<2/b_S$.
+\end{proposition}
+\emph{Sketch (Appendix~A).} Insert $y=G\Psi_Sc^\star_S$ and $x_{k-1}=\Psi_Sc_{k-1}$ into $\Psi_S^\top(x_{k-1}+\lambda G^\top(y-Gx_{k-1}))$.\hfill$\square$
+
+This is exactly the extrapolated Richardson iteration of the frame algorithm in \cite{Gro93}, with $S\leftrightarrow\Fop_S$ and frame bounds $A,B\leftrightarrow a_S,b_S$.
+It also explains the group's requirement: since $\norm{G}\le1$, any $\lambda<2$ is safe on every support, whereas on a given support the true limit is $2/b_S\ge2$.
+
+\subsection{Chebyshev semi-iteration}
+\begin{proposition}[Chebyshev acceleration \cite{Gro93}, Thm.~1]\evid{T}\label{prop:cheb}
+Under the assumptions of \cref{prop:rich}, put $\gamma=\gamma_S$, $\rho=\rho_S$, $\sigma=\sigma_S$ and define
+\begin{equation}\label{eq:cn}
+c_1=2,\qquad c_n=\Big(1-\tfrac{\rho^2}{4}\,c_{n-1}\Big)^{-1}\quad(n\ge2).
+\end{equation}
+Let $h_0=x_{k_0}$ be the iterate at the start of the phase. The recursion
+\begin{equation}\label{eq:chebrec}
+h_1=h_0+\gamma\,P_S g(h_0),\qquad
+h_n=h_{n-1}+\underbrace{(c_n-1)}_{\beta_n}\,(h_{n-1}-h_{n-2})+\underbrace{c_n\gamma}_{\lambda_n}\,P_S g(h_{n-1}),\quad n\ge2,
+\end{equation}
+(with $g(h)=G^\top(y-Gh)$) satisfies, for the coefficient error $e_n$ and initial error $e_0$ on $S$,
+\begin{equation}\label{eq:chebbound}
+\norm{e_n}\le\frac{2\sigma^n}{1+\sigma^{2n}}\,\norm{e_0}.
+\end{equation}
+\end{proposition}
+Three details deserve emphasis because they correct imprecise statements one could make from memory.
+\begin{enumerate}[label=(\roman*)]
+  \item The value $c_1=2$ is only a \emph{seed} for the recursion. The first applied step is the plain Richardson step with $\gamma$, so $\beta_1=0$; the first nontrivial coefficient is $\beta_2=c_2-1=\dfrac{\rho^2/2}{1-\rho^2/2}$.
+  \item The coefficients converge monotonically to the stationary heavy-ball values
+  \begin{equation}\label{eq:hbopt}
+  c_\infty=\frac{2(a_S+b_S)}{(\sqrt{a_S}+\sqrt{b_S})^2},\qquad
+  \beta_\infty=\sigma_S^2=\Big(\tfrac{\sqrt{\kappa_S}-1}{\sqrt{\kappa_S}+1}\Big)^2,\qquad
+  \lambda_\infty=\frac{4}{(\sqrt{a_S}+\sqrt{b_S})^2},
+  \end{equation}
+  which are Polyak's optimal heavy-ball parameters for a quadratic with spectrum in $[a_S,b_S]$ (derivation in Appendix~A).
+  \item The Chebyshev recursion is \emph{optimal for every $n$}, not only asymptotically, so it is the natural choice when phases are short; a stationary heavy ball is only asymptotically optimal and can overshoot early in a phase.
+\end{enumerate}
+\Cref{fig:cn} shows $c_n$ for three values of $\rho$.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.82\textwidth,height=6.2cm,xlabel={iteration $n$ within a phase},ylabel={$c_n=1+\beta_n$},
+ xmin=1,xmax=12,ymin=1,ymax=2.05,legend pos=north east,legend style={font=\small},grid=both,grid style={gray!20}]
+\addplot[blue,mark=*,mark size=1.5pt] coordinates {(1,2)(2,1.1429)(3,1.0769)(4,1.0722)(5,1.0718)(6,1.0718)(7,1.0718)(8,1.0718)(9,1.0718)(10,1.0718)(11,1.0718)(12,1.0718)};
+\addlegendentry{$\rho=0.5$}
+\addplot[red,mark=square*,mark size=1.5pt] coordinates {(1,2)(2,1.6807)(3,1.5159)(4,1.4429)(5,1.4128)(6,1.4007)(7,1.396)(8,1.3941)(9,1.3933)(10,1.3931)(11,1.3929)(12,1.3929)};
+\addlegendentry{$\rho=0.9$}
+\addplot[black!60!green,mark=triangle*,mark size=1.8pt] coordinates {(1,2)(2,1.961)(3,1.9249)(4,1.8927)(5,1.8648)(6,1.8414)(7,1.8221)(8,1.8065)(9,1.7942)(10,1.7845)(11,1.777)(12,1.7712)};
+\addlegendentry{$\rho=0.99$}
+\addplot[dashed,blue,domain=1:12] {1.0718};
+\addplot[dashed,red,domain=1:12] {1.3929};
+\addplot[dashed,black!60!green,domain=1:12] {1.7528};
+\end{axis}
+\end{tikzpicture}
+\caption{Chebyshev coefficient sequence \eqref{eq:cn}; dashed lines: limits $c_\infty$ of \eqref{eq:hbopt}. The seed $c_1=2$ is not applied as a step. Larger $\rho$ (worse conditioning) means stronger momentum and a slower approach to the limit.}\label{fig:cn}
+\end{figure}
+
+\subsection{Conjugate gradients on the support}
+\begin{proposition}[CG acceleration \cite{Gro93}, Thm.~2]\evid{T}\label{prop:cg}
+Let $\Fop_S\hat c=\Psi_S^\top G^\top y$ be the normal equations on $S$. CG started at the current coefficients minimises the error in the norm $\norm{e}_{\Fop_S}=\ip{e}{\Fop_Se}^{1/2}$ over the Krylov space, satisfies
+$\norm{e_n}_{\Fop_S}\le\frac{2\sigma_S^n}{1+\sigma_S^{2n}}\norm{e_0}_{\Fop_S}$,
+terminates after at most $|S|$ steps in exact arithmetic, and needs no knowledge of $a_S,b_S$; its true rate depends on the whole spectrum and can be better than the bound.
+\end{proposition}
+Each CG iteration costs one application of $\Fop_S$ (one transform pair) plus two inner products, so the cost per iteration equals that of plain IMAT up to $O(N)$ vector operations. CG requires $\Fop_S$ to be symmetric; this holds for $G=MH$ with $H$ symmetric (zero-phase filter) but \emph{not} for the interpolation operator of IMATI (\cref{sec:limits}).
+
+\subsection{How much can be gained}
+Using the iteration counts of \cite{Gro93} for relative accuracy $\varepsilon$,
+\begin{equation}\label{eq:counts}
+n_{\rm plain}\approx\frac{\ln(1/\varepsilon)}{\ln(1/\rho_S)}\approx\frac{\kappa_S-1}{2}\ln\frac1\varepsilon,\qquad
+n_{\rm acc}\approx\frac{\ln(2/\varepsilon)}{\ln(1/\sigma_S)}\approx\frac{\sqrt{\kappa_S}-1}{2}\Big(\ln2+\ln\frac1\varepsilon\Big),
+\end{equation}
+so that in the linear regime
+\begin{equation}\label{eq:speedup}
+\frac{n_{\rm plain}}{n_{\rm acc}}\approx(\sqrt{\kappa_S}+1)\,\frac{\ln(1/\varepsilon)}{\ln2+\ln(1/\varepsilon)}\ \ \overset{\varepsilon=10^{-2}}{\approx}\ 0.87\,(\sqrt{\kappa_S}+1).
+\end{equation}
+For example $\kappa_S=4,\ 25,\ 100$ give factors of about $2.6,\ 5.2,\ 9.6$. These are \emph{upper bounds for one phase of the linear regime}; they ignore estimation overhead and the effect of the threshold schedule.
+\Cref{fig:counts} reproduces the numbers of Table~I of \cite{Gro93}.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{loglogaxis}[width=0.82\textwidth,height=6.5cm,xlabel={condition number $\kappa=b/a$},ylabel={iterations for $\varepsilon=10^{-2}$},
+ legend pos=north west,legend style={font=\small},grid=both,grid style={gray!20},xmin=1.5,xmax=2500]
+\addplot[blue,thick,domain=1.5:2000,samples=80] {ln(100)/ln((x+1)/(x-1))};
+\addlegendentry{plain (Richardson), $\ln(1/\varepsilon)/\ln(1/\rho)$}
+\addplot[red,thick,domain=1.5:2000,samples=80] {ln(200)/ln((sqrt(x)+1)/(sqrt(x)-1))};
+\addlegendentry{accelerated, $\ln(2/\varepsilon)/\ln(1/\sigma)$}
+\addplot[only marks,mark=*,blue] coordinates {(3,7)(19,44)(199,459)(1999,4603)};
+\addplot[only marks,mark=square*,red] coordinates {(3,5)(19,12)(199,38)(1999,119)};
+\end{loglogaxis}
+\end{tikzpicture}
+\caption{Iterations to reach $1\%$ error for plain vs.\ accelerated iteration as a function of $\kappa$ (curves from \eqref{eq:counts}; markers: selected rows of Table~I in \cite{Gro93}).}\label{fig:counts}
+\end{figure}
+
+%=====================================================================
+\section{Where the frame bounds come from}\label{sec:spectrum}
+%=====================================================================
+Acceleration needs $(a_S,b_S)$, or at least $\kappa_S$. We discuss four sources, from rigorous to speculative.
+
+\subsection{Mask only ($G=M$): Chernoff bounds}
+For $G=M$ with Bernoulli$(p)$ mask, $\Fop_S=\sum_{i=1}^N\omega_i\,\psi_i\psi_i^\top$ with $\psi_i=\Psi_S^\top e_i\in\R^{|S|}$, hence $\mathbb E\,\Fop_S=p\,I$.
+The matrix Chernoff inequality of Tropp \cite{Tro12} gives, with $R=\max_i\norm{\psi_i}^2$,
+\begin{equation}
+\Pr\{a_S\le(1-\delta)p\}\le|S|\Big[\tfrac{e^{-\delta}}{(1-\delta)^{1-\delta}}\Big]^{p/R},\qquad
+\Pr\{b_S\ge(1+\delta)p\}\le|S|\Big[\tfrac{e^{\delta}}{(1+\delta)^{1+\delta}}\Big]^{p/R}.\quad\evid{T}
+\end{equation}
+For an orthonormal DCT, $R\le 2|S|/N=2s$, so the bound is informative only when $p/(2s)\gtrsim\ln|S|$, i.e.\ roughly $m\gtrsim2|S|\ln|S|$. This is rigorous but pessimistic: it demands a logarithmic oversampling that the numerical checks below show is not needed for \emph{generic} supports.
+
+\subsection{Mask only: a free-probability prediction}
+$\Fop_S$ has the same nonzero spectrum as $P_SMP_S$, a product of two projections with trace fractions $s$ and $p$. If they behave as asymptotically free projections (as for generic, ``incoherent'' supports), the squared cosines of the principal angles between the two subspaces follow the Wachter (Jacobi) law \cite{Wac80,Col05}.
+
+\begin{conjecture}[spectral edges, generic support]\evid{C}\label{conj:wachter}
+Let $s+p\le1$ and put $u=\sqrt{p(1-s)}$, $v=\sqrt{s(1-p)}$. As $N\to\infty$ with $s,p$ fixed, the spectrum of $\Fop_S$ is supported in $[a_S,b_S]$ with
+\begin{equation}\label{eq:wachter}
+a_S=(u-v)^2,\qquad b_S=(u+v)^2 .
+\end{equation}
+\end{conjecture}
+Consequences (algebra in Appendix~A), with $r=v/u=\sqrt{\dfrac{s(1-p)}{p(1-s)}}$:
+\begin{equation}\label{eq:wachterparams}
+a_S>0\iff s<p\ (\text{i.e.\ }|S|<m),\quad
+\sigma_S=r,\quad \rho_S=\frac{2r}{1+r^2},\quad
+\lambda_\infty=\frac1{p(1-s)},\quad \beta_\infty=r^2,\quad \gamma_S=\frac{1}{p+s-2ps}.
+\end{equation}
+For small $s,p$ this reduces to the earlier heuristic $\lambda\approx1/p$, $\beta\approx s/p$ and explains the observation of our preliminary study that the best step is $\approx c/p$ (\cref{sec:prelim}); the factors $(1-s),(1-p)$ are finite-population corrections.
+
+\paragraph{Numerical sanity check \evid{N}.}
+We built the orthonormal DCT-II basis for $N=2048$, drew Bernoulli masks and supports of size $|S|$, formed $\Fop_S$ explicitly and computed its extreme eigenvalues (5 draws, means). \Cref{tab:wachter} and \Cref{fig:spectrum} compare with \eqref{eq:wachter}.
+For a \emph{random} support the agreement is within a few percent, and in all rows both measured edges lie slightly \emph{inside} the predicted interval, as is typical for finite $N$.
+For a \emph{contiguous low-pass} support (the first $|S|$ DCT coefficients, which is what the largest coefficients of natural signals look like in the early phases) the lower edge collapses and $\kappa_S$ becomes much larger than predicted.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}cc ccc cc c@{}}
+\toprule
+$p$ & $s$ & \multicolumn{3}{c}{random support} & \multicolumn{2}{c}{prediction \eqref{eq:wachter}} & low-pass support\\
+ & & $a_S$ & $b_S$ & $\kappa_S$ & $a_S$ & $b_S$ & $\kappa_S$\\\midrule
+0.30 & 0.049 & 0.126 & 0.499 & 4.0 & 0.122 & 0.517 & 5.8\\
+0.30 & 0.098 & 0.068 & 0.603 & 8.8 & 0.067 & 0.611 & 50\\
+0.20 & 0.098 & 0.023 & 0.489 & 21 & 0.021 & 0.496 & $>10^3$\\
+0.50 & 0.195 & 0.105 & 0.891 & 8.5 & 0.104 & 0.896 & 105\\
+0.10 & 0.024 & 0.030 & 0.201 & 6.8 & 0.027 & 0.212 & 12\\
+\bottomrule
+\end{tabular}
+\caption{Extreme eigenvalues of $\Fop_S$ for $G=M$ and an orthonormal DCT ($N=2048$), compared with \cref{conj:wachter}. Preliminary: single $N$, 5 draws.}\label{tab:wachter}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.86\textwidth,height=7cm,xlabel={support density $s=|S|/N$},ylabel={eigenvalue edge of $\Fop_S$},
+ xmin=0,xmax=0.27,ymin=0,ymax=1,xtick={0,0.05,0.1,0.15,0.2,0.25},scaled x ticks=false,grid=both,grid style={gray!20},legend style={font=\scriptsize,at={(0.97,0.60)},anchor=east}]
+\addplot[black,thick,domain=0:0.27,samples=80] {(sqrt(0.3*(1-x))+sqrt(0.7*x))^2};
+\addlegendentry{prediction $b_S$ (\cref{conj:wachter}), $p=0.3$}
+\addplot[black,thick,dashed,domain=0:0.27,samples=80] {(sqrt(0.3*(1-x))-sqrt(0.7*x))^2};
+\addlegendentry{prediction $a_S$}
+\addplot[only marks,mark=*,blue] coordinates {(0.0122,0.3914)(0.0244,0.4315)(0.0488,0.5151)(0.0977,0.6026)(0.1465,0.6841)(0.1953,0.7384)(0.2441,0.7924)};
+\addlegendentry{random support, $b_S$}
+\addplot[only marks,mark=o,blue] coordinates {(0.0122,0.2125)(0.0244,0.1668)(0.0488,0.1333)(0.0977,0.0688)(0.1465,0.0381)(0.1953,0.0183)(0.2441,0.0053)};
+\addlegendentry{random support, $a_S$}
+\addplot[only marks,mark=square*,red] coordinates {(0.0122,0.3925)(0.0244,0.4812)(0.0488,0.5634)(0.0977,0.6877)(0.1465,0.8235)(0.1953,0.8795)(0.2441,0.9253)};
+\addlegendentry{low-pass support, $b_S$}
+\addplot[only marks,mark=square,red] coordinates {(0.0122,0.1994)(0.0244,0.1388)(0.0488,0.0876)(0.0977,0.0128)(0.1465,0.0008)(0.1953,0.0000)(0.2441,0.0000)};
+\addlegendentry{low-pass support, $a_S$}
+\end{axis}
+\end{tikzpicture}
+\caption{Predicted and measured spectral edges for $p=0.3$, $N=2048$, DCT, Bernoulli mask (means of 6 draws). A random support follows the prediction; a contiguous low-pass support loses its lower edge (near-singular $\Fop_S$) well before $s$ reaches $p$.}\label{fig:spectrum}
+\end{figure}
+
+\paragraph{Why a contiguous band is worse \evid{C}.}
+A band of $|S|$ low-frequency atoms behaves like a band-limited signal with Nyquist spacing $N/|S|$ samples. A Bernoulli mask has a largest gap of about $\ln N/p$ samples; once this exceeds $N/|S|$, a band-limited function can hide inside the gap and $a_S\to0$. This is the density condition that appears in \cite{Gro93} (Props.~1--3) and \cite{FGS95}; it is much stricter than $|S|<m$ and requires $m\gtrsim|S|\ln N$.
+
+\subsection{With a low-pass filter ($G=MH$)}
+\begin{proposition}\evid{T}\label{prop:filter}
+Let $H=\Psi D\Psi^\top$ and $d_{\min}=\min_{i\in S}d_i>0$, $d_{\max}=\max_{i\in S}d_i$. Then, with $\Fop_S^{M}:=\Psi_S^\top M\Psi_S$ and $D_S=\diag(d_i)_{i\in S}$,
+\begin{equation}
+\Fop_S=D_S\,\Fop_S^{M}\,D_S,\qquad \kappa_S\le\Big(\frac{d_{\max}}{d_{\min}}\Big)^{2}\kappa_S^{M}.
+\end{equation}
+Moreover, the diagonal preconditioner $\mathcal P_S=D_S^{-2}$ yields $\mathcal P_S\Fop_S=D_S^{-1}\Fop_S^{M}D_S$, which is similar to $\Fop_S^{M}$ and therefore has \emph{exactly the spectrum of the mask-only problem}.
+\end{proposition}
+Hence the filter contributes a multiplicative factor $(d_{\max}/d_{\min})^2$ that preconditioning removes at the price of amplifying noise by $1/d_i$ in weakly passed coefficients. A regularised version $\mathcal P_S=(D_S^2+\eta I)^{-1}$, $\eta>0$, trades conditioning against noise (cf.\ Wiener filtering).
+The preconditioner is diagonal, hence free of matrix inversion.
+
+\subsection{Weights for irregular masks}
+Gr\"ochenig \cite{Gro93} and Feichtinger--Gr\"ochenig--Strohmer \cite{FGS95} obtain explicit frame bounds for \emph{contiguous bands} by weighting each sample by half the distance between its neighbours. For trigonometric polynomials of degree $M_0$ sampled at $0\le t_1<\dots<t_r<1$ (periodic), with $w_n=(t_{n+1}-t_{n-1})/2$ and $\delta=\max_n(t_{n+1}-t_n)<1/(2M_0)$,
+\begin{equation}\label{eq:weights}
+(1-2\delta M_0)^2\norm{q}^2\le\sum_{n=1}^r w_n|q(t_n)|^2\le(1+2\delta M_0)^2\norm{q}^2\qquad\evid{T}
+\end{equation}
+for every such polynomial $q$. Translated to our notation: with $W=\diag(w_i\omega_i)$, the weighted frame operator $\Fop_S^{W}=\Psi_S^\top MWM\Psi_S$ on a band $S$ of $2M_0+1$ complex exponentials has $\kappa\le\big(\tfrac{1+2\delta M_0}{1-2\delta M_0}\big)^2$.
+The weights are a diagonal \emph{preconditioner in the signal domain}, so they cost $O(m)$ to build and nothing to apply; the algorithmic idea is to replace $g=G^\top(y-Gx)$ by $G^\top W(y-Gx)$.
+Adaptation to DCT atoms and two-dimensional masks (Voronoi areas as weights) is part of the proposed work and is not covered by \eqref{eq:weights}.
+
+%=====================================================================
+\section{The nonlinearity: phases, restarts and a cost model}\label{sec:phases}
+\subsection{Phases}
+Define a \emph{phase} as a maximal run of iterations with the same support $S$. Inside a phase the dynamics are linear (\cref{prop:rich}) and \cref{prop:cheb,prop:cg} apply with $\Fop_S$. When the support changes, three things break: the operator $\Fop_S$ (hence $a_S,b_S,\rho_S$), the momentum memory (it lives partly outside the new support), and the optimality of the $c_n$ sequence. We therefore \emph{restart}: the Chebyshev sequence is reset ($n\leftarrow1$), the velocity is projected onto the new support or set to zero, and $(a_S,b_S)$ are re-estimated when the support has been stable long enough. This is the mechanism for which acceleration remains valid; its global convergence is \emph{not} implied by \cite{Gro93} and is part of the open questions.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.9\textwidth,height=6.2cm,ylabel={level},xmin=0,xmax=12,ymin=0,ymax=11,
+ axis lines=left,ticks=none,clip=false]
+\addplot[thick,blue,domain=0:12,samples=60] {10*exp(-0.3*x)};
+\node[blue,anchor=south west,font=\small] at (axis cs:0.2,10.2) {$\tau_k=T_0e^{-\alpha(k-1)}$};
+\draw[gray] (axis cs:0,6) -- (axis cs:12,6);
+\node[font=\scriptsize,anchor=west,gray!60!black] at (axis cs:12.1,6) {$|c_{1}|$};
+\draw[gray] (axis cs:0,3.5) -- (axis cs:12,3.5);
+\node[font=\scriptsize,anchor=west,gray!60!black] at (axis cs:12.1,3.5) {$|c_{2}|$};
+\draw[gray] (axis cs:0,3.3) -- (axis cs:12,3.3);
+\node[font=\scriptsize,anchor=west,gray!60!black] at (axis cs:12.1,3.3) {$|c_{3}|$};
+\draw[gray] (axis cs:0,1.2) -- (axis cs:12,1.2);
+\node[font=\scriptsize,anchor=west,gray!60!black] at (axis cs:12.1,1.2) {$|c_{4}|$};
+\draw[gray] (axis cs:0,0.55) -- (axis cs:12,0.55);
+\node[font=\scriptsize,anchor=west,gray!60!black] at (axis cs:12.1,0.55) {$|c_{5}|$};
+% entry times k_i = ln(T0/|c|)/alpha (T0=10, alpha=0.3)
+\draw[dashed,red!70!black] (axis cs:1.7,0) -- (axis cs:1.7,11);
+\fill[red!70!black] (axis cs:1.7,6.005) circle (2pt);
+\draw[dashed,red!70!black] (axis cs:3.5,0) -- (axis cs:3.5,11);
+\fill[red!70!black] (axis cs:3.5,3.499) circle (2pt);
+\draw[dashed,red!70!black] (axis cs:3.7,0) -- (axis cs:3.7,11);
+\fill[red!70!black] (axis cs:3.7,3.296) circle (2pt);
+\draw[dashed,red!70!black] (axis cs:7.07,0) -- (axis cs:7.07,11);
+\fill[red!70!black] (axis cs:7.07,1.199) circle (2pt);
+\draw[dashed,red!70!black] (axis cs:9.67,0) -- (axis cs:9.67,11);
+\fill[red!70!black] (axis cs:9.67,0.55) circle (2pt);
+\draw[decorate,decoration={brace,amplitude=4pt,mirror}] (axis cs:3.70,-0.6) -- (axis cs:7.07,-0.6) node[midway,below=5pt,font=\scriptsize]{long phase: acceleration pays};
+\node[font=\small] at (axis cs:6,-2.9) {iteration $k$};
+\draw[decorate,decoration={brace,amplitude=3pt,mirror}] (axis cs:3.50,-0.6) -- (axis cs:3.70,-0.6) node[midway,below=5pt,font=\scriptsize,xshift=-14pt]{short};
+\end{axis}
+\end{tikzpicture}
+\caption{Schematic: a coefficient of magnitude $|c_i|$ enters the support when $\tau_k$ falls below it, at $k_i\approx 1+\frac1\alpha\ln\frac{T_0}{|c_i|}$ (red dashes). Phase lengths are set by the gaps between consecutive magnitudes and by $\alpha$, not by the conditioning of $\Fop_S$. This is a heuristic picture: iterate coefficients differ from $c^\star$ during the early phases.}\label{fig:phases}
+\end{figure}
+
+\subsection{Phase length heuristic \evid{P}}
+If sorted magnitudes satisfy $|c_{(i)}|\propto i^{-q}$ (compressible signals, natural images), consecutive entry times differ by $\Delta k_i\approx\frac1\alpha\ln\frac{|c_{(i)}|}{|c_{(i+1)}|}\approx\frac{q}{\alpha i}$, which falls below one iteration for $i>q/\alpha$: the support changes almost every iteration and no phase is long enough to benefit from a restarted Krylov method.
+For exactly sparse signals with well-separated magnitudes the phases are long.
+We therefore expect acceleration to help most for sparse and well-separated spectra, and to need \emph{block} or \emph{event-driven} support updates for compressible spectra (M5 below).
+
+\subsection{Cost model}
+All costs are counted in \emph{transform pairs} (one $\Psi^\top$ and one $\Psi$), which is the unit used in the preliminary study; $G$, $G^\top$ and vector operations are lower order.
+Let phase $j$ have support $S_j$, condition number $\kappa_j$, target contraction $\varepsilon_j$ and length $L_j$ (iterations until the support changes). Let $q$ be the number of Lanczos/power steps used to estimate $(a_{S_j},b_{S_j})$ (one pair each).
+\begin{equation}\label{eq:cost}
+T_{\rm plain}=\sum_jL_j,\qquad
+T_{\rm acc}=\sum_j\Big[q\,\mathbf 1\{\text{phase estimated}\}+\min\{L_j,\,n_{\rm acc}(\kappa_j,\varepsilon_j)\}\Big]
+\end{equation}
+(the min reflects that a phase may end before its accelerated solve completes; the progress made in a short phase is also smaller than in the plain iteration for the first step, which must be checked empirically).
+Acceleration is worthwhile in phase $j$ roughly when
+$n_{\rm plain}(\kappa_j,\varepsilon_j)-n_{\rm acc}(\kappa_j,\varepsilon_j)>q$ and $L_j\gtrsim n_{\rm acc}$; with \eqref{eq:speedup} and $q\approx10$--$20$ this means $\kappa_j\gtrsim5$ and phases of at least a few tens of iterations, or a mechanism that \emph{creates} long phases (below).
+Estimating bounds only after two consecutive equal supports, as in \cite{MM26}, keeps the overhead from being paid in short phases.
+
+\subsection{Event-driven threshold}
+Instead of letting $\tau$ decay with the iteration counter, let it decay with a \emph{phase counter} $t$: $\tau=T_0e^{-\alpha t}$ and advance $t\leftarrow t+\Delta$ only when an inner solver (CG on the support) has reached a stopping tolerance $\xi$. This decouples the support-discovery speed from the clock, makes phases as long as needed to be solved accurately, and is the IMAT analogue of homotopy/continuation methods in sparse optimisation \cite{XZ13,JJL17}. It also turns IMAT into an \emph{outer loop for support discovery} and CG into the \emph{inner loop for coefficients}, similar in spirit to Hard Thresholding Pursuit \cite{Fou11} but with a schedule-driven rather than top-$K$ support.
+
+\subsection{The threshold trajectory as a design variable}\label{sec:traj}
+In the published codes the trajectory $\tau_k$ is not derived from anything: $T_0$ and $\alpha$ are heuristics computed from a rough interpolation of the data (\cref{tab:site}), or are fixed constants. Since $\tau_k$ decides the support sequence $S_k$, and therefore the phases, the operators $\Fop_{S_k}$ and the admissible $(\lambda_k,\beta_k)$, the triple $(\tau_k,\lambda_k,\beta_k)$ is one coupled design problem. Three observations follow.
+
+\paragraph{(O1) The schedule is not scale-equivariant \evid{P}.}
+As read from the code, $\alpha$ is the mean spacing of sorted coefficient magnitudes, hence a quantity in units of the signal amplitude, yet it multiplies $k$ inside an exponent. If the data are multiplied by $c>0$, $T_0$ scales by $c$ (as it should) but the decay exponent becomes $c\alpha$, so the schedule would change with the amplitude normalisation (e.g.\ $0$--$255$ versus $0$--$1$ images). We have only read the code; this must be checked by running it on rescaled inputs.
+
+\paragraph{(O2) A principled link between the threshold and the inner contraction rate \evid{P}.}
+Let $\epsilon_{k-1}=x^\star-x_{k-1}$ and $u_k=\Psi^\top\big(x_{k-1}+\lambda_kG^\top(y-Gx_{k-1})\big)$ be the coefficient vector that the threshold sees (noise-free data, $\lambda_k$ the step). Then $u_k=c^\star-\Psi^\top\epsilon_{k-1}+\lambda_k\Psi^\top G^\top G\,\epsilon_{k-1}$. For an index $j$ outside both $S^\star$ and $S_{k-1}$ we have $[\Psi^\top\epsilon_{k-1}]_j=0$, so
+\begin{equation}
+[u_k]_j=\lambda_k\,[\Psi^\top G^\top G\,\epsilon_{k-1}]_j .
+\end{equation}
+For $G=M$ with a Bernoulli$(p)$ mask, $\mathbb E[\Psi^\top M\Psi]=pI$ contributes nothing off the support, and the fluctuation has variance $\approx p(1-p)\norm{\epsilon_{k-1}}^2/N$ per coefficient, assuming atoms of roughly flat magnitude (aliasing leakage). A threshold must exceed the largest leakage among $\approx N$ candidates, about $\sqrt{2\ln N}$ standard deviations, to avoid false inclusions. Using $\norm{y-Gx_{k-1}}=\norm{G\epsilon_{k-1}}\approx\sqrt p\,\norm{\epsilon_{k-1}}$ to replace the unknown error by the observable residual gives the \emph{residual-proportional} trajectory
+\begin{equation}\label{eq:tres}
+\boxed{\;\tau_k=\nu\,\sqrt{2\ln N}\;\lambda_k\,\sqrt{\tfrac{1-p}{N}}\;\norm{y-Gx_{k-1}},\qquad \nu\ge1\ \text{a safety factor.}\;}
+\end{equation}
+On a constant support the error contracts by the factor $q$ of the inner iteration per step, with $q=\rho_S$ for the plain iteration and $q=\sigma_S$ for the accelerated one. A threshold that tracks the leakage therefore decays like $q^k$, i.e.\ it is \emph{exponential with rate}
+\begin{equation}\label{eq:alphaq}
+\alpha\approx\ln\frac1q,\qquad
+\ln\frac1{\rho_S}\approx\frac2{\kappa_S},\qquad \ln\frac1{\sigma_S}\approx\frac2{\sqrt{\kappa_S}}\quad(\kappa_S\gg1),
+\end{equation}
+so with acceleration the schedule can decay about $\sqrt{\kappa_S}$ times faster. This also explains the preliminary observation that momentum acts like a larger effective step, and it says that $\alpha$ cannot be tuned independently of $(\lambda_k,\beta_k)$. The noise-free derivation ignores noise (which adds a floor proportional to the noise level, and the residual in \eqref{eq:tres} already contains it) and the extra, signal-correlated terms introduced by momentum; $\nu$ absorbs these.
+\emph{Revision after the simulations \evid{N}:} the step that replaces $\epsilon$ by the residual is not accurate, the factor $\sqrt{1-p}$ is not needed, and the admissible range of $\nu$ has a stable lower end but a problem-dependent upper end; $\nu\approx1$ is nevertheless a good choice in all cases tried (\cref{sec:t2abl}). The formula is kept as written because every experiment uses it.
+
+\paragraph{(O3) Coefficients must be resolved before the next one enters \evid{P}.}
+A coefficient enters at $k_i\approx1+\frac1\alpha\ln\frac{T_0}{|c_i|}$, and consecutive entries are $\Delta k_i=\frac1\alpha\ln\frac{|c_{(i)}|}{|c_{(i+1)}|}$ iterations apart. If each phase should reach accuracy $\varepsilon$ before the next entry, then $\Delta k_i\ge\ln(1/\varepsilon)/\ln(1/q)$, i.e.\ $\alpha\le g_i\ln(1/q)/\ln(1/\varepsilon)$ with $g_i=\ln\frac{|c_{(i)}|}{|c_{(i+1)}|}$ the log-gap. This has the same dependence on $q$ as \eqref{eq:alphaq}, and it shows why compressible spectra (log-gaps tending to zero) cannot be served by any fixed exponential schedule.
+
+\paragraph{Candidate trajectories.}
+\begin{description}[leftmargin=1.2em,itemsep=2pt]
+  \item[T1 (site).] Open-loop exponential $\tau_k=T_0e^{-\alpha(k-1)}$ with the heuristics of \cref{tab:site}; plus a version with $\alpha$ set by \eqref{eq:alphaq} from the measured $\kappa_S$.
+  \item[T2 (residual-proportional).] \eqref{eq:tres}, one hyperparameter $\nu$; closed loop through $\norm{y-Gx_{k-1}}$, so stability is not guaranteed and must be tested (a stall at large $\nu$ and a guard against it are examined in \cref{sec:t2abl}). Lower-bounded automatically by a noise-proportional level because the residual cannot fall below the noise.
+  \item[T3 (support growth).] With $|u|_{(i)}$ the $i$-th largest magnitude of $u_k$, choose $s_k=\min\{N,\,s_{k-1}+\Delta_k\}$ with an integer growth $\Delta_k\ge1$ and $\tau_k=\tfrac12\big(|u|_{(s_k)}+|u|_{(s_k+1)}\big)$ (any value in the gap gives the same support). This controls the number of new coefficients per iteration, hence the phase lengths, directly; it is a top-$s_k$ rule with data-driven $s_k$.
+  \item[T4 (event-driven homotopy, M5).] After the inner solve on the current support reaches tolerance $\xi$, set $\tau\leftarrow\theta\max_{j\notin S}|u_j|$ with $\theta\in(0,1)$ ($\theta$ close to $1$ admits one coefficient; smaller $\theta$ admits a block), and start with $T_0=\max_j|u_j|$ of the first iteration. This removes $T_0$ and $\alpha$ entirely; the trajectory is the sequence of entry events of the data.
+\end{description}
+All four are compared under identical $(\lambda_k,\beta_k)$ policies in the experiments; we also log false-inclusion counts and phase lengths for each. We have no convergence theory for T2--T4 combined with restarted Krylov acceleration; they are tested empirically (hypothesis H12).
+
+%=====================================================================
+%=====================================================================
+\section{Proposed algorithms}\label{sec:methods}
+%=====================================================================
+All methods share the data model of \cref{sec:unified}. Mode E (\emph{exploration}) means the plain step with the safe relaxation $\lambda_{\rm safe}$ (the group's value $1.8$, or $1.9/\hat b$ with $\hat b$ an upper estimate of $\norm{G}^2$) and $\beta=0$.
+
+\paragraph{P0 and M0 (baselines).} P0 is IMAT as published (\cref{tab:site}), with $\lambda=1.8$. P0 is never tuned: where a parameter of P0 is tuned (its decay rate $\alpha$, with an oracle stop), the variant is called M0s (``M0, site step''). M0 is plain IMAT with a cheap step from \eqref{eq:wachterparams} that must be beaten: the Richardson step $\gamma_S=1/(p+s-2ps)=2/(a_S+b_S)$, which is optimal for plain steps on a fixed support; the variant ``M0 size'' uses the size rule $\lambda_\infty=1/(p(1-s))$, which is the heavy-ball step value and is \emph{not} safe with plain steps (it exceeds the stability bound $2/b_S$ when $r>\sqrt2-1\approx0.41$, e.g.\ $p=0.3$, $s=0.1$: contraction factor $1.26>1$ \evid{A}; measured in \cref{tab:bench}).
+
+\paragraph{M1: restarted Chebyshev IMAT (support-aware heavy ball).}
+\begin{enumerate}[nosep,label=\arabic*.]
+  \item Start in mode E with $x_{-1}=x_0=0$.
+  \item Switch to mode A (accelerated) when $S_k=S_{k-1}$ for two consecutive iterations: estimate $a_S,b_S$ by $q$ Lanczos steps on $\Fop_S$ (with a safety margin: enlarge $b_S$ by a few percent, since Ritz values lie inside the spectrum), compute $\gamma_S,\rho_S$; set $n\leftarrow1$, $c\leftarrow2$.
+  \item In mode A: $n=1$: $\beta_k=0,\ \lambda_k=\gamma_S$; $n\ge2$: $c\leftarrow(1-\rho_S^2c/4)^{-1}$, $\beta_k=c-1$, $\lambda_k=c\gamma_S$; apply \eqref{eq:unified} with V1 and the projected data direction $P_Sg_{k-1}$.
+  \item On any support change, or if $\ip{g_{k-1}}{x_{k-1}-x_{k-2}}<0$ (gradient restart \cite{OC15}), return to mode E and set $W\leftarrow0$.
+\end{enumerate}
+
+\paragraph{M2: IMAT + CG on the support.}
+Mode E until the support is stable for two iterations; then run at most $n_{\rm CG}$ CG iterations on $\Fop_S\hat c=\Psi_S^\top G^\top y$ (\cref{prop:cg}), set $x=\Psi_S\hat c$, and resume the schedule. No sparsity level $K$ is needed: the support comes from the threshold schedule. Debiasing is implicit (least squares on $S$).
+
+\paragraph{M3: state-dependent step and momentum.}
+Candidates, all using only inner products of vectors already computed:
+\begin{itemize}[nosep]
+  \item \emph{Exact line search on the active support} (NIHT-style \cite{BD10}): $\lambda_k=\dfrac{\norm{P_{S_{k-1}}g_{k-1}}^2}{\norm{G P_{S_{k-1}}g_{k-1}}^2}$.
+  \item \emph{Two-direction minimisation}: with $d_1=P_{S_{k-1}}g_{k-1}$, $d_2=x_{k-1}-x_{k-2}$, choose $(a,b)$ minimising $\norm{y-G(x_{k-1}+ad_1+bd_2)}^2$ via the $2\times2$ normal equations, then $\lambda_k=a$, $\beta_k=b/a$ (this is what CG does recursively in the linear regime).
+  \item \emph{Barzilai--Borwein} \cite{BB88}: with $s_k=x_{k-1}-x_{k-2}$, $q_k=g_{k-2}-g_{k-1}$, $\lambda_k^{\rm BB1}=\norm{s_k}^2/\ip{s_k}{q_k}$ or $\lambda_k^{\rm BB2}=\ip{s_k}{q_k}/\norm{q_k}^2$, clipped to $[\lambda_{\rm lo},\lambda_{\rm hi}]$.
+  \item \emph{Size rule} from \eqref{eq:wachterparams}: $\lambda_k=\frac{1}{p(1-s_k)}$, $\beta_k=\frac{s_k(1-p)}{p(1-s_k)}$ (zero measurement cost; valid only for generic supports, see the low-pass caveat).
+  \item \emph{Restart}: $W\leftarrow0$ if $\ip{g_{k-1}}{x_{k-1}-x_{k-2}}<0$.
+\end{itemize}
+
+\paragraph{M4: preconditioned and weighted IMAT.}
+Replace the data direction by $\Psi\,\mathcal P\,\Psi^\top G^\top W(y-Gx_{k-1})$ with $\mathcal P=\diag\big((d_i^2+\eta)^{-1}\big)$ and $W=\diag(w_i\omega_i)$ (\cref{prop:filter}, \eqref{eq:weights}); the relevant operator is $\Fop_S^{\mathcal P,W}=\mathcal P_S^{1/2}\Psi_S^\top G^\top WG\Psi_S\mathcal P_S^{1/2}$ (symmetrised), whose bounds replace $a_S,b_S$ in M1--M2 (PCG in M2).
+
+\paragraph{M5: event-driven threshold with inner CG.}
+Combine M2 with the phase-counter schedule of \cref{sec:phases}: after the inner solve reaches relative tolerance $\xi$ (or a cap $n_{\rm CG}$), advance $t\leftarrow t+\Delta$, lower $\tau$ accordingly, and repeat. Stopping: relative change $<$ tolerance for noise-free data, discrepancy principle $\norm{y-Gx}\le\eta_d\,\sigma_w\sqrt m$ for noisy data.
+
+\paragraph{M6: combinations.} M1 or M2 with M4, and M5 with M4; see the ranking in \cref{sec:hyp}.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=7mm,
+  box/.style={draw,rounded corners,fill=blue!6,align=center,font=\small,minimum height=8mm,text width=4.2cm},
+  dec/.style={draw,diamond,aspect=2.6,fill=orange!12,align=center,font=\small,inner sep=1pt},
+  >=Stealth]
+\node[box] (e) {Mode E: plain step\\ $\lambda_{\rm safe}$, $\beta=0$};
+\node[dec,below=of e] (st) {support unchanged\\ for two iterations?};
+\node[box,below=of st] (est) {estimate $a_S,b_S$ ($q$ Lanczos steps),\\ or skip if using CG};
+\node[dec,below=of est] (kap) {$\kappa_S\ge\kappa_{\min}$ ?};
+\node[box,below left=9mm and 0mm of kap,xshift=-8mm] (cg) {M2 / M5:\\ CG on $S$\\ (long phases)};
+\node[box,below right=9mm and 0mm of kap,xshift=8mm] (ch) {M1: restarted\\ Chebyshev\\ (short phases)};
+\node[box,right=22mm of kap,text width=3.4cm] (pl) {keep plain step\\ (gain does not\\ pay for $q$)};
+\draw[->] (e) -- (st);
+\draw[->] (st) -- node[right,font=\scriptsize]{yes} (est);
+\draw[->] (st.west) -- ++(-1.3,0) node[above,font=\scriptsize,pos=0.5]{no} |- (e.west);
+\draw[->] (est) -- (kap);
+\draw[->] (kap.south west) -- (cg.north);
+\draw[->] (kap.south east) -- (ch.north);
+\draw[->] (kap.east) -- node[above,font=\scriptsize]{no} (pl.west);
+\node[font=\scriptsize,align=center] at ($(cg)!0.5!(ch)+(0,-1.6cm)$) {In M1 and M2, any support change returns to Mode E (restart).};
+\end{tikzpicture}
+\caption{Decision logic proposed for M1/M2. The decision rests on a \emph{measured} $\kappa_S$, because the free-probability prediction is unreliable for structured supports (\cref{fig:spectrum}).}\label{fig:flow}
+\end{figure}
+
+%=====================================================================
+\section{Related work and positioning}\label{sec:related}
+%=====================================================================
+\paragraph{IHT and acceleration.}
+Iterative hard thresholding for compressed sensing \cite{BD09} has normalised-step \cite{BD10} and accelerated variants \cite{Blu12}, a provable momentum analysis for IHT in the generic optimisation setting \cite{KK17}, and the CG-based CGIHT family \cite{BTW15} and Hard Thresholding Pursuit \cite{Fou11}. These use a \emph{top-$K$} projection and therefore need the sparsity level; IMAT's exponentially decaying threshold does not (as stated for IMATCS in \cite{AM13}).
+
+\paragraph{Support-aware parameter tuning (closest work).}
+Mukhopadhyay and Mukherjee \cite{MM26} (arXiv, June 2026; we have now read the full text) propose CosMIHT on top of MIHT \cite{JX25}. \emph{Setting:} $y=Ax^\star+e$ with a Gaussian $A$ (normalised columns), $x^\star$ $K$-sparse in the canonical basis, top-$K$ thresholding with $K$ known. \emph{Base method:} MIHT uses the accumulated pre-threshold velocity (form V2 above) with fixed $\mu=0.6$, $\beta=0.8$. \emph{Mechanism:} at an iteration with $S_t=S_{t-1}\neq S_{t-2}$ they run $r$ power iterations on $A_S^\top A_S$ (for the largest eigenvalue $L$) and on $\lVert A_S\rVert_F^2I-A_S^\top A_S$ (for the smallest, $l$), take Rayleigh quotients, and set $\mu=4/(\sqrt L+\sqrt l)^2$, $\beta=\big(\frac{\sqrt L-\sqrt l}{\sqrt L+\sqrt l}\big)^2$, i.e.\ the stationary values \eqref{eq:hbopt}. \emph{Policy:} the tuned parameters are \emph{kept} when the support later changes; there is no return to conservative values and no momentum reset. Safety in the wandering phase comes from RIP-based uniform bounds ($\beta_t\le\delta_{3K}^2$, $\mu_t\le1/(1-\delta_{3K})$, under $\delta_{3K}<1/(2\omega+1)\approx0.236$). \emph{Theory:} linear contraction to a noise floor, an explicit finite lock-in time, a lock-in rate equal to our $\sigma_S$ evaluated with the estimated $L,l$, and a high-probability bound on the number of power iterations. \emph{Experiments:} Gaussian matrices, $N=1000$, 200 trials, noise $0$ and $10^{-3}$; baselines IHT, FLIHT and MIHT; convergence defined by $\lVert x^{\tau+1}-x^\tau\rVert<10^{-10}$; cost of the estimation reported analytically, not in transform-pair units.
+
+This matches our M1 in principle, so M1 alone is not novel. The differences that remain, and what we take from the paper, are:
+\begin{itemize}[nosep]
+  \item \emph{Operator class.} Their safety argument needs RIP; our check (\cref{tab:wachter}, \cref{fig:spectrum}) shows that for partial-DCT sampling with a contiguous low-pass support $\kappa_S$ can be orders of magnitude above what RIP-like bounds suggest, so the ``keep the tuned parameters'' policy may be unsafe there. We therefore test both policies (hypothesis H9).
+  \item \emph{Estimator.} For the lower edge they use a power method on the trace-shifted matrix. By our reading (not tested) its convergence ratio $\eta_{K-1}=\frac{\mathrm{tr}-\lambda_{K-1}}{\mathrm{tr}-\lambda_K}$ is close to $1$ when $K$ is large and the lower eigenvalues are clustered, so the number of power iterations needed may be much larger than the $O(\log K)$ suggested in their Remark~1; Lanczos or the Ritz values from a CG run converge faster in general. We compare the estimators at equal operator-application budgets (hypothesis H11).
+  \item \emph{Unexplored in the paper:} schedule-driven (non-top-$K$) support, structured/filtered operators, CG on the support, Chebyshev transient, event-driven thresholds, image data, and stronger baselines (NIHT, CGIHT, HTP).
+  \item \emph{Minor.} In the complexity paragraph, the lock-in time is described as $O(\lVert x^\star\rVert/x^\star_{\min})$, while their Theorem~1 gives a bound that is logarithmic in this ratio; the conclusion $O(rKM\ln K)$ matches the logarithmic reading. We flag this only as something to double-check.
+\end{itemize}
+A 2026 article on AIHT-MPI \cite{KPK26} combines a pseudo-inverse direction, support-restricted CG refinement and Nesterov extrapolation with a monotone safeguard; its ablation reports that CG refinement accounts for most of the gain, which is consistent with our prior on M2 (we have read the abstract only).
+
+\paragraph{Frames and irregular sampling.}
+Chebyshev and CG acceleration of the frame algorithm are due to \cite{Gro93}; the combination of adaptive weights and CG for irregular sampling is \cite{FGS95} (see also \cite{Str00}); these supply the weights of M4.
+
+\paragraph{Continuation.}
+Decreasing-threshold (continuation) strategies with warm starts have complexity analyses for $\ell_1$-regularised least squares \cite{XZ13} and for iterative soft/hard thresholding \cite{JJL17}; M5 is closely related, with the inner solver being CG.
+
+\paragraph{IMAT family.}
+IMAT \cite{Mar12,Mar12b}, IMATI/IMATCS \cite{AM13,AM14}, and a variant for delta-modulated voice that combines sparsity with smoothing (a low-pass-like operator) \cite{BM19}. We are not aware of an analysis of IMAT through frame bounds with restarted Krylov acceleration, but we have not performed an exhaustive search.
+
+%=====================================================================
+\section{Preliminary evidence}\label{sec:prelim}
+%=====================================================================
+\paragraph{Internal study (repository \texttt{imat\_accel}).}
+A NumPy reference study ($N=1024$, 8 tuning and 20 test seeds, coarse parameter grids, indicative only) compared plain IMAT, heavy ball, Nesterov (with restart), Anderson and a reading of the MNL extrapolation of Shamsi et al.\ in noise-free and noisy random-sampling benchmarks, counting transform pairs. Its README reports: (a) relaxation $\lambda\approx c/p$ needs $2.6$--$4.2\times$ fewer pairs than $\lambda=1$; (b) with $\lambda$ tuned, momentum helps only in the hard regime, $0.68$--$1.4\times$ noise-free and up to $4.3\times$ in one hard noisy scenario ($\approx2.4\times$ with a finer $\lambda$ grid); (c) cost falls roughly as $1/\lambda$ up to a stability cliff near $1/p$, and momentum acts like a larger effective $\lambda$; (d) an adaptive $\lambda_k$ was not better than a fixed one; (e) our MNL reading gave no gain in 5 of 6 conditions.
+Items (a), (c) are in line with \eqref{eq:wachterparams}; (b) is in line with the idea that momentum matters only when $\kappa_S$ is large.
+This study used $\lambda>2$, outside the group's stated range, which is consistent with $2/b_S>2$ on small supports; this has to be re-examined within the experiments below.
+
+\paragraph{Spectral check.} \Cref{tab:wachter,fig:spectrum} (\evid{N}).
+
+%=====================================================================
+\section{Hypotheses stated before the experiments}\label{sec:hyp}
+%=====================================================================
+These are bets, recorded now so that results can be judged against them. ``Gain'' means reduction of mean transform pairs to reach a fixed accuracy relative to the best-tuned plain IMAT ($\mathrm{M0}^\star$: the best of M0s ($\lambda=1.8$), M0 size and M0, with $\alpha$ tuned), at equal or better success rate.
+
+{\small
+\begin{longtable}{@{}p{0.05\textwidth}p{0.36\textwidth}p{0.09\textwidth}p{0.2\textwidth}p{0.2\textwidth}@{}}
+\caption{Pre-experimental hypotheses.}\label{tab:hyp}\\
+\toprule
+ID & Hypothesis & Prior & Predicted gain & Main risk\\\midrule
+\endfirsthead
+\toprule
+ID & Hypothesis & Prior & Predicted gain & Main risk\\\midrule
+\endhead
+H1 & Benefit of any acceleration within a phase is governed by $\kappa_S$ via \eqref{eq:speedup}: negligible for $\kappa_S\lesssim4$, large for $\kappa_S\gtrsim25$. & high & $\le0.87(\sqrt{\kappa_S}+1)$ per phase; e.g.\ $\approx3$ at $\kappa_S\approx9$ & short phases cap the gain\\
+H2 & IMAT as support finder followed by CG on the stabilised support gives the largest single gain in late phases and needs no tuning of $\beta,\lambda$. & medium--high & $2$--$5\times$ for $\kappa_S\in[10,100]$; $\approx1$ for $\kappa_S\le4$ & noisy supports; premature support lock-in\\
+H3 & Event-driven threshold with inner CG (M5) removes the clock limit of $\alpha$ and is the most powerful combination. & medium & $3$--$10\times$ noise-free; smaller in noise (floor set by the discrepancy stop) & needs a robust phase-end criterion; compressible spectra produce no long phases\\
+H4 & For contiguous low-pass supports (early phases of natural signals) $\kappa_S$ is far above the random-support prediction (\evid{N}), so acceleration helps most early; weights/preconditioning (M4) reduce it. & high (observation), medium (remedy) & large when masks have large gaps or $d_{\min}$ is small; $\approx1$ for i.i.d.\ Bernoulli masks with $H=I$ & weights derived for 1-D complex exponentials; DCT/2-D adaptation unproven\\
+H5 & Over-relaxation with the size rule \eqref{eq:wachterparams} captures most of the $\lambda$ gain at zero cost; momentum on top adds little unless $\kappa_S$ is large. & high (from \cref{sec:prelim}) & $2.6$--$4\times$ vs $\lambda=1.8$ & rule fails for structured supports\\
+H6 & Restart/safeguard at support changes is necessary: an unsafeguarded stationary heavy ball diverges or ripples in a non-negligible fraction of runs. & medium--high & success rate $+$ on hard cases & restarts waste progress when supports flicker\\
+H7 & State-adaptive steps (line search, BB) do not beat the best fixed/size-rule step at equal cost. & medium & $\approx1\times$ (possibly $<1$) & BB instability under thresholding\\
+H8 & Chebyshev transient (M1) is slightly better than switching to stationary heavy ball (as in \cite{MM26}) when phases are short, and equal when they are long. & low--medium & $\le1.2\times$ over stationary heavy ball & difference may be within noise\\
+H9 & The CosMIHT policy (keep tuned parameters through support changes) is safe for Gaussian-like operators but ripples or diverges for structured supports (low-pass, large gaps), where a restart (M1) is needed. & medium & difference mainly in success rate, not speed & restarts waste progress when supports flicker\\
+H10 & Forms V1 and V2 of \eqref{eq:unified} give similar speed; V2 may help support discovery (accumulated off-support momentum) and V1 may be more robust in noise. & low--medium & within $\pm20\%$ & differences masked by tuning\\
+H11 & Lanczos/CG Ritz estimates of $(a_S,b_S)$ are more accurate than trace-shifted power iterations at equal operator applications, especially for $a_S$ when $|S|$ is large. & medium & $q\ll r$ for the same accuracy & overhead dominated by support churn anyway\\
+H12 & Closed-loop trajectories (T2 residual-proportional, T4 event-driven) beat the open-loop exponential T1 once acceleration is used, because a single $\alpha$ cannot follow the changing $\kappa_S$; with T1, the best $\alpha$ grows with the acceleration roughly like $\ln(1/\sigma_S)/\ln(1/\rho_S)\approx\sqrt{\kappa_S}$. & medium & shorter total pairs, larger effect for compressible spectra & closed-loop instability; false inclusions at small $\nu,\theta$\\
+\\\bottomrule
+\end{longtable}}
+
+\subsection{Which combinations look most promising (prior ranking)}
+{\small
+\begin{longtable}{@{}p{0.05\textwidth}p{0.22\textwidth}p{0.38\textwidth}p{0.27\textwidth}@{}}
+\caption{Prior ranking, to be confronted with data. Not promising according to the preliminary study: aggressive fixed heavy ball without safeguard, generic Anderson, and our reading of MNL.}\\
+\toprule
+Rank & Combination & Why & Risk\\\midrule
+\endfirsthead
+\toprule
+Rank & Combination & Why & Risk\\\midrule
+\endhead
+1 & \textbf{M5 + M2} (event-driven threshold, inner CG on the support) & attacks both bottlenecks: the clock-driven $\alpha$ and linear convergence; no $\beta,\lambda$ tuning; finite termination per phase & robustness to noise and to compressible spectra; novelty overlaps with HTP/CGIHT-type methods, but the schedule-driven support is different\\
+2 & \textbf{M1 + M4} (restarted Chebyshev with diagonal preconditioning/weights) & lowest implementation risk, closest to a proven mechanism (\cite{Gro93,MM26}); preconditioning shrinks $\kappa_S$ exactly in the filtered/irregular cases & overlaps CosMIHT; gain is small when $\kappa_S$ is already small\\
+3 & \textbf{M0} (planned as the size rule $\lambda=\frac{1}{p(1-s)}$; after the experiments M0 is the Richardson step $\gamma_S=\frac1{p+s-2ps}$, the safe version) & essentially free; sets the bar that every other method must beat (H5) & the literal rule is unsafe with plain steps; invalid for structured supports\\
+4 & \textbf{M2 + M4} & CG handles ill-conditioning without parameters; $\mathcal P,W$ reduce $\kappa$ further & needs symmetric $G$\\
+5 & \textbf{M3} (BB, line search) on top of anything & cheap to try & H7 predicts no gain\\
+\\\bottomrule
+\end{longtable}}
+
+%=====================================================================
+\section{Experimental plan}\label{sec:exp}
+%=====================================================================
+\paragraph{Scenarios.}
+(S1) 1-D synthetic spectra: exactly sparse with well-separated magnitudes, and compressible ($|c_{(i)}|\propto i^{-q}$); $N\in\{1024,4096\}$; $K/N$ and $p$ on a grid (so that $s,p$ cover the regimes $\kappa_S\in[2,100]$).
+(S2) Image recovery from random pixel loss with the group's DCT setup (the image supplied with the demo, srate $\in\{0.2,0.4\}$).
+(S3) Burst/block losses and jittered masks (large gaps) to stress H4/M4.
+(S4) Filtered sampling $G=MH$ with low-pass $H$ of several cut-offs.
+(S5) Noisy variants (observation noise at several SNR) with the discrepancy stop.
+(S6) Application-flavoured data from the group's demos (speech, PPG heart-rate spectra) as a check of practical relevance.
+
+\paragraph{Methods compared.}
+P0 (IMAT as published), M0s (site step $\lambda=1.8$, $\alpha$ tuned), M0 (Richardson and size-rule steps), IMATCS-style $\lambda=1.9/\lambda_{\max}$, tuned stationary heavy ball, NIHT \cite{BD10}, CGIHT \cite{BTW15}, HTP \cite{Fou11}, a re-implementation of CosMIHT \cite{MM26}, and M1--M5.
+
+\paragraph{Protocol.}
+Parameters ($\alpha$, $T_0$, $\lambda$, $\beta$, $\xi$, $q$) tuned on separate tuning seeds, evaluated on $\ge20$ held-out seeds; report the median and inter-quartile range of transform pairs to reach a fixed target (SNR or PSNR) and the success rate; report the total cost including Lanczos/power steps. Wall-clock time is reported separately.
+Ablations: $\{\lambda\text{ rule}\}\times\{\text{momentum/CG}\}\times\{\text{restart on support change vs.\ keep parameters (CosMIHT policy)}\}\times\{\text{preconditioning/weights}\}$, plus velocity form V1/V2, power method vs.\ Lanczos at equal operator-application budgets, and the four threshold trajectories T1--T4 of \cref{sec:traj} crossed with each acceleration method (with a rescaled-input check of the site schedule, observation O1).
+Diagnostics logged in every run: phase lengths $L_j$, supports sizes $s_k$, measured $\kappa_{S_j}$ (by Lanczos), predicted vs.\ measured edges, restarts count.
+
+\paragraph{Success criteria.}
+(i) A method qualifies as an improvement if it reduces median pairs by $\ge1.5\times$ against the tuned plain IMAT in at least one regime without lowering the success rate and without losing in the others by more than $10\%$; (ii) the H1 curve ($0.87(\sqrt{\kappa_S}+1)$) is compared with measured per-phase speed-ups; (iii) each hypothesis in \cref{tab:hyp} is marked confirmed, refuted or inconclusive.
+
+%=====================================================================
+\section{Simulation study with the reference implementation}\label{sec:sim}
+%=====================================================================
+This section reports a first, deliberately small simulation study carried out with the reference implementation that accompanies this draft (\texttt{imat\_accel.py}, \texttt{bench.py}, \texttt{experiments.py}, \texttt{tests.py}). All numbers below are \evid{N}: measured by us in the setting described in \cref{sec:simsetup}, which is far narrower than the experimental plan of \cref{sec:exp}. The study was written to be able to \emph{refute} the hypotheses of \cref{sec:hyp}; where it does, we say so.
+
+\subsection{Simulation conditions}\label{sec:simsetup}
+\paragraph{Signal, sampling and operator.}
+The sparsifying transform $\Psi$ is the orthonormal DCT-II, $N=1024$. The measurement operator is $G=M\Psi D$ acting on the coefficients, $y=Gc^\star(+\text{noise})$, where $M$ is a sampling mask and $D=\diag(d_i)$ a filter in the transform domain ($D=I$ unless stated). Scenarios are listed in \cref{tab:scen}; they are the 1-D members of S1, S3, S4 and S5 of \cref{sec:exp}. Sparse spectra have random signs; ``flat'' magnitudes are uniform on $[1,2]$, ``separated'' magnitudes are $0.85^i$ in random order, ``compressible'' ones are $|c_{(i)}|=i^{-1.2}$ at random positions ($N$ nonzeros). Burst losses delete blocks of 8 consecutive samples at uniform random positions until a fraction $1-p$ is missing. The filter is $d_i=1/(1+(i/(f_cN))^{8})$ with $f_c=0.35$ and the support is placed inside the passband (a support in the stop band is not recoverable). Noise is i.i.d.\ Gaussian on the observed samples with SNR $\in\{40,30,20\}$~dB.
+
+\begin{table}[t]
+\centering\small
+\caption{Simulated scenarios. ``Target'' is the SNR $20\log_{10}(\norm{c^\star}/\norm{\hat c-c^\star})$ that a run must reach.}\label{tab:scen}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llllc@{}}
+\toprule
+ID & Coefficients $c^\star$ & Mask (rate $p$) & Operator & Target\\\midrule
+S1a & $K=30$ random support, flat & Bernoulli ($0.3$) & $M\Psi$ & 40 dB\\
+S1b & $K=60$ random support, flat & Bernoulli ($0.3$) & $M\Psi$ & 40 dB\\
+S1c & $K=40$ random support, separated & Bernoulli ($0.3$) & $M\Psi$ & 40 dB\\
+S1d & compressible, $q=1.2$ & Bernoulli ($0.4$) & $M\Psi$ & 20 dB\\
+S3a & $K=40$ low-pass support ($i<K$), flat & Bernoulli ($0.3$) & $M\Psi$ & 40 dB\\
+S3b & $K=30$ random support, flat & burst losses ($0.4$) & $M\Psi$ & 40 dB\\
+S4 & $K=30$, flat, support in passband & Bernoulli ($0.4$) & $M\Psi D$, $f_c=0.35$ & 40 dB\\
+S5 & S1a, S1b, S3a, S4 (first look: S1a) & as base & base + Gaussian noise, 40/30/20/10 dB & gap to oracle LS\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Cost unit.} One \emph{transform pair} is one forward plus one inverse transform. Every application of $G$ or $G^\top$ counts $\tfrac12$, so a gradient and an $\Fop_S$ mat-vec each cost one pair. Lanczos steps (M1) and CG steps (M2, M5) are counted; the initial computation of $G^\top y$ is counted; SNR evaluations are free. A run stops when the target SNR is first reached (an oracle stop that exists \emph{only} to measure cost; it is not part of any algorithm), or after 300 iterations, which counts as a failure.
+
+\paragraph{Algorithms and parameters.}
+M0s, M0 size and M0 are IMAT with the exponential threshold T1, $\tau_k=T_0e^{-\alpha(k-1)}$, $T_0=0.9\max|u_1|$, differing only in the step: the site value $\lambda=1.8$ (M0s), the size rule $\lambda=1/(p(1-s_k))$ of \cref{eq:wachterparams} (M0 size), and the Richardson-optimal step $\lambda=2/(a_S+b_S)=1/(p+s_k-2ps_k)$ implied by \cref{conj:wachter} (M0). P0 itself, the published algorithm with its own parameter rules, is run only in \cref{sec:p0}. M1 is Chebyshev with restart on every support change (V1), bounds from a $q=12$-step Lanczos with full re-orthogonalisation (margins $b\!\times\!1.05$, $a\!\times\!0.8$, $\kappa\le10^4$), gradient restart, and the CosMIHT-like ``keep parameters'' variant for H9. M2 runs CG (at most 30 steps, relative tolerance $10^{-3}$) once the support has repeated. M4 is the diagonal preconditioner $P=(D^2+\eta)^{-1}$, $\eta=10^{-2}$, applied on the support only, or Gr\"ochenig-type weights $\omega_i$ (half the distance to the neighbouring samples). T2 is the residual-proportional threshold \cref{eq:tres} ($\nu$ tuned) and T3 the support-growth threshold ($s_k=s_{k-1}+\delta$). M5 (T4) sets $\tau=\theta\max_{j\notin S}|u_j|$, adds every index above it, runs CG (at most 40 steps, tolerance $10^{-3}$) and stops when $\norm{y-Gc}\le10^{-4}\norm{y}$ or, in noise, by the discrepancy rule $\norm{y-Gc}\le1.2\,\sigma\sqrt m$ (first look; the extended study of \cref{sec:noiserob} uses $\norm{y-Gc}\le1.1\,\sigma\sqrt{m-|S|}$ for all methods).
+
+\paragraph{Protocol.}
+For each scenario and method the free parameters are tuned on 8 tuning seeds (100--107) and evaluated on 20 disjoint test seeds (0--19); grids: $\alpha\in\{0.05,0.07,0.1,0.14,0.2,0.28,0.4,0.57,0.8\}$ (steps of $\sqrt2$), $\nu\in\{0.7,0.8,0.9,1,1.1,1.2,1.4,1.6\}$, $\delta\in\{1,2,3,4,6\}$ (coefficients added per iteration), $\theta\in\{0.5,0.7,0.85,0.95\}$, and (M4 study only) $\lambda\in\{0.3,0.6,1,1.8\}$. Selection maximises the success rate and then minimises the median pairs; ties go to the first (smallest) grid value. \emph{Grid history:} an earlier version of this study used grids with steps of a factor 2 ($\alpha$: five values, $\nu\in\{0.5,1,2,4\}$, $\delta\in\{1,2,4\}$). Because the usable range of $\nu$ is narrow (\cref{sec:t2abl}), that grid made T2 lose under burst losses where it does not lose with a finer grid; we refined \emph{all} grids so that no method is favoured by resolution and re-ran every table and figure that depends on them. The numbers in this section are those of the refined grids. We report the median over successful test runs and the success rate. Each seed draws a new signal, mask and noise.
+
+\paragraph{Not done.} S2 beyond a single image (Lena, \cref{sec:p0}), S6, $N=4096$, two-dimensional transforms except that image, NIHT/CGIHT/HTP and a re-implementation of CosMIHT as competitors, the V2 velocity form, power-iteration vs.\ Lanczos (H11), Barzilai--Borwein steps (M3) and the unsafeguarded stationary heavy ball. Success criterion (ii) of \cref{sec:exp} therefore cannot be checked in full.
+
+\subsection{Fixed-support theory (Propositions 1--3)}
+\Cref{fig:fixed} runs the three iterations on the \emph{true} support, where IMAT reduces to Richardson. The Chebyshev error stays below the bound \cref{eq:chebbound} at every iteration in both cases, and CG matches the least-squares solution (\texttt{tests.py}). To reach a relative error of $10^{-6}$: for $\kappa_S=4.6$ ($|S|=60$) plain Richardson needs 28 iterations, Chebyshev 15, CG 14; for $\kappa_S=38.8$ ($|S|=200$) it needs 221, 44 and 42, i.e.\ gains of $1.9$--$2.0\times$ and $5.0$--$5.3\times$ against $\sqrt{\kappa_S}=2.2$ and $6.2$. These gains are about 0.7--0.85 of $0.87(\sqrt{\kappa_S}+1)$, the value used in H1, so H1's per-phase prediction is slightly optimistic but of the right order. Interpretation: the mechanism on which the proposal rests is sound; whether it pays \emph{inside a thresholded run} is a different question, answered below.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\textwidth]{fig_fixed_support.png}
+\caption{Fixed support: relative error on $S$ for plain Richardson (IMAT without thresholding), Chebyshev and CG, with the Chebyshev bound (dashed) and $\rho^n$ (dotted). $N=1024$, $p=0.3$, noise-free. \evid{N} \textbf{Reading guide:} Lower curves are better (smaller error after the same number of iterations); the earlier a curve reaches $10^{-6}$ the cheaper the method.}\label{fig:fixed}
+\end{figure}
+
+\subsection{Where do the frame bounds come from? (Conjecture~\ref{conj:wachter}, H4)}
+\Cref{fig:spec} measures the extreme eigenvalues of $\Fop_S$ on the true support (dense, 5 mask/support draws per density, $p=0.3$). (i)~For a random support with a Bernoulli mask the free-probability edges $(u\mp v)^2$ of \cref{conj:wachter} fit within a few percent: the median $\kappa_S$ is 3.4 at $s=0.04$ (prediction 3.6), 11.7 at $s=0.12$ (12.9) and 52 at $s=0.20$ (55.8). (ii)~For a contiguous low-pass support, still with a Bernoulli mask, the prediction holds up to $s\approx0.04$ and then fails badly: $\kappa_S=71$ at $s=0.12$ and $7\!\times\!10^{2}$ at $s=0.16$ (random support: 12 and 25). (iii)~With a low-pass support \emph{and} burst losses $F_S$ is nearly singular already at $s=0.04$ ($\kappa_S\approx2.6\!\times\!10^2$) and numerically singular for $s\gtrsim0.12$: the support is simply not identifiable from such a mask. Hence \cref{conj:wachter} is a good model of the incoherent case and a poor one of the structured cases, which supports H4 and confirms that WP1 (measuring $\kappa_{S_j}$) is a necessary gate: no rule built on $s$ and $p$ alone can set the Chebyshev parameters for low-pass supports.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\textwidth]{fig_spectrum_sim.png}
+\caption{Extreme eigenvalues and condition number of $\Fop_S$ versus support density for three support/mask structures against \cref{conj:wachter} (dashed). Bars: min--max over 5 draws. \evid{N} \textbf{Reading guide:} $a_S$: higher is better (better conditioned); $b_S$: no direction by itself; $\kappa_S$: lower is better; points on the dashed line mean that \cref{conj:wachter} predicts the case well.}\label{fig:spec}
+\end{figure}
+
+\subsection{Phase structure of IMAT runs}
+\Cref{fig:simphases} logs the support of the best-tuned plain IMAT up to the target. The support grows almost monotonically during the first 5--15 iterations and then stabilises. The \emph{median phase length is 1 iteration} in all four scenarios shown; the share of iterations that lie in phases of at least 12 iterations is 22\,\% (S1a), 28\,\% (S1b), 0\,\% (S1d) and 8\,\% (S3a), and a run has 4.8, 19.7, 5.9 and 17.9 support changes respectively. Consequently a method that needs a set-up of $q$ pairs per phase (M1: $q=12$ Lanczos steps) cannot amortise it when a whole run costs 6--30 pairs; this is the phase-length risk named in \cref{sec:phases}, now observed.
+
+\begin{figure}[t]\centering
+\includegraphics[width=0.95\textwidth]{fig_phases.png}
+\caption{Left: support size of plain IMAT for two seeds per scenario. Right: share of all iterations spent in phases of a given length (20 test seeds). \evid{N} \textbf{Reading guide:} Informational, no better or worse: longer phases (right panel, towards the right) favour acceleration because set-up costs are amortised over more iterations.}\label{fig:simphases}
+\end{figure}
+
+\subsection{Cost to reach the target: all methods, all scenarios}
+\Cref{fig:conv} shows the median SNR versus cost for three scenarios (parameters tuned as in \cref{sec:simsetup}); \cref{fig:bars} and \cref{tab:bench} give the cost to the target for every scenario; \cref{tab:speed} converts it into a gain over the tuned plain baseline $\mathrm{M0}^\star$ (the best of M0s ($\lambda=1.8$), M0 size and M0 whose success rate is at least 90\,\%).
+
+\begin{figure}[t]\centering
+\includegraphics[width=\textwidth]{fig_convergence.png}
+\caption{SNR versus transform pairs (median and inter-quartile range over 20 test seeds), tuned parameters, dotted line = target. The 12-pair plateau of M1 is the Lanczos set-up. M5 stops at its own tolerance. \evid{N} \textbf{Reading guide:} Higher is better; a curve that rises earlier (further left) reaches the target at lower cost.}\label{fig:conv}
+\end{figure}
+
+\begin{figure}[t]\centering
+\includegraphics[width=\textwidth]{fig_bars.png}
+\caption{Transform pairs to reach the target, median and inter-quartile range over 20 test seeds; numbers above bars are success rates below 100\,\%. \evid{N} \textbf{Reading guide:} Lower is better; success rates below 100\,\% make a bar less trustworthy.}\label{fig:bars}
+\end{figure}
+
+\begin{table}[t]\centering\scriptsize
+\caption{Median transform pairs to the target (20 test seeds); in parentheses the success rate when below 100\,\%, grey if below 90\,\%; bold = best among methods with success $\ge90\,\%$. M0s: $\lambda=1.8$; M0 size: $\lambda=1/(p(1-s))$; M0: $\lambda=1/(p+s-2ps)$; M1 keep: Chebyshev keeping its parameters at support changes. \textbf{Reading guide:} Lower is better.}\label{tab:bench}
+\resizebox{\textwidth}{!}{\input{results/bench_table.tex}}
+\end{table}
+
+\begin{table}[t]\centering\small
+\caption{Gain over the tuned plain baseline $\mathrm{M0}^\star$ (pairs of $\mathrm{M0}^\star$ divided by pairs of the method; $>1$ is better); bold: $\ge1.5\times$ with success $\ge90\,\%$, the criterion~(i) of \cref{sec:exp}; ``inf'' and ``--'': no baseline reaches 90\,\% success (S3a, where the best baseline, M0, has 85\,\%). \textbf{Reading guide:} Higher is better ($>1$ means cheaper than the baseline).}\label{tab:speed}
+\input{results/speedup_table.tex}
+\end{table}
+
+\paragraph{Reading of the results.}
+\begin{enumerate}[leftmargin=*]
+\item \emph{The tuned plain baseline is hard to beat.} With a fast threshold decay and the Richardson step, plain IMAT needs only 6--15 pairs in six of the seven scenarios (18 in S1b), and M0s (site value $\lambda=1.8$) needs $1.3$--$2.0\times$ that in six of them (S1a: 14 vs.\ 7) and the same in S1d. The step rule alone is therefore worth up to $2\times$, in line with H5, but only in its safe form: the literal size rule $1/(p(1-s))$ failed in 65\,\% of the S1b runs, whereas the Richardson step $2/(a_S+b_S)$ kept the success rate between 85\,\% and 100\,\% in all scenarios.
+\item \emph{Chebyshev with restart (M1) never won} (gain $0.3$--$1.0\times$). \Cref{fig:conv} shows why: a plateau of about 12 pairs, the Lanczos set-up, before the first accelerated step, in runs whose phases are 1 iteration long (\cref{fig:simphases}). The fixed-support gain of \cref{fig:fixed} is real but is consumed by overhead and restarts. Keeping the parameters through support changes (M1 keep) made M1 cheaper in S1b (29 vs.\ 43 pairs) at an unchanged success rate there and a lower one in S1a (85\,\% vs.\ 100\,\%); with at most 15 points of success difference and no divergence observed, H9 is not settled by these runs.
+\item \emph{CG on the stabilised support (M2) helps only when the support is long-lived and large}: gain $1.7\times$ in S1b ($K=60$), $0.6$--$1.1\times$ in the easy scenarios, and a clear loss in S3a, where $\kappa_S$ is large (\cref{fig:spec}): M2 needs 32.5 pairs against 12--19 for the baselines, none of which reaches 90\,\% success there, so no gain factor is defined in \cref{tab:speed}; a possible reason, which we did not isolate, is that the 30-step CG cap is too small on the early, still incorrect supports. H2 (2--5$\times$ for $\kappa_S\in[10,100]$) is not supported in this study.
+\item \emph{The largest and most consistent gain comes from the threshold, not from the inner solver, but it is not a gain over every baseline.} The closed-loop residual-proportional threshold T2 combined with CG is the cheapest method, or tied for it, in four of seven scenarios (S1b, S1d, S3a, S4) and within 9\,\% of the cheapest in S1a and S3b; it reaches $2.07\times$ (S1b), $1.59\times$ (S4) and $1.50\times$ (S1d) against $\mathrm{M0}^\star$ and $1.26\times$ against M0 in S3a (12 pairs, 85\,\%). Against the open-loop T1 with the same CG (M2) it is $1.1$--$3.4\times$ cheaper in all seven scenarios (S3a: 9.5 vs.\ 32.5). It meets the first clause of criterion~(i) but not the second: it loses $7\,\%$ in S1a ($0.93\times$), $8\,\%$ in S3b ($0.92\times$) and $27\,\%$ in S1c ($0.73\times$) against $\mathrm{M0}^\star$, the last exceeding the $10\,\%$ allowed, so no method in this study qualifies under the pre-registered rule. In S3b the larger loss of the coarse-grid version ($0.59\times$, 80\,\% success) came from $\nu=1$ being too small for burst masks (\cref{sec:t2abl}). \Cref{sec:t2abl} separates the threshold from CG and checks the argument behind T2.
+\item \emph{Event-driven M5 is competitive but not superior}: $0.3$--$1.14\times$ against $\mathrm{M0}^\star$, and it needs more pairs than T2+M2 in all seven scenarios. H3 ($3$--$10\times$) is not supported. M5 is not parameter-free: it exchanges $\alpha$ for $\theta$, and its cost varies strongly with it (S1a: 11.5 pairs at $\theta=0.5$, 82 at $\theta=0.95$; S1b: 24.5 to 172.5), the best value lying at the edge of the grid.
+\end{enumerate}
+
+\subsection{Sensitivity to the threshold decay rate}
+\Cref{fig:alpha} sweeps $\alpha$ for the clock-driven methods. For every method the cost decreases monotonically with $\alpha$ until the success rate collapses: the cost-optimal $\alpha$ sits at the edge of failure (e.g.\ for M2 in S1a: 11.5 pairs at $\alpha=0.2$ with 100\,\% success, 8.5 pairs at $\alpha=0.4$ with 75\,\%, and all runs fail at $0.8$), and this edge moves with the scenario (for $K=60$ M0s ($\lambda=1.8$) already fails in 42\,\% of the runs at $\alpha=0.2$). A tuning-free or closed-loop threshold is therefore valuable for robustness, consistent with the first part of H12, although M5's own parameter $\theta$ does not remove the need for tuning.
+
+\begin{figure}[t]\centering
+\includegraphics[width=0.95\textwidth]{fig_alpha.png}
+\caption{Cost to the target versus the threshold decay $\alpha$ (12 test seeds); the band is the range of M5 over $\theta\in\{0.5,0.7,0.85,0.95\}$. \evid{N} \textbf{Reading guide:} Lower is better (cost); filled markers (100\,\% success) are better than hollow ones.}\label{fig:alpha}
+\end{figure}
+
+\subsection{Threshold trajectories T1--T4 (H12)}
+\Cref{fig:sched} compares the four trajectories with CG as inner solver. T2 (residual-proportional) is the fastest in all three scenarios and has the narrowest spread; T4 (event-driven) is second in S3a and similar to T1 in S1b and S4; T3 (growing support, $\delta$ tuned) is the slowest and failed in 35\,\% of the S3a runs. H12 is thus supported for \emph{closed-loop} trajectories in general, and specifically for T2, but not for T4 as the best of them.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\textwidth]{fig_schedules.png}
+\caption{Threshold trajectories with CG on the support: median and inter-quartile SNR versus cost (20 test seeds). \evid{N} \textbf{Reading guide:} Higher is better; curves further left reach a given SNR at lower cost.}\label{fig:sched}
+\end{figure}
+
+\subsection{Preconditioning and weights (M4)}
+\Cref{fig:m4} (left) measures $\kappa_S$ on the true support. The diagonal preconditioner lowers the median $\kappa_S$ for the filtered operator from 4.9 to 2.15, the level of the unfiltered Bernoulli case (2.15), and the cost of M2 falls from 12.5 to 8.5 pairs ($1.5\times$) and that of plain IMAT ($\lambda$ and $\alpha$ tuned over a grid) from 20 to 9 ($2.2\times$). Gr\"ochenig-type weights behave differently depending on the support: for a low-pass support under burst losses they lower the median $\kappa_S$ from 6.3 to 1.8 and the cost of M2 from 15.5 to 10.5 pairs (success 85\,\% in both), but for a \emph{random} support under the same burst losses they \emph{raise} $\kappa_S$ from 2.3 to 5.0 and the cost from 7.5 to 14 pairs. This sharpens H4: the remedy matches the mechanism --- weights are designed for band-limited (contiguous) supports and should not be switched on in general.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\textwidth]{fig_m4.png}
+\caption{M4. Left: $\kappa_S$ on the true support (20 seeds; M = plain, W = weights, P = preconditioner). Right: cost to 40~dB for plain IMAT ($\lambda$ and $\alpha$ tuned over a grid) and M2 with and without M4; $\lambda$ and $\alpha$ tuned on separate seeds; success rates below 100\,\% are printed. \evid{N} \textbf{Reading guide:} Lower is better in both panels (condition number; cost).}\label{fig:m4}
+\end{figure}
+
+\subsection{Noisy data (S5): first look}
+\Cref{fig:noise} adds Gaussian noise. The reference is the SNR of least squares on the \emph{true} support (49.7, 39.7 and 29.7~dB for noise of 40, 30 and 20~dB, since $m/K\approx10$ gives about 10~dB of averaging). Plain IMAT and M2 pass through this level at about 10 pairs for 30~dB noise and then \emph{lose} roughly 10~dB, ending at the noise level (29.9 and 30.5~dB), because the exponential threshold keeps falling and fits the noise. T2+M2 ends at 35.4~dB and M5 with the discrepancy stop at 39.1~dB, within 0.6~dB of the oracle; the same ordering holds at 40 and 20~dB (M5 48.9 and 28.9~dB). The cost to \emph{first reach} the noise level (middle panel) favours plain IMAT (6 pairs vs.\ 10.5 for M5 at 30~dB) but is a weak criterion: it rewards a method that has not yet fitted the noise. Judged by the SNR actually delivered, the closed-loop trajectories T2 and T4 are clearly better than the clock-driven ones, and the discrepancy stop of M5 is what makes the difference.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\textwidth]{fig_noise.png}
+\caption{Noisy data, $K=30$, $p=0.3$. Left: SNR versus cost at 30~dB noise (curves are held after a method's own stop). Middle: pairs to first reach SNR = noise level (oracle stop). Right: SNR after 60 pairs or at the method's own stop; black bars = least squares on the true support. \evid{N} \textbf{Reading guide:} Left: higher is better. Middle: lower is better. Right: higher is better (the closer to the black bars the better).}\label{fig:noise}
+\end{figure}
+
+\subsection{Robustness to measurement noise (extended S5)}\label{sec:noiserob}
+The first look above stops every run at an oracle target and therefore hides over-fitting. Here all methods use a stopping rule that needs no knowledge of the true signal, and the noise level is varied from 40 down to 10~dB. These experiments were not pre-registered.
+
+\paragraph{Conditions.} Scenarios S1a, S1b, S3a and S4 of \cref{tab:scen} with i.i.d.\ Gaussian noise on the observed samples, SNR $\in\{40,30,20,10\}$~dB (S1d is excluded: a compressible signal has no true support). Methods: M0s (site step), M0 (Richardson step), M2 (T1+CG), T2 with plain steps and the Richardson step (``T2''), T2+CG, and M5; M1 is omitted since it was never competitive. Parameters are tuned per scenario, noise level and method on 8 tuning seeds and tested on 20 others. \emph{Stopping rule:} the discrepancy principle with the degrees of freedom left after fitting the current support, $\norm{y-Gc}\le1.1\,\sigma\sqrt{m-|S|}$, with $\sigma$ known; it costs no extra transform. \emph{Quality:} the SNR gap $\Delta=\mathrm{SNR}(\text{LS on the true support})-\mathrm{SNR}(\hat c)$ (lower is better; the comparison level is what an estimator that knew the support would deliver); a run succeeds if it stopped within 150 iterations and $\Delta\le3$~dB. To separate a method from its stopping rule we also report the \emph{attainable} gap: the best SNR along the trajectory (oracle stop, not a real rule). A naive rule $\norm{y-Gc}\le1.2\,\sigma\sqrt m$ was run first (\texttt{results/noise\_naive.json}): it made plain methods fail almost always (success 0--10\,\%, mean 1\,\%) and was replaced by the corrected rule; CG-based methods were hardly affected (94\,\% vs.\ 96\,\% mean success). The corrected rule is a choice made \emph{after} seeing this failure, so the plain methods' results should be read with that in mind.
+
+\begin{table}[t]\centering\scriptsize
+\caption{Noise study: SNR gap to oracle-support LS in dB / transform pairs at stop (medians over 20 test seeds), success rate in parentheses when below 100\,\%, attainable gap in brackets. Lower is better for the gap, the pairs and the bracketed value.}\label{tab:noise}
+\resizebox{\textwidth}{!}{\input{results/noise_table_30.tex}}
+\medskip
+\resizebox{\textwidth}{!}{\input{results/noise_table_10.tex}}
+\end{table}
+
+\begin{figure}[t]\centering
+\includegraphics[width=\textwidth]{fig_noise_robust.png}
+\caption{Noise robustness, 4 scenarios (columns) and 4 methods-by-noise summaries (rows), median and inter-quartile range over 20 test seeds; the noise level decreases in SNR to the right. Row 1: gap to oracle-support LS; row 2: success rate; row 3: transform pairs at the stop; row 4: attainable gap (best SNR on the run, oracle stop). The dotted line is the 3~dB success threshold. \textbf{Reading guide:} rows 1, 3 and 4: lower is better; row 2: higher is better. \evid{N}}\label{fig:noiserob}
+\end{figure}
+
+\begin{figure}[t]\centering
+\includegraphics[width=0.95\textwidth]{fig_noise_extra.png}
+\caption{(a)~Success rate versus the safety factor $\nu$ of T2 in S1a at 30 and 10~dB. (b)~Median gap versus $\eta$, the assumed-to-true noise ratio in the stop rule (S1a, 30~dB). (c,\,d)~Gap after a fixed budget without any stop rule (100 iterations; M5 without its discrepancy rule) in S1a at 30~dB and S1b at 10~dB. \textbf{Reading guide:} (a) higher is better; (b), (c), (d) lower is better; the dotted line is the 3~dB threshold. \evid{N}}\label{fig:noiseextra}
+\end{figure}
+
+\paragraph{Findings.}
+\begin{enumerate}[leftmargin=*]
+\item \emph{Noise does not prevent oracle accuracy; the stopping rule and the inner solver decide whether it is reached.} For 40--20~dB every method passes through a point within about 0.5~dB of the oracle-support LS in most cases (attainable gap, \cref{fig:noiserob} row 4; exceptions: T2 with plain steps, 2.2--4.1~dB in S1a at 20~dB, in S1b at 40--20~dB and in S3a at 40 and 20~dB; M0 in S4 at 20~dB, 2.0~dB; M0s in S3a at 40~dB, 7.8~dB; T2+CG at most 1.4~dB). With a realistic stop the picture differs (\cref{tab:noise}, rows 1--2): the methods that solve least squares on the support --- M2, T2+CG, M5 --- stop within at most 1.4~dB of the oracle with 85--100\,\% success (mean 96\,\%) at 40--20~dB, whereas the plain-step methods (M0s, M0, T2) stop 2.0--8.3~dB away with 5--60\,\% success (mean 23\,\%). They have a good point on their path but the rule picks a poor one (a bias left by slow convergence in directions where the data are weakly informative; plausible, not isolated).
+\item \emph{Cost with a realistic stop.} T2+CG is the cheapest of the near-oracle methods: 10--22 pairs in all four scenarios and all levels from 40 to 20~dB, against 12--49 for M2 and 14--88 for M5 (M5 is the most expensive for $K=60$ and for the low-pass support).
+\item \emph{10~dB is a breakdown regime for all methods.} For $K=60$ (S1b) no method succeeds, and even the attainable gap is at least 9~dB: with about five samples per coefficient and per-coefficient SNR this low the support is not identifiable. For $K=30$ the best are M5 (2.2~dB, 60\,\%) and T2+CG (2.8~dB, 50\,\%); for S3a and S4 the gaps are 4.6--8~dB with at most 30\,\% success.
+\item \emph{Without a stop rule the methods differ in inherent regularisation.} Run to a fixed budget (\cref{fig:noiseextra}c), S1a at 30~dB, M0s, M0, M2 and M5 (no discrepancy rule) end 8.3--20.2~dB from the oracle because they fit the noise; T2+CG ends 3.5~dB away and T2 with plain steps about 0~dB away: the closed-loop threshold, which is tied to the residual, does not fall below the noise level. This is not general: for S1b at 30~dB T2 ends 6.1~dB away, and for S1b at 10~dB all methods are 11--23~dB away (\cref{fig:noiseextra}d). T2 with plain steps is also \emph{worse} with the discrepancy stop (2.9~dB, 55\,\%) than without it, i.e.\ the rule stops it too early.
+\item \emph{CG-based methods tolerate a wrong noise level, plain methods do not.} If the assumed noise level is overestimated up to $3\times$ ($\eta$ up to 3) T2+CG keeps 90--100\,\% success and M5 100\,\% (\cref{fig:noiseextra}b), and both stay at about 0.1--0.2~dB; M0 is only acceptable for $\eta\in[1.0,1.1]$ (80\,\% and 60\,\%) and has gaps of 6--15~dB for $\eta\ge1.3$. Underestimating the noise ($\eta\le0.8$) breaks all methods because the rule never triggers (gaps 3.5--19.6~dB).
+\item \emph{The $\nu$ window of T2 survives moderate noise.} For T2+CG at 30~dB the success rate is at least 95\,\% for $\nu\in[0.9,1.25]$, the same window as without noise; at 10~dB it is at most 50\,\% (\cref{fig:noiseextra}a). T2 with plain steps reaches at most 55\,\% at 30~dB because of the stop rule.
+\end{enumerate}
+\paragraph{Implication.} In noise the inner solver matters more than for noise-free data, where CG added little once the step was good (\cref{sec:t2abl}): a least-squares solve on the support is what turns an almost-correct support into an oracle-accuracy estimate and makes the method insensitive to the noise estimate. The configuration T2+CG ($\nu\approx1$, $\lambda=1.8$) is the best compromise in this study (near-oracle, cheapest, robust to $\eta$); a plain IMAT-type iteration would need a better stopping rule or a final least-squares step on the support, which we did not test.
+
+\subsection{Is the gain from the threshold or from CG? Ablation and a check of the T2 derivation}\label{sec:t2abl}
+The best method above, T2+M2, combines two changes, so we separated them (same protocol, $\lambda$ either $1.8$ or the Richardson step; \cref{tab:abl}) and then tested the argument behind T2 (observation O2 of \cref{sec:traj}) directly on the iterates (\cref{fig:leak}, \texttt{leakage\_check.py}).
+
+\begin{table}[t]\centering\scriptsize
+\caption{Ablation: median pairs to the target (20 test seeds; success rate in parentheses when below 100\,\%; bold = best with success $\ge90\,\%$). T1/T2 = exponential / residual-proportional threshold; ``plain'' = IMAT steps only; ``Rich.'' = Richardson step instead of $\lambda=1.8$. \textbf{Reading guide:} Lower is better.}\label{tab:abl}
+\resizebox{\textwidth}{!}{\input{results/ablation_table.tex}}
+\end{table}
+
+\paragraph{Ablation.}
+(i)~The threshold alone matters in part: with the site step ($\lambda=1.8$, M0s as T1 baseline), T2 is cheaper than T1 at equal or better success in S1a, S1c, S1d and S4 ($1.2$--$1.5\times$), equal in S3b, and not cheaper in S1b ($32$ against $29$ pairs) or, in median pairs, S3a ($24$ against $19$, but with 95\,\% rather than 80\,\% success). With the Richardson step it is cheaper in S1c, S1d and S4 ($1.3$--$2\times$, e.g.\ S1d: 6 to 3 pairs), within $6\,\%$ in S1a, S1b and S3b, and worse in S3a ($14$ against $12$ pairs, with 90\,\% against 85\,\% success). (ii)~CG adds little once the step is good: with the Richardson step, adding CG changes the cost by less than 5\,\% everywhere except in S4 ($11.5\to8.5$, $1.35\times$) and in S3b ($6\to7$ pairs, $17\,\%$ more). With the safe step $\lambda=1.8$ CG helps much more ($1.6$--$2.5\times$ in S1a, S1b, S3a, S4), but then a good part of CG's apparent gain is compensation for a poor step. (iii)~In S1b the cheapest reliable configuration is T2+CG with $\lambda=1.8$ ($14.0$ pairs, 100\,\%); the Richardson step is cheaper only when it does not fail, and it fails in 15\,\% of the runs (T2 with or without CG; M0: $18.0$ pairs at 85\,\%). We therefore \emph{withdraw} the weaker reading that CG raises the success rate: that comparison mixed two different steps. Summary: most of the measured gain of T2+M2 over plain IMAT (M0s or M0) comes from the threshold rule together with the step size; CG matters mainly for the filtered operator and for $K=60$ when the conservative step is kept.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\textwidth]{fig_leakage.png}
+\caption{Check of the T2 derivation on plain-IMAT runs with T2 ($\lambda=1.8$, 20 seeds, until 40~dB). (a)~Measured RMS of $u_j$ off the true and current support against $\lambda\sqrt{(1-p)/N}\,\|y-Gc\|$. (b)~Largest such leakage divided by that predicted RMS, against $\sqrt{2\ln N}$. (c)~Fraction of runs with at least one false coefficient in $S_k$ versus the safety factor $\nu$. (d)~Number of false coefficients in $S_k$ along S1b runs for T1 and T2 (mean, IQR over all 20 seeds, fixed 40 iterations, no stop at the target). \evid{N} \textbf{Reading guide:} (a)~points on the dashed line: the predicted leakage level is exact; (b)~a ratio near the red line: the threshold design $\sqrt{2\ln N}$ matches the observed extremes; (c),\,(d)~lower is better.}\label{fig:leak}
+\end{figure}
+
+\paragraph{Leakage check of the derivation.}
+\begin{enumerate}[leftmargin=*]
+\item \emph{The final formula is about right for unfiltered operators.} The measured RMS of the off-support entries of $u_k$ is $1.09$, $1.14$, $1.22$ and $1.39$ times the predicted value $\lambda\sqrt{(1-p)/N}\,\|y-Gc\|$ in S1a, S1b, S3a and S3b (\cref{fig:leak}a), and the largest leakage is $3.5$--$3.75$ times that RMS (median), close to the design value $\sqrt{2\ln N}=3.72$ (\cref{fig:leak}b). So $\nu=1$ places the threshold about at the extreme of the leakage, as intended. With the low-pass filter (S4) the formula overestimates the leakage by about a factor of two (ratio $0.57$), as expected since $D$ attenuates it; T2 was nevertheless the best method there.
+\item \emph{One step of the derivation is wrong, and the formula holds for a different reason.} The derivation replaces the unknown error by the residual through $\|y-Gx\|\approx\sqrt p\,\|\epsilon\|$. Measured, $\|y-Gc\|/(\sqrt p\,\|\epsilon\|)$ is $0.78$, $0.66$, $0.23$ and $0.06$ (S1a, S1b, S3a, S3b): the iterates fit the observed samples better than the missing ones, increasingly so for structured supports and masks. The leakage is nevertheless proportional to the residual because $G^\top r=\Psi^\top Mr$ and $\|\Psi^\top Mr\|=\|r\|$, so the energy of the residual is spread over the $N$ coefficients and the off-support RMS is about $\lambda\|r\|/\sqrt N$; measured ratios to this simpler reference are $0.91$, $0.95$, $1.01$ and $1.08$ (unfiltered cases), i.e.\ closer to 1 than for \eqref{eq:tres}. The factor $\sqrt{1-p}$ in \eqref{eq:tres} is therefore not needed (it changes $\tau$ by 16--23\,\% here and is absorbed by $\nu$). This is an observation \evid{N} with a plausible reason, not a proof; for correlated or noisy residuals we have no argument.
+\item \emph{T2 does not avoid false inclusions; its working window has a stable lower end and an upper end that depends on the problem.} At $\nu=1$ between 85\,\% and 95\,\% of the runs contain at least one false coefficient at some iteration; below $\nu=0.9$ every run does and none reaches the target within 120 iterations; above $\nu\approx1.25$ there are no false inclusions but the runs stall (success $\le15\,\%$ at $\nu=1.5$ and $0\,\%$ at $\nu\ge2$). In these base scenarios the window in which the target is reached is roughly $\nu\in[0.9,1.1]$ (S1a: 100\,\% at $0.9$, $1$ and $1.1$; S1b: 95\,\%, 95\,\%, 30\,\%; S3a: 95\,\%, 80\,\%, 85\,\%). Our reading of the stall is that, because $\tau\propto\|r\|$ and the residual does not fall when nothing enters, the closed loop can deadlock; the guard below supports this reading indirectly but does not isolate it. T2 is therefore not parameter-free, but the derivation predicts the lower part of the window and $\nu\approx1$, so no search was needed in these scenarios. The sweep over $N$, $p$ and density below shows that the window of $\pm10\,\%$ is the narrow end of what we measured, not a general property.
+\item \emph{The closed loop does not keep false inclusions lower than T1 (a first reading was wrong).} A first version of this check followed only the runs that had not yet reached the target, and suggested that under T1 the number of false coefficients in S1b grows to about 60 by iteration 40 while under T2 it stays at about 7 or fewer. That was survivor selection. Repeated with a fixed 40 iterations for all 20 seeds (also after the target is reached), the mean number of false coefficients is $3.7$ at its peak under T1 ($\alpha=0.1$, around iteration 17; $2.0$ at iteration 30; $3.0$ at 40) and rises steadily to $5.7$ at iteration 40 under T2 ($\nu=1$) (\cref{fig:leak}d). So in S1b T2 has the same order of false inclusions as T1 and slightly more at late iterations; the explanation ``T2 wins because it avoids false inclusions'' is not supported, and consistent with item~3 the benefit of T2 must come from elsewhere (for instance from the threshold adapting to the residual, so that no scenario-specific $\alpha$ is needed).
+\end{enumerate}
+
+\paragraph{Sensitivity of $\nu$ to $N$, $p$, the density of the support and the sampling mask.}
+The base scenarios fix $N=1024$ and $p\in\{0.3,0.4\}$, so we repeated the sweep for T2+CG ($\lambda=1.8$, 20 test seeds, noise-free, target 40~dB; \texttt{nu\_sensitivity.py}) on nine settings (\cref{tab:nusens}): six with Bernoulli masks and three with burst-loss masks of burst length 4, 8 (the mask of S3b) and 16. These are sensitivity runs on the test seeds, not a tuning. \evid{N}
+\begin{table}[t]\centering\scriptsize
+\caption{Sensitivity of T2+CG to the safety factor $\nu$: median pairs to 40~dB (20 test seeds; success rate in parentheses when below 100\,\%; ``--'' = no run reached the target; bold = cheapest with success $\ge90\,\%$). \evid{N} \textbf{Reading guide:} Lower is better; read along a row to see where the usable range of $\nu$ starts and ends.}\label{tab:nusens}
+\resizebox{\textwidth}{!}{\input{results/nu_sens_table.tex}}
+\end{table}
+\emph{Lower end, Bernoulli masks.} At $\nu=0.9$ all six settings reach 100\,\%; at $\nu=0.7$ five of them reach at most 55\,\%, the exception being $p=0.7$. The edge does not move when $N$ grows from 1024 to 4096 (the factor $\sqrt{2\ln N}$ in \eqref{eq:tres} absorbs that change) nor with $K/N$, and it drifts slightly downward as $p$ grows (about $0.8$ at $p=0.2$, below $0.7$ at $p=0.7$); we did not test why. $\nu=1$ is among the cheapest settings in all six.
+\emph{Lower end, burst-loss masks.} The edge rises with the burst length: 100\,\% success is reached at $\nu=1.0$ for bursts of 4 ($65\,\%$ at $0.9$), at $\nu=1.2$ for bursts of 8 ($80\,\%$ at $1.0$, $95\,\%$ at $1.1$), and 95\,\% only at $\nu=1.3$ for bursts of 16 ($25\,\%$ at $1.0$). This agrees with the larger leakage measured for the S3b mask ($1.39$ times the i.i.d.\ prediction, item~2 above) and explains why the coarse grid $\{0.5,1,2,4\}$ lost S3b: $\nu=1$ gives $10.2$ pairs at $80\,\%$ there, $\nu=1.2$ gives $6.5$ at $100\,\%$.
+\emph{Upper end.} For Bernoulli masks success falls below 90\,\% at $\nu=1.3$ for $p=0.2$ and at $\nu=1.5$ for $N=1024$, $K=30$ and for $N=4096$, $K=120$, but not up to $1.5$ for $p\ge0.5$ or for the sparse $N=4096$ case; the burst settings do not fall below 95\,\% up to $\nu=1.5$. The stall edge is thus higher for easy problems and lower for dense supports or a small sampling rate.
+\emph{Consequence.} For Bernoulli masks $\nu\in[0.9,1.0]$ is above the lower end and clear of the upper end, so $\nu=1$ can be fixed without a search. For burst-loss masks it cannot: $\nu=1.3$ serves all three burst lengths here, but it is above the stall edge of dense Bernoulli problems (S1b: 30\,\% success already at $1.1$), so no single value works for both kinds of mask. We found no rule that predicts the shift from the mask, so $\nu$ has to be tuned or chosen by mask type. The sweep does not cover noisy data or images.
+
+\paragraph{A stall guard.}
+If the stall is the deadlock described above (nothing enters, $\|r\|$ is constant, so $\tau$ is constant), lowering $\nu$ whenever the support is stuck should release it. We tested this in the simplest form (\texttt{stall\_guard.py}; option \texttt{stall\_decay} of \texttt{run}, off by default): once the support has been unchanged for two iterations, $\nu\leftarrow\delta\,\nu$ at every further iteration (\cref{tab:stall}). \evid{N}
+\begin{table}[t]\centering\scriptsize
+\caption{Stall guard for T2+CG: median pairs to 40~dB (20 test seeds; success rate in parentheses when below 100\,\%; ``fail'' = no run reached the target). ``Guard $\delta$'' multiplies $\nu$ by $\delta$ at each iteration after the support has been unchanged for two iterations. \evid{N} \textbf{Reading guide:} Lower is better; compare each guarded row with the first row.}\label{tab:stall}
+\resizebox{\textwidth}{!}{\input{results/stall_guard_table.tex}}
+\end{table}
+(i)~The guard removes the stall: started at $\nu=1.5$, $2$ or $3$ it reaches 100\,\% in all five settings, where $\nu=1.5$ and $2$ without a guard reach 0--15\,\%. This supports the deadlock reading but does not prove it. (ii)~It does not make the method faster: started at $\nu=1.5$ with $\delta=0.8$ it costs $1.7$--$2.1\times$ the cost of $\nu=1$ without a guard, with $\delta=0.9$ it costs $2.4$--$3.6\times$, and started at $\nu=3$ it costs $3.1$--$4.8\times$. (iii)~As a safety net on top of $\nu=1$ ($\delta=0.95$) it costs nothing in four settings and changes S1b-like $K=60$ from 95\,\% to 100\,\% at $17.0$ instead of $16.5$ pairs, which is one run in 20 and not evidence of a benefit. The guard counts iterations with an unchanged support, including legitimate ones inside a CG phase, so it is not a pure stall detector. It protects against a choice of $\nu$ that is too high; it does not replace $\nu\approx1$.
+
+\subsection{P0: the rules of the published code}\label{sec:p0}
+Until now the baseline was our own reading of the method. We have since received the authors' MATLAB code (\texttt{IMAT.m} with \texttt{mov\_avrg.m}; \texttt{IMATI.m}, \texttt{IMATCS.m}, the demo and the heart-rate version are variants, and \texttt{INPMAT.m} is a different, \texttt{pinv}-based method). \textbf{P0} denotes IMAT exactly as published, with step $\lambda=1.8$ and the parameter rules and the stop of \texttt{IMAT.m} (\texttt{run\_p0} in \texttt{imat\_accel.py}); nothing in P0 is tuned, and everything we tune is called M. \textbf{M0s} (``site step'') is the iteration of P0 with $\lambda=1.8$ but with $\alpha$ taken from a tuned grid and an oracle stop (formerly ``P0 ($\lambda{=}1.8$, $\alpha$ tuned)'', simply ``P0'' in the earlier tables, and before that ``M0 site''). \textbf{M0} is plain IMAT with the Richardson step (formerly ``M0 Rich.''), $\alpha$ tuned, oracle stop. The MATLAB code itself could not be run here; P0 (IMAT.m rules) is a line-by-line port to Python (the 2-D port reproduces the coefficient-domain iteration of our general routine to $10^{-14}$~dB when given the same $T_0$ and $\alpha$).
+
+\paragraph{What is identical and what is not.} The iteration $X\leftarrow\Psi H_{\tau_k}\Psi^\top\bigl(X+\lambda M\odot(Y-X)\bigr)$ with $\lambda=1.8$ and $\tau_k=T_0e^{-\alpha(k-1)}$ is the same in M0s and M0 except for the step ($1.8$ in M0s, Richardson in M0) (\evid{N}); M0s differs from P0 only in the parameters and the protocol. The differences between P0 (IMAT.m rules) and the tuned variants are in the parameters and the protocol: (i)~P0 (IMAT.m rules) sets $T_0=0.5\,|\max\Psi^\top Y+0.1|$, where $Y$ is a $3\times3$ moving-average interpolation of the samples (taken from the \emph{true} image on observed pixels and on a 2-pixel border), whereas the tuned variants use $T_0=0.9\max|u_1|$ (on Lena $11\,203$ against $20\,615$); (ii)~P0 sets $\alpha=|\operatorname{mean}\operatorname{diff}\operatorname{sort}(\Psi^\top Y)|$ from the data (Lena: $0.835$), the tuned variants take it from a grid; (iii)~P0 (IMAT.m rules) stops when $\|X_{\rm old}-X\|/\|Y\|<10^{-4}$ (MATLAB \texttt{norm} of a matrix is the spectral norm), with at most 100 iterations, whereas our benchmark stops at an oracle target SNR; (iv)~the data are images in 2-D, not exactly sparse 1-D vectors. Cost of P0: one pair per iteration plus one half pair for $\Psi^\top Y$.
+
+\begin{table}[t]\centering\small
+\caption{P0 (rules of the published code) on the 1-D scenarios of \cref{tab:scen} (20 test seeds; median pairs to the target among successes, success rate in parentheses; ``--'': no success). ``P0 final SNR'' is the median SNR at the stop of P0. The three other columns are the tuned results of \cref{tab:bench} (M0s, M0, T2+M2). \evid{N} \textbf{Reading guide:} lower pairs and higher success are better; a tiny $\alpha$ means that the threshold of P0 hardly decays.}\label{tab:p0}
+\resizebox{\textwidth}{!}{\input{results/p0_table.tex}}
+\end{table}
+
+\paragraph{1-D scenarios.} With its own parameter rules P0 succeeds at all in only 4 of 7 scenarios (\cref{tab:p0}): S1a 85\,\%, S1b 35\,\%, S3a 25\,\%, S3b 100\,\%; it never succeeds in S1c, S1d and S4. The cause is visible in the median $\alpha$: its rule yields $\alpha\approx2\cdot10^{-3}$ here, so the threshold stays near $T_0$ and the run stops (relative-change rule) at 9--25~dB while coefficients below $T_0$ are still missing. \emph{We do not read this as a defect of the published code}: its rules were designed for 8-bit images in 2-D, and they do not transfer to unit-scale sparse vectors. It does show that ``IMAT'' in comparisons has to be specified with its parameter rules, and that the tuned variants (M0s, M0) are scenario-tuned baselines with an oracle stop, not reproductions of the published code.
+
+\begin{table}[t]\centering\small
+\caption{Lena ($512\times512$, 2-D DCT, Bernoulli mask with rate $0.2$, 5 test seeds; the tuned M0s and M0 use $\alpha=0.3$ and T2 $\nu=1$, tuned on two other seeds for the PSNR reached within 30 pairs). Means over seeds. P0 stops by its own rule after $17.5$ pairs. \evid{N} \textbf{Reading guide:} columns 2 and 4 higher are better; column 3 lower is better.}\label{tab:lena}
+\input{results/lena_table.tex}
+\end{table}
+
+\begin{figure}[t]\centering
+\includegraphics[width=0.75\textwidth]{fig_lena_p0.png}
+\caption{PSNR against transform pairs on Lena (seed 0). P0 reaches its plateau of $23.2$~dB after about $10$ pairs and then needs $7$ more pairs only to detect the stop; T2+M2 is ahead in the early phase and flattens at about $25$~dB, whereas the tuned plain methods are slower but continue to $26.7$~dB (M0s) and $26.2$~dB (M0). \evid{N}}\label{fig:lena}
+\end{figure}
+
+\paragraph{Lena (the setting P0's rules were built for).} The own $T_0$ and $\alpha$ of P0 now work (\cref{tab:lena}, \cref{fig:lena}): $T_0\approx11\,190$, $\alpha\approx0.835$ (the threshold falls by $0.43\times$ per iteration), the run stops after 18 iterations at $23.2$~dB, the same for all five seeds ($23.17$--$23.22$). Against this baseline: (a)~T2+M2 reaches $23.2$~dB in $8$ pairs against $10.5$ for P0 ($1.3\times$), and against the full $17.5$ pairs that P0 spends including the stop detection ($2.2\times$); at $17.5$ pairs it is at $25.0$ against $23.2$~dB. (b)~The tuned plain methods ($\alpha$ tuned for a 30-pair budget) need about $20$ pairs to reach $23.2$~dB (M0s: $20.0$, M0: $19.6$), i.e.\ they are \emph{slower} than the automatic rule of P0 (IMAT.m rules) for this target ($1.9\times$), but reach $26.7$ and $26.2$~dB when allowed to run; the Richardson step does not help on this compressible image ($21.4$ against $20.7$~dB at $17.5$ pairs, $26.2$ against $26.7$~dB at the end). (c)~T2+M2 saturates at about $25.0$~dB within 40 iterations, $1.6$~dB below tuned M0s and $1.2$~dB below M0: on a compressible image the residual-proportional threshold, which was derived for exactly sparse signals, is not able to bring in the small coefficients that the slow exponential threshold eventually reaches. This is a limitation of T2 not seen in the 1-D study. These are one image and one sampling rate, tuning on two seeds and a port that was not compared with MATLAB output.
+
+\paragraph{Do these findings change M1, M2 or T2?} We ran P0, M1 and M2 on Lena with the $T_0$ and $\alpha$ of the published code (no tuning) and T2+M2 with $\nu\in\{1,0.5,0.2\}$ (\texttt{lena\_q2.py}; 3 seeds, at most 40--60 iterations; mean PSNR within 30 pairs). \evid{N} (i)~\emph{Sanity check:} the general \texttt{run} routine with plain steps and the published parameters gives $23.19$~dB, the same as \texttt{run\_p0}, so both reproduce the published iteration. (ii)~\emph{M2 and M1:} with the schedule of P0 they reach only $23.5$~dB (M2 $23.54$, M1 $23.53$), $+0.3$~dB over P0. With a fast-decaying exponential threshold the final quality is set by the schedule, not by the solver, so acceleration can only reach the same plateau sooner (M1 $23.48$~dB already at $10.5$ pairs). The definitions of M1 and M2 do not change, and M1's set-up cost of 12 pairs is of the order of the whole P0 run (10--18 pairs), which reinforces the earlier conclusion that M1 does not pay; we did not test an amortised M1 here. (iii)~\emph{T2:} the rule contains neither $T_0$ nor $\alpha$, so the rules of P0 do not enter; but the Lena plateau (about $25.0$~dB, below the tuned plain methods) is a real weakness, and it cannot be repaired by simply lowering $\nu$: $\nu=0.5$ and $0.2$ give $13.0$ and $7.3$~dB (false inclusions), while $\nu=1$ gives $25.0$~dB. A rule for compressible data (e.g.\ a floor that lets the threshold fall to the level of the tail) remains open. (iv)~\emph{What does change in our protocol:} the baseline is P0 with its own rules; the tuned $\alpha$ of the T1-based methods can be replaced by the automatic rule of P0; and our costs are measured with an \emph{oracle} stop while P0 stops by its own relative-change rule, so a fair total-cost comparison requires a non-oracle stop for our methods as well (done for the 1-D scenarios in \cref{sec:stop}).
+
+\paragraph{Consequences.} (a)~The baseline for claims about the published method is P0 with its own rules, not its tuned variants (M0s, M0); against it the advantage of T2+M2 on Lena is $1.3\times$ (time to the plateau) to $2.2\times$ (total cost including stop detection), and it comes with a lower final quality than a slowly decaying threshold reaches. (b)~Parameter rules ($T_0$, $\alpha$, stop) should be a part of any method that claims to be ``parameter-free''. (c)~The 1-D failures of P0 are an artefact of transferring rules across scales, and should not be quoted as a result about IMAT.
+
+\subsection{Speed of the implementations: iterations, transform pairs and wall-clock time}\label{sec:speed}
+Transform pairs are our cost unit; we checked that wall-clock time follows them (\texttt{speed\_compare.py}, 20 test seeds, median of the best of three repetitions per seed, $N=1024$ on one CPU core). \evid{N} \textbf{Reading guide:} ``ratio'' is M0s divided by T2+M2, so values above 1 favour T2+M2. M0s here is the iteration of P0 ($\lambda=1.8$) with tuned $\alpha$ (the tuned parameters of \cref{tab:bench}), not the IMAT.m rules; success rates are given in parentheses when below $100\,\%$.
+
+\begin{table}[t]\centering\small
+\caption{Pairs and wall-clock time. Noise-free rows stop at the oracle target SNR (SNR tracking on for both methods). The 30~dB rows stop at the discrepancy rule of \cref{sec:noiserob}, with SNR tracking off; their pair counts are the pairs until the stop fires, which is not a quality measure. The 10~dB rows are left out (they are in \texttt{results/speed.json}): in that breakdown regime the stop fires on a wrong solution, so the cost would look small without the recovery being right.}\label{tab:wall}
+\input{results/speed_table.tex}
+\end{table}
+
+The ratios of time follow the ratios of pairs only roughly in this measurement, which was taken method after method (\cref{tab:wall}): where T2+M2 needs fewer pairs ($1.2$--$2.4\times$ in the noise-free scenarios) it is $0.84$--$2.3\times$ faster in time, and at 30~dB $1.8$--$2.8\times$ (pairs: $1.6$--$2.5\times$). In S1c the table shows $0.84\times$ in time against $1.27\times$ in pairs, whereas the interleaved timing below gives $1.25\times$; timings of this table fluctuate by tens of percent, so it should be read for the pairs, and \cref{tab:speedall} for time. A pair of pure transforms takes $22\,\mu$s here, while a run costs about $0.06$~ms per pair in both methods, so at this size the time is dominated by Python overhead, not by the transforms; the tables therefore support ``time tracks pairs'' but not a statement about the speed of an optimised implementation. These are one problem size and small, easy problems.
+
+\paragraph{All methods: outer iterations, pairs and time.}
+\Cref{tab:speedall} puts every implemented method side by side (\texttt{speed\_methods.py}; parameters as tuned in \cref{tab:bench}; 20 test seeds, $N=1024$, one CPU core, oracle stop at the target with SNR tracking on for all methods; time is the minimum of 7 repetitions per seed, taken round-robin over the methods so that drift of the machine affects all of them alike, then the median over the successful seeds). \evid{N} ``Outer iterations'' counts passes of the threshold loop; ``pairs'' counts every transform pair, including those of Lanczos and CG, and is the quantity used everywhere else in this report.
+\begin{table}[t]\centering\scriptsize
+\caption{Outer iterations, transform pairs to the target, and wall-clock time, per method and scenario (median over successful runs; success rate in parentheses when below 100\,\%; bold = smallest value with success $\ge90\,\%$). \evid{N} \textbf{Reading guide:} Lower is better in all three blocks, but outer iterations are not comparable between families: in M5 one iteration is an entry event followed by an inner CG solve.}\label{tab:speedall}
+\resizebox{\textwidth}{!}{\input{results/speed_methods_table.tex}}
+\end{table}
+\begin{enumerate}[leftmargin=*,nosep]
+\item \emph{Iterations alone mislead.} M5 has the fewest outer iterations in six of seven scenarios ($2$--$7$), yet it is never the cheapest in pairs ($10$--$26$), because every iteration solves a CG problem. M1 needs about as many outer iterations as M0 in most scenarios but up to three times as many pairs (S1a: $21$ against $7$; the Lanczos set-up), and T3 is the slowest in both measures in S1a, S1b, S3a, S3b and S4 ($21$--$74$ iterations).
+\item \emph{Time follows pairs.} The time per pair is $51$--$78\,\mu$s in all 56 cells (median $66\,\mu$s), and whenever two methods differ by more than $30\,\%$ in pairs the faster one in pairs is also the faster in time (123 of 123 comparisons). Pairs are therefore a sufficient cost measure for ranking at this size; they say nothing about an optimised implementation, since a bare transform pair takes $22\,\mu$s here and the rest is Python overhead.
+\item \emph{Ranking in time.} T2+M2 is the fastest with success $\ge90\,\%$ in S1b, S1d and S3a (and level with M2+M4 in S4), and M0 (plain steps with the Richardson step, no acceleration) is the fastest in S1a, S1c and S3b. Relative to M0s, T2+M2 is $1.2$--$2.4\times$ faster in all seven scenarios ($1.25\times$ in S1c, $1.24\times$ in S3b, $2.4\times$ in S4) and M0 is $1.0$--$1.95\times$ faster, i.e.\ no slower in any scenario. This is the ablation of \cref{sec:t2abl} seen in time: a good part of the gain over M0s comes from the step size, not from acceleration or from the threshold rule. M1 is slower than M0s in five scenarios ($0.45$--$0.78\times$ in S1a, S1b, S3a, S3b and S4), T3 in five ($0.32$--$0.65\times$ in the same scenarios) and M2 in S3a ($0.60\times$), in line with H1, H2 and H12.
+\end{enumerate}
+\emph{Limits.} Three complete repetitions of this measurement agree to within a factor of $0.92$--$1.14$ (5th--95th percentile over the 56 cells; extremes $0.86$ and $1.20$), so time differences below about $15\,\%$ are not resolved; a first attempt that timed the methods one after the other varied by up to a factor of 2 between repetitions, which is why the interleaved scheme was used. The numbers of outer iterations and pairs are deterministic. The time is that of the whole run up to the outer iteration in which the target is reached, while the pairs stop inside a CG solve at the first pair that reaches it, so the CG-based methods are charged slightly more time than pairs. One problem size, small and easy noise-free problems, and the oracle stop (\cref{sec:stop} replaces it for M0s and T2+M2).
+
+\subsection{A stop rule without the oracle}\label{sec:stop}
+All costs above stop at a target SNR that only the simulation knows. The published code (P0) stops by the rule of \texttt{IMAT.m}, so we applied the same rule to every method (\texttt{bench\_stop.py}): stop when $\|c_k-c_{k-1}\|/(\|y\|/\sqrt p)<\varepsilon$, with $\varepsilon=10^{-4}$ as in the published code (the denominator estimates $\|x\|$; \texttt{IMAT.m} uses $\|Y\|$). The parameters were re-tuned for this rule on 8 separate seeds (they differ from those of the oracle stop in 8 of the 28 method--scenario cells: M0 in S1a, S3a and S3b, M2 in S1a and S3a, M0s and T2+M2 in S4, and T2+M2 in S1d, where the oracle-tuned $\nu=0.9$ gives a long run under this rule), 20 test seeds, noise-free 1-D scenarios. A run counts as a success if its SNR \emph{at the stop} reaches the target of the scenario. \evid{N} \textbf{Reading guide:} median pairs among the successes, lower is better; success rates below $100\,\%$ in parentheses; the last two columns divide the cost of M0s or M0 by that of T2+M2 (above 1 favours T2+M2).
+
+\begin{table}[t]\centering\small
+\caption{Pairs until the stop of \texttt{IMAT.m} ($\varepsilon=10^{-4}$) for M0s ($\lambda=1.8$, $\alpha$ tuned), M0, M2 and T2+M2, with parameters re-tuned for this rule.}\label{tab:stop}
+\input{results/stop_table.tex}
+\end{table}
+
+\paragraph{Findings.} (a)~Stopping costs a lot: the median detection cost, i.e.\ the pairs between first reaching the target and stopping, is $5$ pairs for T2+M2 and $10$ for M0s in S1a, and for $\varepsilon=10^{-5}$ it grows to $11$ and $16$ (\texttt{results/bench\_stop.json}). The cost to stop is therefore about twice the oracle cost in most cells. (b)~The advantage of T2+M2 over M0s survives in all seven scenarios, with ratios (\cref{tab:stop}) close to the oracle ones in S1a, S1b, S3a and S4 ($1.8$, $2.2$, $2.0$, $2.6$ against $1.9$, $2.1$, $2.0$, $2.4$), smaller in S1c ($1.1$ against $1.3$) and larger in S1d ($2.3$ against $1.5$) and S3b ($1.35$ against $1.23$); against M0 the gain is $1.0$--$2.5\times$ ($1.04$--$1.08\times$ in S1a, S1c and S3b). (c)~In S3b (burst loss) T2+M2 now wins against M0s ($1.35\times$, 100\,\% success) and is level with M0 ($1.04\times$); with the coarse $\nu$ grid it had lost ($0.57\times$, $80\,\%$). M2 with the parameters of the oracle stop reaches only $90\,\%$ at $37.5$ pairs in S3a, but re-tuned for this rule it reaches $95\,\%$ at $16.5$ pairs against $16.0$ for T2+M2 (the table uses the re-tuned values). (d)~For $\varepsilon=10^{-3}$ and $10^{-5}$ T2+M2 needs fewer pairs than M0s in six of the seven scenarios (parameters of the oracle stop, not re-tuned); the exception is S1d ($45$ against $23$ and $87.5$ against $44$ pairs), where the oracle-tuned $\nu$ gives a long run under the stop rule ($79$ against $34$ pairs at $10^{-4}$; re-tuned: $14.5$). We do not claim a general stop rule: $\varepsilon$ is fixed by the published code and the problems are small and 1-D. The sweep over $\varepsilon=10^{-3},10^{-5}$ uses the parameters of the oracle stop (not re-tuned).
+
+\paragraph{With measurement noise.} The same rule was applied in the noise study (\texttt{stop\_more.py}; scenarios S1a, S1b, S3a, S4, 40/30/20~dB; parameters of \cref{sec:noiserob}, not re-tuned; success = stopped and within 3~dB of the oracle-support least squares, as there). \Cref{tab:noisestop} shows that the ranking of \cref{sec:noiserob} depends on the stop rule. \evid{N} (e)~T2+CG, near-oracle with the discrepancy stop, loses most of its success with the relative-change rule: S1b $0\,\%$ at 40 and 30~dB, S1a $20$--$40\,\%$; in both it stops with a median gap of $3.4$--$7.6$~dB; we have not isolated why (a plausible reason is that its residual-proportional threshold, which stays near the noise floor, makes the iterates change little before the support is complete). (f)~M2 is the most stable of the four at 40 and 30~dB in S1a, S1b and S4 ($80$--$100\,\%$) but not elsewhere, and in S3a at 30~dB its median gap is $35$~dB (the run leaves the solution). (g)~M0s is erratic: in S1a it succeeds at 40 and 30~dB ($100\,\%$, $75\,\%$) and fails at 20~dB ($0\,\%$), and in S4 it succeeds at 40~dB ($100\,\%$) and fails at 30~dB ($5\,\%$), i.e.\ the rule stops it at an arbitrary point of its trajectory; M0 is $85$--$100\,\%$ in S1a and $55$--$80\,\%$ in S1b, but $5$--$25\,\%$ in S4 and $0$--$45\,\%$ in S3a. (h)~We therefore do not recommend the relative-change rule for noisy data; the conclusion ``prefer T2+CG'' of \cref{sec:noiserob} holds only with a discrepancy stop, which needs $\sigma$.
+
+\begin{table}[t]\centering\small
+\caption{Success rate in \% with the relative-change stop ($\varepsilon=10^{-4}$) and, in parentheses, with the discrepancy stop of \cref{sec:noiserob} (20 test seeds). \evid{N} \textbf{Reading guide:} higher is better; a large difference between the two numbers means that the method depends on the stop rule.}\label{tab:noisestop}
+\input{results/noise_stop_table.tex}
+\end{table}
+
+\subsection{Scorecard of the pre-registered hypotheses}
+\begin{table}[t]\centering\small
+\caption{Verdicts on \cref{tab:hyp} from this study (conditions of \cref{sec:simsetup} only).}\label{tab:score}
+\begin{tabular}{@{}p{0.06\textwidth}p{0.17\textwidth}p{0.69\textwidth}@{}}
+\toprule
+ID & Verdict & Evidence\\\midrule
+H1 & partly & Per-phase gain exists (1.9--2.0$\times$ at $\kappa_S=4.6$, 5.0--5.3$\times$ at 38.8, about 0.7--0.85 of the formula), but phases are 1 iteration long, so no whole-run gain from M1.\\
+H2 & not supported & CG gain $\le1.7\times$ over $\mathrm{M0}^\star$ (S1b); in S3a M2 needs 32.5 pairs against 12--19 for the baselines; $\alpha$ is still needed.\\
+H3 & not supported & M5 $0.3$--$1.14\times$ in noise-free data; in noise M5, M2 and T2+CG are all near-oracle with a corrected discrepancy stop (\cref{sec:noiserob}), M5 being the most expensive.\\
+H4 & supported & \Cref{fig:spec}: low-pass supports leave \cref{conj:wachter}; P cuts $\kappa_S$ 2.3$\times$ and cost 1.5$\times$; weights help only for low-pass supports.\\
+H5 & partly & M0 (Richardson step) $1.3$--$2.0\times$ faster than M0s ($\lambda=1.8$) in six of seven scenarios, equal in S1d; the literal size rule is unsafe (35\,\% success in S1b).\\
+H6, H7, H8, H10, H11 & not tested & Unsafeguarded heavy ball, BB/line search, stationary heavy ball, V2 form and power-vs-Lanczos were not implemented.\\
+H9 & inconclusive & Keep vs.\ restart: cost $-33\,\%$ in S1b, success $-15$ points in S1a, no divergence seen.\\
+H12 & partly supported & T2 beats T1 by $1.1$--$3.4\times$ in all seven scenarios (with CG), $1.2$--$2\times$ with plain steps where it wins, and is the best trajectory; T4 does not beat T2; the optimal T1 $\alpha$ sits at a failure edge; the lower end of T2's $\nu$ range is stable below $0.9$ for random masks (but rises to $1.0$--$1.3$ for burst-loss masks of length 4--16) while its upper end depends on the problem, and $\nu\approx1$ was among the cheapest settings in all six random-mask cases of the sweep (\cref{sec:t2abl}). Against M0s with the stop rule of the published code the gain is $1.1$--$2.6\times$ in all seven scenarios (\cref{sec:stop}); against P0 itself it is $1.3\times$ to $2.2\times$ on Lena (\cref{sec:p0}); against M0 it is $1.0$--$2.5\times$ and not ahead in S1a, S1c and S3b (\cref{tab:speed}); on Lena T2 saturates $1.2$--$1.6$~dB below tuned plain IMAT (\cref{sec:p0}).\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Consequences for the plan, and threats to validity}
+\paragraph{Consequences.} (a)~The prior ranking of \cref{sec:hyp} (M5+M2 first, M1+M4 second) is not supported; on this evidence the order is \textbf{T2 (closed-loop threshold), with the Richardson step where it is safe and with CG on the support for hard cases (filtered, $K=60$), $>$ M0 with the Richardson step $>$ M5 $>$ M2 alone $\gg$ M1} (\cref{sec:t2abl}). (b)~The cheapest next experiments are those that attack what failed: amortise or remove the Lanczos set-up (reuse CG Ritz values, smaller $q$, estimate $\kappa_S$ only for long phases), make T2 robust to burst losses (where its $\nu$ has to grow with the burst length and it is level with M0, not ahead), to compressible images (where it saturates $1.2$--$1.6$~dB lower than tuned plain IMAT on Lena) and to the stall at the upper end of its $\nu$ range (a guard removes the stall, at a cost unless $\nu\approx1$ is used; \cref{sec:t2abl}), and derive the leakage scale from the residual energy instead of \eqref{eq:tres}. (c)~WP1 should keep its gate role: for low-pass or burst-sampled problems $\kappa_S$ is far above the incoherent prediction.
+
+\paragraph{Noise.} (d)~Where noise matters and $\sigma$ is known, prefer T2+CG: with a degrees-of-freedom-corrected discrepancy stop it is near-oracle for 40--20~dB, cheapest and robust to an overestimated noise level; plain-step methods need a better stop or a final least-squares step (\cref{sec:noiserob}). With the relative-change stop of the published code this advantage disappears (\cref{tab:noisestop}), so a stop rule that does not need $\sigma$ remains open.
+
+\paragraph{Threats to validity.} (7)~Noise study: $\sigma$ known, i.i.d.\ Gaussian noise on the samples only, four scenarios, the stop rule corrected after a first failure (\cref{sec:noiserob}), and the $\eta$ sweep run on the test seeds. (0)~The leakage check of \cref{sec:t2abl} uses plain steps and 20 seeds and one transform. (1)~Small problems and an easy regime: noise-free runs of 6--30 pairs in 1-D (the published code, ported as P0, stops after 18 iterations on Lena, so the scale is comparable there; \cref{sec:p0}); the tuned fast $\alpha$ grid favours the plain baseline and the cost-optimal $\alpha$ and $\theta$ lie at the edges of the grids (\cref{fig:alpha}). (2)~The ``oracle stop'' at the target SNR is a measurement device; the noise study shows that it hides overfitting. \Cref{sec:stop} replaces it by the stop rule of the published code for the noise-free 1-D scenarios (parameters re-tuned for the rule). (3)~Parameters were tuned per scenario on 8 seeds; success rates between 75\,\% and 100\,\% therefore partly reflect tuning variance. (4)~M1's overhead depends on $q=12$ and on the margins chosen; a cheaper estimator could change its ranking. (5)~Mostly 1-D signals and one transform; one image (Lena, one rate) and no external competitors. The MATLAB code was ported, not run. (9)~The grids were refined after a coarse $\nu$ grid had hidden T2's result under burst losses; the refined grids (steps of $\sqrt2$ for $\alpha$, $0.1$ for $\nu$) make the resolutions comparable but grid resolution remains a threat, ties in tuning go to the smallest value, and all tables of this section were re-run after the change. (8)~The $\nu$ sweep and the stall guard use the test seeds, T2+CG with $\lambda=1.8$, noise-free one-dimensional data and nine settings (six Bernoulli, three burst-loss); a 5\,\% difference in success is one run of 20, and nothing is said about noise, burst losses or images. (6)~The implementation is ours and has been checked only by the tests of \texttt{tests.py} (adjointness, bound \cref{eq:chebbound}, CG vs.\ least squares); an independent re-implementation would be a useful control.
+
+\paragraph{Reproducibility.} All random draws are seeded. Commands, run in the code directory:
+\begin{itemize}[leftmargin=*,nosep]
+\item \texttt{python tests.py}: checks the implementation;
+\item \texttt{python bench.py}: tuned benchmark, writes \texttt{results/bench.json} (about 2 min on one CPU core);
+\item \texttt{python experiments.py}: regenerates the figures and the benchmark tables;
+\item \texttt{python ablation\_t2.py}, \texttt{python leakage\_check.py}, \texttt{python noise\_study.py}: T2 ablation, leakage check, noise study;
+\item \texttt{python make\_ablation\_table.py}: ablation table from \texttt{results/ablation\_t2.json}; for the naive-rule variant of the noise study set \texttt{DOF = False}, \texttt{ETA = 1.2} in \texttt{noise\_study.py} and keep \texttt{results/noise.json} as \texttt{noise\_naive.json};
+\item \texttt{python nu\_sensitivity.py}, \texttt{python stall\_guard.py}: sensitivity of $\nu$ and stall guard (\cref{sec:t2abl}); they write \texttt{results/nu\_sens\_table.tex} and \texttt{results/stall\_guard\_table.tex};
+\item \texttt{python speed\_methods.py}: outer iterations, pairs and time of all methods (\cref{tab:speedall}); writes \texttt{results/speed\_methods\_table.tex};
+\item \texttt{python bench\_p0.py}, \texttt{python lena\_p0.py}, \texttt{python make\_p0\_report.py}, \texttt{python lena\_q2.py}, \texttt{python speed\_compare.py}, \texttt{python make\_speed\_table.py}, \texttt{python bench\_stop.py}, \texttt{python stop\_more.py}, \texttt{python make\_stop\_table.py}: P0 (published rules) in 1-D and on Lena, the tables and figure of \cref{sec:p0}, and the M1/M2/T2 check on Lena.
+\end{itemize}
+
+
+%=====================================================================
+\section{Tools and implementation cost}\label{sec:tools}
+%=====================================================================
+No component requires inverting a matrix; everything is a matrix--vector product through the fast transform. Effort figures are our own rough estimates for an experienced researcher, not measurements.
+
+{\small
+\begin{longtable}{@{}p{0.24\textwidth}p{0.6\textwidth}p{0.08\textwidth}@{}}
+\caption{Tool map. Correction to an earlier remark: Spectra does provide Hermitian solvers, so complex FFT-based operators are not a blocker there either.}\\
+\toprule
+Component & Tool & Effort\\\midrule
+\endfirsthead
+\toprule
+Component & Tool & Effort\\\midrule
+\endhead
+Fast orthonormal transforms (DCT/DFT, pair cost) & \texttt{scipy.fft} (\texttt{dct}, \texttt{idct}, \texttt{rfft}) with orthonormal normalisation & trivial\\
+Matrix-free operator $v\mapsto\Psi_S^\top G^\top G\Psi_Sv$ & \texttt{scipy.sparse.linalg.LinearOperator} & low\\
+Extreme eigenvalues $a_S,b_S$ (Lanczos) & \texttt{scipy.sparse.linalg.eigsh}: documented as a wrapper of ARPACK's implicitly restarted Lanczos, accepts a \texttt{LinearOperator}, supports \texttt{which='LA'/'SA'}, \texttt{ncv}, \texttt{tol}; its documentation warns that ARPACK finds large eigenvalues better than small ones; for complex Hermitian input it calls \texttt{eigs} \cite{SciPy,LSY98} & low\\
+When $|S|$ is small (up to a few hundred) & form $\Fop_S$ column by column and use a dense symmetric eigen-solver: exact and often cheaper than Lanczos & low\\
+CG on the support & \texttt{scipy.sparse.linalg.cg} with a \texttt{LinearOperator} (and an optional preconditioner); if the Lanczos coefficients are wanted for free (to read off $a_S,b_S$ from the CG run), a short hand-written CG loop is the alternative & low\\
+Chebyshev recursion \eqref{eq:cn}--\eqref{eq:chebrec} & scalar recurrence plus vector operations & low\\
+Non-Python option & Spectra (C++, header-only, built on Eigen, MPL2): matrix-free symmetric and Hermitian solvers (\texttt{SymEigsSolver}, \texttt{HermEigsSolver}) defined through a user matrix-product class \cite{Spectra} & medium\\
+MATLAB (the group's code base) & \texttt{eigs} and \texttt{pcg} accept function handles (to be confirmed in the documentation of the installed version) & low\\
+Diagonal preconditioner/weights & elementwise multiplications; weights from neighbour distances of the mask & low\\
+Baselines (NIHT, CGIHT, HTP) & straightforward re-implementation from the cited papers & medium\\
+\\\bottomrule
+\end{longtable}}
+
+\paragraph{On the choice of $q$.}
+Ritz values from Lanczos always lie inside the true spectrum: they underestimate $b_S$ (dangerous for the step size condition $\lambda<2/b_S$) and overestimate $a_S$ (merely makes the method more cautious in the slow modes). Hence we recommend a safety margin on $b_S$ and a loose tolerance (a few percent) for both.
+
+%=====================================================================
+\section{Risks, limitations and roadmap}\label{sec:limits}
+%=====================================================================
+\paragraph{Theory gaps.}
+(i) No global convergence guarantee for the combination of a decaying threshold with restarted Krylov acceleration; \cite{MM26} gives a two-phase theory under RIP for top-$K$ IHT with heavy ball, which may or may not extend. (ii) \cref{conj:wachter} is asymptotic and unproved for DCT/DFT with Bernoulli masks, and is clearly wrong for contiguous supports. (iii) \eqref{eq:weights} is a one-dimensional result for complex exponentials.
+
+\paragraph{Model limits.}
+IMATI's interpolation operator is not symmetric ($\mathcal I^2=\mathcal I$ but $\mathcal I^\top\neq\mathcal I$, as we read \texttt{mov\_avrg}); CG, Lanczos and the Chebyshev theory above need a symmetric positive semi-definite operator, so IMATI requires either symmetrisation (e.g.\ $\mathcal I^\top\mathcal I$), a non-symmetric Krylov method (GMRES), or exclusion from the first study.
+Noise limits the achievable accuracy of any inner solver; stopping must follow the discrepancy principle.
+Compressible spectra produce short phases (\cref{sec:phases}); acceleration may then be neutral.
+
+\paragraph{Engineering risks.}
+Estimation overhead $q$ can dominate small problems; support flicker can trigger repeated restarts; tuning of $\xi,\Delta,n_{\rm CG}$ in M5 may be delicate.
+
+\paragraph{Roadmap (indicative).}
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[x=0.52cm,y=0.62cm]
+\foreach \w in {0,2,...,16}{\draw[gray!40] (\w,0.7) -- (\w,-7.6); \node[font=\scriptsize,gray] at (\w,1.0) {\w};}
+\node[font=\scriptsize,gray] at (8,1.6) {weeks};
+\newcommand{\row}[5]{\fill[#5] (#3,#1) rectangle (#4,{#1+0.45}); \node[anchor=east,font=\scriptsize] at (-0.2,{#1+0.22}) {#2};}
+\row{0}{WP0 reproduce baselines}{0}{2}{blue!40}
+\row{-1}{WP1 measure $\kappa_S$ per phase}{1}{4}{blue!40}
+\row{-2}{WP2 M1 (Chebyshev, restarts)}{3}{7}{green!50!black!50}
+\row{-3}{WP3 M2 (CG on support)}{4}{8}{green!50!black!50}
+\row{-4}{WP4 M4 (precond.\ and weights)}{6}{10}{orange!60}
+\row{-5}{WP5 M5 (event-driven threshold)}{8}{12}{orange!60}
+\row{-6}{WP6 full benchmark}{10}{15}{red!50}
+\row{-7}{WP7 analysis and write-up}{12}{16}{red!50}
+\end{tikzpicture}
+\caption{Work packages. WP1 is a gate: if measured $\kappa_S$ is small in all regimes of interest, effort shifts to the threshold schedule (M5/H3) and away from momentum.}
+\end{figure}
+
+\paragraph{Immediate next steps.}
+(1) Implement the diagnostic that records phases and measured $\kappa_S$ for the group's baselines (WP1). (2) Decide, from that data, between the CG-first and the Chebyshev-first path. (3) Fix the benchmark list and seeds before any tuning.
+
+%=====================================================================
+\appendix
+\section{Derivations}
+%=====================================================================
+\paragraph{A.1 Fixed-support error recursion (\cref{prop:rich}).}
+Assume $y=G\Psi_Sc^\star_S$ and $x_{k-1}=\Psi_Sc_{k-1}$ with $S^\star\subseteq S$. The pre-threshold point is $u=x_{k-1}+\lambda G^\top G\Psi_S(c^\star_S-c_{k-1})$. Its coefficients on $S$ are $\Psi_S^\top u=c_{k-1}+\lambda\Fop_S(c^\star_S-c_{k-1})$; those outside $S$ are removed because $S_k=S$ by assumption. Subtracting from $c^\star_S$ gives $e_k=(I-\lambda\Fop_S)e_{k-1}$. The eigenvalues of $I-\lambda\Fop_S$ are $1-\lambda\mu$, $\mu\in[a_S,b_S]$; $\max_\mu|1-\lambda\mu|$ is minimised when $1-\lambda a_S=\lambda b_S-1$, i.e.\ $\lambda=2/(a_S+b_S)$, giving $(b_S-a_S)/(b_S+a_S)$; convergence iff $\lambda b_S<2$.
+
+\paragraph{A.2 Chebyshev recursion in IMAT notation.}
+\cite{Gro93} (15)--(16) read $h_n=\lambda_n\big(h_{n-1}-h_{n-2}+\gamma S(f-h_{n-1})\big)+h_{n-2}$ with $\lambda_1=2$ and $\lambda_n=(1-\rho^2\lambda_{n-1}/4)^{-1}$. Rearranging, $h_n=h_{n-1}+(\lambda_n-1)(h_{n-1}-h_{n-2})+\lambda_n\gamma\,S(f-h_{n-1})$. With $c_n:=\lambda_n$, $S\leftrightarrow\Fop_S$ acting on the error (equivalently $P_SG^\top(y-G\cdot)$ on iterates), this is \eqref{eq:chebrec} with $\beta_n=c_n-1$ and step $c_n\gamma$. The seed $h_0=0,\ h_1=\gamma Sf$ in \cite{Gro93} corresponds to the plain first step.
+
+\paragraph{A.3 Stationary limit.}
+The fixed point of $c=(1-\rho^2c/4)^{-1}$ solves $\rho^2c^2/4-c+1=0$, whose root in $[1,2]$ is $c_\infty=2(1-\sqrt{1-\rho^2})/\rho^2$. With $\rho=\frac{b-a}{b+a}$: $1-\rho^2=\frac{4ab}{(a+b)^2}$, hence $1-\sqrt{1-\rho^2}=\frac{(\sqrt b-\sqrt a)^2}{a+b}$ and $c_\infty=\frac{2(a+b)}{(\sqrt a+\sqrt b)^2}$. Then $\beta_\infty=c_\infty-1=\frac{(\sqrt b-\sqrt a)^2}{(\sqrt a+\sqrt b)^2}=\sigma^2$ and $\lambda_\infty=c_\infty\gamma=\frac{4}{(\sqrt a+\sqrt b)^2}$. Numerical check: $\rho=0.9$ gives $c_\infty=1.3929$, $\beta_\infty=0.3929=\sigma^2$ with $\sigma=(\sqrt{19}-1)/(\sqrt{19}+1)$.
+
+\paragraph{A.4 Parameters under \cref{conj:wachter}.}
+With $u=\sqrt{p(1-s)}$, $v=\sqrt{s(1-p)}$: $a_S=(u-v)^2$, $b_S=(u+v)^2$, so $\sqrt{a_S}=u-v$, $\sqrt{b_S}=u+v$ (for $u>v\iff s<p$). Then $\sigma_S=\frac{\sqrt{b_S}-\sqrt{a_S}}{\sqrt{b_S}+\sqrt{a_S}}=\frac{2v}{2u}=r$, $\beta_\infty=\sigma_S^2=r^2$, $\lambda_\infty=\frac{4}{(2u)^2}=\frac1{u^2}=\frac1{p(1-s)}$, $a_S+b_S=2(u^2+v^2)=2(p+s-2ps)$ so $\gamma_S=\frac1{p+s-2ps}$, and $\rho_S=\frac{b_S-a_S}{b_S+a_S}=\frac{4uv}{2(u^2+v^2)}=\frac{2r}{1+r^2}$.
+
+\paragraph{A.5 Filter and similarity (\cref{prop:filter}).}
+$H\Psi_S=\Psi D\Psi^\top\Psi_S=\Psi_SD_S$, so $G\Psi_S=M\Psi_SD_S$ and $\Fop_S=D_S\Psi_S^\top M\Psi_SD_S=D_S\Fop_S^MD_S$. For $z\in\R^{|S|}$: $z^\top\Fop_Sz=(D_Sz)^\top\Fop^M_S(D_Sz)\in[a^M_S\norm{D_Sz}^2,\,b^M_S\norm{D_Sz}^2]\subseteq[a^M_Sd_{\min}^2,\,b^M_Sd_{\max}^2]\norm z^2$. Finally $D_S^{-2}\Fop_S=D_S^{-1}\Fop^M_SD_S$ is a similarity transform of $\Fop^M_S$.
+
+\paragraph{A.6 V1 versus V2.}
+Without thresholding, $V_k=\beta_kV_{k-1}+\lambda_kg_{k-1}$ and $x_k=x_{k-1}+V_k$ give $x_k-x_{k-1}=V_k$, so V1 and V2 coincide. With thresholding, $x_k-x_{k-1}=\THop_k(x_{k-1}+V_k)-x_{k-1}\neq V_k$ in general. Suppose the support has been equal to $S$ for two consecutive iterations. On $S$ the threshold keeps every coefficient, so $x_k-x_{k-1}=V_k$ restricted to $S$, and since $(g_{k-1})_S$ depends only on $x_{k-1}$ restricted to $S$, the $S$-block of V2 obeys $(V_k)_S=\beta_k(V_{k-1})_S+\lambda_k(g_{k-1})_S$, the same heavy-ball recursion as V1. The two forms differ only in the off-support block: V2 keeps accumulating $g$ there and these accumulated values compete with the threshold at the next iterations, whereas V1 discards them. (An earlier draft of this proposal wrongly stated that V2 needs a projection to reduce to the heavy ball on $\Fop_S$; that is not needed for the support block.)
+
+%=====================================================================
+\begin{thebibliography}{99}\small
+\bibitem{Mar12} F.~Marvasti et al., ``Sparse signal processing using iterative method with adaptive thresholding (IMAT),'' in \emph{Proc.\ 19th Int.\ Conf.\ Telecommunications (ICT)}, 2012.
+\bibitem{Mar12b} F.~Marvasti et al., ``A unified approach to sparse signal processing,'' \emph{EURASIP J.\ Adv.\ Signal Process.}, 2012.
+\bibitem{AM13} M.~Azghani and F.~Marvasti, ``Iterative methods for random sampling and compressed sensing recovery,'' 2013 (conference paper introducing IMATI and IMATCS; cited in the headers of the distributed code).
+\bibitem{AM14} M.~Azghani and F.~Marvasti, ``Sparse signal processing,'' in \emph{New Perspectives on Approximation and Sampling Theory}, Springer, 2014, pp.~189--213.
+\bibitem{BM19} M.~Boloursaz Mashhadi et al., ``Sparsity promoting reconstruction of delta modulated voice samples by sequential adaptive thresholds,'' arXiv, 2019.
+\bibitem{Gro93} K.~Gr\"ochenig, ``Acceleration of the frame algorithm,'' \emph{IEEE Trans.\ Signal Process.}, vol.~41, no.~12, pp.~3331--3340, 1993.
+\bibitem{FGS95} H.\,G.~Feichtinger, K.~Gr\"ochenig and T.~Strohmer, ``Efficient numerical methods in non-uniform sampling theory,'' \emph{Numer.\ Math.}, 1995.
+\bibitem{Str00} T.~Strohmer, ``Numerical analysis of the non-uniform sampling problem,'' \emph{J.\ Comput.\ Appl.\ Math.}, 2000.
+\bibitem{BD09} T.~Blumensath and M.\,E.~Davies, ``Iterative hard thresholding for compressed sensing,'' \emph{Appl.\ Comput.\ Harmon.\ Anal.}, 2009.
+\bibitem{BD10} T.~Blumensath and M.\,E.~Davies, ``Normalized iterative hard thresholding: guaranteed stability and performance,'' \emph{IEEE J.\ Sel.\ Topics Signal Process.}, 2010.
+\bibitem{Blu12} T.~Blumensath, ``Accelerated iterative hard thresholding,'' \emph{Signal Processing}, 2012.
+\bibitem{Fou11} S.~Foucart, ``Hard thresholding pursuit: an algorithm for compressive sensing,'' \emph{SIAM J.\ Numer.\ Anal.}, 2011.
+\bibitem{BTW15} J.\,D.~Blanchard, J.~Tanner and K.~Wei, ``CGIHT: conjugate gradient iterative hard thresholding for compressed sensing and matrix completion,'' \emph{Inf.\ Inference}, 2015.
+\bibitem{KK17} R.~Khanna and A.~Kyrillidis, ``IHT dies hard: provable accelerated iterative hard thresholding,'' arXiv:1712.09379, 2017 (revised 2019).
+\bibitem{JX25} W.~Jin and L.-J.~Xie, ``Momentum-based iterative hard thresholding algorithm for sparse signal recovery,'' \emph{IEEE Signal Process.\ Lett.}, vol.~32, pp.~1346--1350, 2025.
+\bibitem{MM26} S.~Mukhopadhyay and D.~Mukherjee, ``Consecutive support matching induced parameter tuning accelerates momentum iterative hard thresholding,'' arXiv:2606.09382, June 2026.
+\bibitem{KPK26} N.~Kittisut et al., ``AIHT-MPI: accelerated iterative hard thresholding via Moore--Penrose pseudo-inverse with conjugate gradient refinement for sparse signal recovery,'' \emph{IEEE Access}, 2026.
+\bibitem{OC15} B.~O'Donoghue and E.~Cand\`es, ``Adaptive restart for accelerated gradient schemes,'' \emph{Found.\ Comput.\ Math.}, vol.~15, 2015.
+\bibitem{BB88} J.~Barzilai and J.\,M.~Borwein, ``Two-point step size gradient methods,'' \emph{IMA J.\ Numer.\ Anal.}, vol.~8, 1988.
+\bibitem{XZ13} L.~Xiao and T.~Zhang, ``A proximal-gradient homotopy method for the sparse least-squares problem,'' \emph{SIAM J.\ Optim.}, 2013.
+\bibitem{JJL17} Y.~Jiao, B.~Jin and X.~Lu, ``Iterative soft/hard thresholding with homotopy continuation for sparse recovery,'' \emph{IEEE Signal Process.\ Lett.}, 2017.
+\bibitem{Tro12} J.\,A.~Tropp, ``User-friendly tail bounds for sums of random matrices,'' \emph{Found.\ Comput.\ Math.}, vol.~12, 2012.
+\bibitem{Wac80} K.\,W.~Wachter, ``The limiting empirical measure of multiple discriminant ratios,'' \emph{Ann.\ Statist.}, vol.~8, 1980.
+\bibitem{Col05} B.~Collins, ``Product of random projections, Jacobi ensembles and universality problems arising from free probability,'' \emph{Probab.\ Theory Related Fields}, vol.~133, 2005.
+\bibitem{LSY98} R.\,B.~Lehoucq, D.\,C.~Sorensen and C.~Yang, \emph{ARPACK Users' Guide}, SIAM, 1998.
+\bibitem{SciPy} SciPy documentation, \texttt{scipy.sparse.linalg.eigsh}, \url{https://docs.scipy.org/doc/scipy/reference/generated/scipy.sparse.linalg.eigsh.html}.
+\bibitem{Spectra} Y.~Qiu, Spectra: C++ library for large scale eigenvalue problems, \url{https://github.com/yixuan/spectra}.
+\end{thebibliography}
+
+\end{document}

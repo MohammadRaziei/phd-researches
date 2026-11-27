@@ -1,0 +1,128 @@
+{
+ "40": {
+  "oracle": 49.696800090144336,
+  "M0": {
+   "med": 7.0,
+   "success": 0.95,
+   "final_snr": 40.26087839570367,
+   "kw": {
+    "method": "plain",
+    "lam": "richardson",
+    "alpha": 0.57
+   }
+  },
+  "M2 CG": {
+   "med": 8.5,
+   "success": 0.95,
+   "final_snr": 41.13592138573122,
+   "kw": {
+    "method": "cg",
+    "lam": 1.8,
+    "alpha": 0.4
+   }
+  },
+  "T2 residual+M2": {
+   "med": 7.5,
+   "success": 1.0,
+   "final_snr": 45.24276783130807,
+   "kw": {
+    "method": "cg",
+    "schedule": "residual",
+    "lam": 1.8,
+    "nu": 1.0
+   }
+  },
+  "M5 event-driven": {
+   "med": 11.5,
+   "success": 1.0,
+   "final_snr": 48.91603757350313,
+   "kw": {
+    "theta": 0.5
+   }
+  }
+ },
+ "30": {
+  "oracle": 39.696800090144365,
+  "M0": {
+   "med": 6.0,
+   "success": 1.0,
+   "final_snr": 29.949211720022127,
+   "kw": {
+    "method": "plain",
+    "lam": "richardson",
+    "alpha": 0.4
+   }
+  },
+  "M2 CG": {
+   "med": 9.5,
+   "success": 1.0,
+   "final_snr": 30.48246901487466,
+   "kw": {
+    "method": "cg",
+    "lam": 1.8,
+    "alpha": 0.28
+   }
+  },
+  "T2 residual+M2": {
+   "med": 7.0,
+   "success": 1.0,
+   "final_snr": 35.41809545107196,
+   "kw": {
+    "method": "cg",
+    "schedule": "residual",
+    "lam": 1.8,
+    "nu": 1.0
+   }
+  },
+  "M5 event-driven": {
+   "med": 10.5,
+   "success": 1.0,
+   "final_snr": 39.05450149768897,
+   "kw": {
+    "theta": 0.5
+   }
+  }
+ },
+ "20": {
+  "oracle": 29.696800090144365,
+  "M0": {
+   "med": 5.0,
+   "success": 1.0,
+   "final_snr": 19.93973521912572,
+   "kw": {
+    "method": "plain",
+    "lam": "richardson",
+    "alpha": 0.4
+   }
+  },
+  "M2 CG": {
+   "med": 8.5,
+   "success": 1.0,
+   "final_snr": 20.644116024468815,
+   "kw": {
+    "method": "cg",
+    "lam": 1.8,
+    "alpha": 0.28
+   }
+  },
+  "T2 residual+M2": {
+   "med": 6.75,
+   "success": 1.0,
+   "final_snr": 25.244205277689115,
+   "kw": {
+    "method": "cg",
+    "schedule": "residual",
+    "lam": 1.8,
+    "nu": 1.0
+   }
+  },
+  "M5 event-driven": {
+   "med": 9.5,
+   "success": 1.0,
+   "final_snr": 28.881911618024503,
+   "kw": {
+    "theta": 0.5
+   }
+  }
+ }
+}

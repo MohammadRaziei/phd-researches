@@ -1,0 +1,22 @@
+{
+ "S1a sparse K=30": {
+  "median_phase": 1.0,
+  "n_phases": 4.8,
+  "share_ge12": 0.22448979591836735
+ },
+ "S1b sparse K=60": {
+  "median_phase": 1.0,
+  "n_phases": 19.7,
+  "share_ge12": 0.2823179791976226
+ },
+ "S1d compressible q=1.2": {
+  "median_phase": 1.0,
+  "n_phases": 5.85,
+  "share_ge12": 0.0
+ },
+ "S3a low-pass support K=40": {
+  "median_phase": 1.0,
+  "n_phases": 17.9,
+  "share_ge12": 0.0825147347740668
+ }
+}

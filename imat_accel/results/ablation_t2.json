@@ -1,0 +1,485 @@
+{
+ "S1a sparse K=30": {
+  "T1+plain (M0s)": [
+   14.0,
+   1.0,
+   {
+    "method": "plain",
+    "lam": 1.8,
+    "alpha": 0.28
+   }
+  ],
+  "T1+plain (Richardson)": [
+   7.0,
+   0.95,
+   {
+    "method": "plain",
+    "lam": "richardson",
+    "alpha": 0.57
+   }
+  ],
+  "T1+CG (M2)": [
+   8.5,
+   0.85,
+   {
+    "method": "cg",
+    "lam": 1.8,
+    "alpha": 0.4
+   }
+  ],
+  "T2+plain (site lam)": [
+   12.0,
+   1.0,
+   {
+    "method": "plain",
+    "schedule": "residual",
+    "lam": 1.8,
+    "nu": 1.0
+   }
+  ],
+  "T2+plain (Richardson)": [
+   7.0,
+   1.0,
+   {
+    "method": "plain",
+    "schedule": "residual",
+    "lam": "richardson",
+    "nu": 1.0
+   }
+  ],
+  "T2+CG (T2+M2)": [
+   7.5,
+   1.0,
+   {
+    "method": "cg",
+    "schedule": "residual",
+    "lam": 1.8,
+    "nu": 1.0
+   }
+  ],
+  "T2+CG (Richardson)": [
+   7.0,
+   1.0,
+   {
+    "method": "cg",
+    "schedule": "residual",
+    "lam": "richardson",
+    "nu": 0.9
+   }
+  ]
+ },
+ "S1b sparse K=60": {
+  "T1+plain (M0s)": [
+   29.0,
+   0.95,
+   {
+    "method": "plain",
+    "lam": 1.8,
+    "alpha": 0.1
+   }
+  ],
+  "T1+plain (Richardson)": [
+   18.0,
+   0.85,
+   {
+    "method": "plain",
+    "lam": "richardson",
+    "alpha": 0.14
+   }
+  ],
+  "T1+CG (M2)": [
+   17.5,
+   0.95,
+   {
+    "method": "cg",
+    "lam": 1.8,
+    "alpha": 0.14
+   }
+  ],
+  "T2+plain (site lam)": [
+   32.0,
+   0.95,
+   {
+    "method": "plain",
+    "schedule": "residual",
+    "lam": 1.8,
+    "nu": 0.9
+   }
+  ],
+  "T2+plain (Richardson)": [
+   17.0,
+   0.85,
+   {
+    "method": "plain",
+    "schedule": "residual",
+    "lam": "richardson",
+    "nu": 0.9
+   }
+  ],
+  "T2+CG (T2+M2)": [
+   14.0,
+   1.0,
+   {
+    "method": "cg",
+    "schedule": "residual",
+    "lam": 1.8,
+    "nu": 0.9
+   }
+  ],
+  "T2+CG (Richardson)": [
+   17.0,
+   0.85,
+   {
+    "method": "cg",
+    "schedule": "residual",
+    "lam": "richardson",
+    "nu": 0.9
+   }
+  ]
+ },
+ "S1c separated mags K=40": {
+  "T1+plain (M0s)": [
+   14.0,
+   1.0,
+   {
+    "method": "plain",
+    "lam": 1.8,
+    "alpha": 0.4
+   }
+  ],
+  "T1+plain (Richardson)": [
+   8.0,
+   1.0,
+   {
+    "method": "plain",
+    "lam": "richardson",
+    "alpha": 0.8
+   }
+  ],
+  "T1+CG (M2)": [
+   14.0,
+   1.0,
+   {
+    "method": "cg",
+    "lam": 1.8,
+    "alpha": 0.4
+   }
+  ],
+  "T2+plain (site lam)": [
+   10.5,
+   1.0,
+   {
+    "method": "plain",
+    "schedule": "residual",
+    "lam": 1.8,
+    "nu": 1.1
+   }
+  ],
+  "T2+plain (Richardson)": [
+   6.0,
+   1.0,
+   {
+    "method": "plain",
+    "schedule": "residual",
+    "lam": "richardson",
+    "nu": 0.9
+   }
+  ],
+  "T2+CG (T2+M2)": [
+   11.0,
+   1.0,
+   {
+    "method": "cg",
+    "schedule": "residual",
+    "lam": 1.8,
+    "nu": 1.1
+   }
+  ],
+  "T2+CG (Richardson)": [
+   6.0,
+   1.0,
+   {
+    "method": "cg",
+    "schedule": "residual",
+    "lam": "richardson",
+    "nu": 0.9
+   }
+  ]
+ },
+ "S1d compressible q=1.2": {
+  "T1+plain (M0s)": [
+   6.0,
+   1.0,
+   {
+    "method": "plain",
+    "lam": 1.8,
+    "alpha": 0.8
+   }
+  ],
+  "T1+plain (Richardson)": [
+   6.0,
+   1.0,
+   {
+    "method": "plain",
+    "lam": "richardson",
+    "alpha": 0.8
+   }
+  ],
+  "T1+CG (M2)": [
+   6.0,
+   1.0,
+   {
+    "method": "cg",
+    "lam": 1.8,
+    "alpha": 0.8
+   }
+  ],
+  "T2+plain (site lam)": [
+   4.0,
+   1.0,
+   {
+    "method": "plain",
+    "schedule": "residual",
+    "lam": 1.8,
+    "nu": 0.9
+   }
+  ],
+  "T2+plain (Richardson)": [
+   3.0,
+   1.0,
+   {
+    "method": "plain",
+    "schedule": "residual",
+    "lam": "richardson",
+    "nu": 0.8
+   }
+  ],
+  "T2+CG (T2+M2)": [
+   4.0,
+   1.0,
+   {
+    "method": "cg",
+    "schedule": "residual",
+    "lam": 1.8,
+    "nu": 0.9
+   }
+  ],
+  "T2+CG (Richardson)": [
+   3.0,
+   1.0,
+   {
+    "method": "cg",
+    "schedule": "residual",
+    "lam": "richardson",
+    "nu": 0.8
+   }
+  ]
+ },
+ "S3a low-pass support K=40": {
+  "T1+plain (M0s)": [
+   19.0,
+   0.8,
+   {
+    "method": "plain",
+    "lam": 1.8,
+    "alpha": 0.2
+   }
+  ],
+  "T1+plain (Richardson)": [
+   12.0,
+   0.85,
+   {
+    "method": "plain",
+    "lam": "richardson",
+    "alpha": 0.28
+   }
+  ],
+  "T1+CG (M2)": [
+   32.5,
+   1.0,
+   {
+    "method": "cg",
+    "lam": 1.8,
+    "alpha": 0.07
+   }
+  ],
+  "T2+plain (site lam)": [
+   24.0,
+   0.95,
+   {
+    "method": "plain",
+    "schedule": "residual",
+    "lam": 1.8,
+    "nu": 0.9
+   }
+  ],
+  "T2+plain (Richardson)": [
+   14.0,
+   0.9,
+   {
+    "method": "plain",
+    "schedule": "residual",
+    "lam": "richardson",
+    "nu": 0.8
+   }
+  ],
+  "T2+CG (T2+M2)": [
+   9.5,
+   1.0,
+   {
+    "method": "cg",
+    "schedule": "residual",
+    "lam": 1.8,
+    "nu": 1.0
+   }
+  ],
+  "T2+CG (Richardson)": [
+   14.0,
+   0.9,
+   {
+    "method": "cg",
+    "schedule": "residual",
+    "lam": "richardson",
+    "nu": 0.8
+   }
+  ]
+ },
+ "S3b burst loss K=30": {
+  "T1+plain (M0s)": [
+   8.0,
+   1.0,
+   {
+    "method": "plain",
+    "lam": 1.8,
+    "alpha": 0.4
+   }
+  ],
+  "T1+plain (Richardson)": [
+   6.0,
+   1.0,
+   {
+    "method": "plain",
+    "lam": "richardson",
+    "alpha": 0.57
+   }
+  ],
+  "T1+CG (M2)": [
+   7.5,
+   1.0,
+   {
+    "method": "cg",
+    "lam": 1.8,
+    "alpha": 0.4
+   }
+  ],
+  "T2+plain (site lam)": [
+   8.0,
+   1.0,
+   {
+    "method": "plain",
+    "schedule": "residual",
+    "lam": 1.8,
+    "nu": 1.2
+   }
+  ],
+  "T2+plain (Richardson)": [
+   6.0,
+   1.0,
+   {
+    "method": "plain",
+    "schedule": "residual",
+    "lam": "richardson",
+    "nu": 1.2
+   }
+  ],
+  "T2+CG (T2+M2)": [
+   6.5,
+   1.0,
+   {
+    "method": "cg",
+    "schedule": "residual",
+    "lam": 1.8,
+    "nu": 1.2
+   }
+  ],
+  "T2+CG (Richardson)": [
+   7.0,
+   1.0,
+   {
+    "method": "cg",
+    "schedule": "residual",
+    "lam": "richardson",
+    "nu": 1.0
+   }
+  ]
+ },
+ "S4 filtered (fc=0.35N)": {
+  "T1+plain (M0s)": [
+   20.0,
+   1.0,
+   {
+    "method": "plain",
+    "lam": 1.8,
+    "alpha": 0.28
+   }
+  ],
+  "T1+plain (Richardson)": [
+   14.5,
+   1.0,
+   {
+    "method": "plain",
+    "lam": "richardson",
+    "alpha": 0.4
+   }
+  ],
+  "T1+CG (M2)": [
+   12.5,
+   1.0,
+   {
+    "method": "cg",
+    "lam": 1.8,
+    "alpha": 0.28
+   }
+  ],
+  "T2+plain (site lam)": [
+   16.0,
+   1.0,
+   {
+    "method": "plain",
+    "schedule": "residual",
+    "lam": 1.8,
+    "nu": 0.9
+   }
+  ],
+  "T2+plain (Richardson)": [
+   11.5,
+   1.0,
+   {
+    "method": "plain",
+    "schedule": "residual",
+    "lam": "richardson",
+    "nu": 0.9
+   }
+  ],
+  "T2+CG (T2+M2)": [
+   8.5,
+   1.0,
+   {
+    "method": "cg",
+    "schedule": "residual",
+    "lam": 1.8,
+    "nu": 0.8
+   }
+  ],
+  "T2+CG (Richardson)": [
+   8.5,
+   1.0,
+   {
+    "method": "cg",
+    "schedule": "residual",
+    "lam": "richardson",
+    "nu": 1.0
+   }
+  ]
+ }
+}

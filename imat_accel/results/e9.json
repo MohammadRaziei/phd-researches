@@ -1,0 +1,94 @@
+{
+ "kappa": {
+  "Bernoulli, random supp.": [
+   2.1539982152471335,
+   2.1562678486727282
+  ],
+  "burst loss, random support M": [
+   2.328420330184781,
+   2.312208815504766
+  ],
+  "burst loss, random support W": [
+   5.000207652047973,
+   5.037583078707312
+  ],
+  "burst loss, low-pass support M": [
+   6.327479855895991,
+   10.670963952078823
+  ],
+  "burst loss, low-pass support W": [
+   1.7682197057297753,
+   3.074575779888357
+  ],
+  "low-pass filter, random support M": [
+   4.906279748411363,
+   4.6368864191606285
+  ],
+  "low-pass filter, random support P": [
+   2.1477606347413207,
+   2.155166173249052
+  ]
+ },
+ "cost": {
+  "burst loss, random support|plain|plain": [
+   8.0,
+   1.0,
+   1.8
+  ],
+  "burst loss, random support|plain|cg": [
+   7.5,
+   1.0,
+   1.8
+  ],
+  "burst loss, random support|M4|plain": [
+   21.0,
+   1.0,
+   0.6
+  ],
+  "burst loss, random support|M4|cg": [
+   14.0,
+   1.0,
+   0.6
+  ],
+  "burst loss, low-pass support|plain|plain": [
+   28.0,
+   0.75,
+   1.8
+  ],
+  "burst loss, low-pass support|plain|cg": [
+   15.5,
+   0.85,
+   1.8
+  ],
+  "burst loss, low-pass support|M4|plain": [
+   12.0,
+   0.85,
+   0.6
+  ],
+  "burst loss, low-pass support|M4|cg": [
+   10.5,
+   0.85,
+   0.6
+  ],
+  "low-pass filter, random support|plain|plain": [
+   20.0,
+   1.0,
+   1.8
+  ],
+  "low-pass filter, random support|plain|cg": [
+   12.5,
+   1.0,
+   1.8
+  ],
+  "low-pass filter, random support|M4|plain": [
+   9.0,
+   1.0,
+   1.8
+  ],
+  "low-pass filter, random support|M4|cg": [
+   8.5,
+   1.0,
+   1.8
+  ]
+ }
+}
