@@ -38,9 +38,9 @@ lemma chic_mul_self {d : ZMod q} (hd : d ≠ 0) : chic q d * chic q d = 1 := by
   rcases chi_cases q hd with h | h <;> simp [h]
 
 lemma g_sq (hψ : ψ.IsPrimitive) (hq2 : q ≠ 2) (hneg : quadraticChar (ZMod q) (-1) = -1) : g q ψ ^ 2 = -(q : ℂ) := by
-  have h := gaussSum_sq (chic_ne_one hq2)
-    ((quadraticChar_isQuadratic (ZMod q)).comp (Int.castRingHom ℂ))
-    hψ
+  have h : gaussSum (chic q) ψ ^ 2 = chic q (-1) * (Fintype.card (ZMod q) : ℂ) :=
+    gaussSum_sq (chic_ne_one hq2)
+      ((quadraticChar_isQuadratic (ZMod q)).comp (Int.castRingHom ℂ)) hψ
   have h1 : g q ψ = gaussSum (chic q) ψ := rfl
   rw [h1, h]
   simp [chic, hneg, ZMod.card]
@@ -196,7 +196,6 @@ theorem rip_fails_of_cert (hψ : ψ.IsPrimitive) (hq2 : q ≠ 2)
           refine Finset.sum_congr rfl fun l _ => ?_
           have := Xr_skew hneg l m
           simp only [Xr] at this
-          simp only [Xr]
           rw [this]; ring
         rw [e, hwu]
       simp_rw [this]; rw [Finset.sum_neg_distrib, ← Finset.mul_sum, ← hP]
@@ -231,7 +230,7 @@ theorem rip_fails_of_cert (hψ : ψ.IsPrimitive) (hq2 : q ≠ 2)
   · intro l hl
     rw [hx l, hvS l hl, hw l, if_neg hl]; simp
   · rw [hnrm]; linarith
-  · rw [hnrm, ← hEdef]
+  · rw [← hEdef, hnrm]
     by_contra hcon
     push_neg at hcon
     have h1 : E ^ 2 ≤ R ^ 2 := by nlinarith [abs_nonneg E, sq_abs E]

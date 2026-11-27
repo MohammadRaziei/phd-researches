@@ -43,7 +43,7 @@ noncomputable def nrm (x : ZMod q → ℂ) : ℝ := ∑ l, Complex.normSq (x l)
 noncomputable def energy (x : ZMod q → ℂ) : ℝ :=
   (1 / (q : ℝ)) * F q ψ x 0 + (2 / (q : ℝ)) * ∑ s ∈ univ.filter (fun s => chi q s = 1), F q ψ x s
 
-lemma chi_zero : chi q 0 = 0 := by simp [chi, quadraticChar_zero]
+lemma chi_zero : chi q 0 = 0 := by simp [chi]
 
 lemma chi_cases {a : ZMod q} (ha : a ≠ 0) : chi q a = 1 ∨ chi q a = -1 := by
   rcases quadraticChar_dichotomy ha with h | h <;> simp [chi, h]
@@ -122,7 +122,7 @@ theorem sum_F (hψ : ψ.IsPrimitive) (x : ZMod q → ℂ) : ∑ s, F q ψ x s = 
     push_cast
     simp only [Complex.mul_conj, Finset.mul_sum]
     refine Finset.sum_congr rfl fun l _ => ?_
-    first | ring | (simp [Complex.mul_conj]; ring)
+    ring
   exact_mod_cast h2
 
 /-- `q (‖Φ x‖² - ‖x‖²) = ∑ s, χ s F s`  (tex Lemma `lem:spec`). -/
