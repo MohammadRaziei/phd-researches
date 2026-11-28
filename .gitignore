@@ -22,7 +22,7 @@ __pycache__/
 *.synctex.gz
 *.fdb_latexmk
 *.vlog
-./*.pdf
+report/*.pdf
 
 # VS Code and other IDE files
 .vscode/
