@@ -37,7 +37,7 @@ the standard one is an instance via `ZMod.isPrimitive_stdAddChar` (`Mathlib.Anal
   a real `v` supported on `S` with `q‖v‖² < 4‖X_S v‖²` gives `x` with `|‖Φx‖² − ‖x‖²| > ‖x‖²/2`.
   No `sorry` remain; `lake build RIPProof.Gram` succeeds.
 
-## NEW (27 Nov 2026) — `Bridge.lean`: `lake build RIPProof.Bridge` **succeeded** (author's machine); `#print axioms` not yet recorded
+## NEW (27 Nov 2026) — `Bridge.lean`: `lake build RIPProof.Bridge` **succeeded** (author's machine)
 
     lake build RIPProof.Bridge     # the 4 big kernel computations may take several minutes
 
@@ -46,3 +46,10 @@ the standard one is an instance via `ZMod.isPrimitive_stdAddChar` (`Mathlib.Anal
 * `q1019_fails`, `q2003_fails`, `q4003_fails`, `q8011_fails` : `RIPFails q ⌊q/15⌋ ψ` for every primitive additive character `ψ`.
   `q4003`, `q8011` use `native_decide` (axiom `Lean.ofReduceBool`); check with `#print axioms RIP.q1019_fails`.
 * Not formalised: Theorem 4 (runs / Weil), Theorem 5, the standard `ψ = exp(2πi s/q)` (only `ψ` primitive is assumed).
+
+`#print axioms` (run by the author, 27 Nov 2026):
+
+    RIP.q1019_fails, RIP.q2003_fails : [propext, Classical.choice, Quot.sound]
+    RIP.q4003_fails, RIP.q8011_fails : [propext, Classical.choice, Lean.ofReduceBool, Lean.trustCompiler, Quot.sound]
+
+(no `sorryAx`; the last two use `native_decide`.)
