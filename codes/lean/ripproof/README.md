@@ -37,7 +37,7 @@ the standard one is an instance via `ZMod.isPrimitive_stdAddChar` (`Mathlib.Anal
   a real `v` supported on `S` with `q‖v‖² < 4‖X_S v‖²` gives `x` with `|‖Φx‖² − ‖x‖²| > ‖x‖²/2`.
   No `sorry` remain; `lake build RIPProof.Gram` succeeds.
 
-## NEW (27 Nov 2026) — `Bridge.lean`: written, **NOT yet compiled** (no result below is verified until `lake build RIPProof.Bridge` succeeds)
+## NEW (27 Nov 2026) — `Bridge.lean`: `lake build RIPProof.Bridge` **succeeded** (author's machine); `#print axioms` not yet recorded
 
     lake build RIPProof.Bridge     # the 4 big kernel computations may take several minutes
 
