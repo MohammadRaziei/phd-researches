@@ -1,4 +1,5 @@
 import RIPProof.Gram
+import Mathlib.Tactic.NormNum.Prime
 import RIPCert.Defs
 import RIPCert.Q1019
 import RIPCert.Q2003
@@ -30,7 +31,8 @@ namespace RIP
 /-! ### 1. the bitmask detects squares -/
 
 lemma bit_iff (m r : ℕ) : ((m >>> r) % 2 == 1) = m.testBit r := by
-  simp [Nat.testBit_eq_decide_div_mod_eq, Nat.shiftRight_eq_div_pow]
+  rw [Nat.testBit_eq_decide_div_mod_eq, Nat.shiftRight_eq_div_pow]
+  exact Bool.eq_iff_iff.2 (by simp)
 
 lemma testBit_sqMask (q r : ℕ) :
     (RIPCert.sqMask q).testBit r = decide (∃ t ∈ List.range q, t * t % q = r) := by
@@ -68,7 +70,7 @@ lemma chi_bridge {q : ℕ} [Fact q.Prime] (n : ℕ) :
       · rintro ⟨r, hr⟩
         refine ⟨r.val, ZMod.val_lt r, ?_⟩
         have h2 : ((r.val * r.val : ℕ) : ZMod q) = (n : ZMod q) := by
-          simp [hr, ZMod.natCast_zmod_val]
+          simp [hr]
         exact (ZMod.natCast_eq_natCast_iff' _ _ _).1 h2
     by_cases hs : IsSquare (n : ZMod q)
     · have h1 : quadraticChar (ZMod q) n = 1 := (quadraticChar_one_iff_isSquare hne).2 hs
@@ -96,9 +98,10 @@ theorem cert_to_fail (q k : ℕ) [Fact q.Prime] (hq3 : q % 4 = 3) (hk : k ≤ q)
     (ψ : AddChar (ZMod q) ℂ) (hψ : ψ.IsPrimitive) : RIPFails q k ψ := by
   classical
   have hq2 : q ≠ 2 := by omega
-  have hneg : quadraticChar (ZMod q) (-1) = -1 :=
-    quadraticChar_neg_one_iff_not_isSquare.2
-      (fun h => (ZMod.exists_sq_eq_neg_one_iff.1 h) hq3)
+  have hneg : quadraticChar (ZMod q) (-1) = -1 := by
+    have hF : ringChar (ZMod q) ≠ 2 := by rwa [ZMod.ringChar_zmod_n]
+    rw [quadraticChar_neg_one hF, ZMod.card q]
+    exact ZMod.χ₄_nat_three_mod_four hq3
   have hlt : ∀ j, j < k → j < q := fun j hj => lt_of_lt_of_le hj hk
   have hval : ∀ j, j < k → ((j : ZMod q)).val = j := fun j hj => ZMod.val_cast_of_lt (hlt j hj)
   have hinj : Set.InjOn (fun j : ℕ => (j : ZMod q)) (range k : Set ℕ) := by
