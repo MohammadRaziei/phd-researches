@@ -658,11 +658,12 @@ $\bm\Phi^{\Hop}\bm\Phi-\bm I$ is not formalized.
 
 \paragraph{8. What has \emph{not} been done.}
 \begin{itemize}[leftmargin=*, itemsep=0.4em]
-\item The failure of Conjecture~1 is \emph{not} formally refuted in Lean. A formal
-refutation needs an explicit $q$, an explicit vector $\bm x$, and the Gram formula
-$\bm\Phi^{\Hop}\bm\Phi=\bm I+\frac{j}{\sqrt q}\bm X$ of Remark~1 (which rests on the
-quadratic Gauss sum) formalized as well. Neither the Gauss-sum step nor the
-spectrum of $\bm A$ ($0$ and $\pm j\sqrt q$) has been formalized.
+\item \emph{Updated 27 November 2026.} The failure of Conjecture~1 \emph{is} now formally refuted in Lean for
+$q=1019,2003,4003,8011$ and $k=\lfloor q/15\rfloor$ (\texttt{RIPProof/Bridge.lean}: \texttt{q1019\_fails}, \dots, \texttt{q8011\_fails};
+\texttt{lake build RIPProof.Bridge} succeeded on the author's machine, Lean~4.24.0; I did not run it). \texttt{\#print axioms}, run by the author the same day: \texttt{q1019\_fails} and \texttt{q2003\_fails} depend only on \texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}; \texttt{q4003\_fails} and \texttt{q8011\_fails} additionally on \texttt{Lean.ofReduceBool} and \texttt{Lean.trustCompiler} (from \texttt{native\_decide}).
+The Gauss-sum step ($g^2=-q$ and $\sum_s\chi(s)F(s)=g\sum_{l,m}\chi(l-m)x_l\overline{x_m}$) is formalised in \texttt{RIPProof/Gram.lean}, the spectral identity of Lemma~\ref{lem:spec} in \texttt{RIPProof/Spec.lean}.
+The Lean statements in \texttt{Bridge.lean} hold for \emph{every primitive additive character} $\psi$ of $\mathbb Z_q$; \texttt{RIPProof/Std.lean} instantiates them with Mathlib's \texttt{ZMod.stdAddChar} ($a\mapsto e^{2\pi ja/q}$ on integers $a$, with $j$ the imaginary unit, \texttt{ZMod.stdAddChar\_coe}), giving \texttt{q1019\_fails\_std}, \dots, \texttt{q8011\_fails\_std} (\texttt{lake build RIPProof.Std} succeeded; \texttt{\#print axioms} for \texttt{q1019\_fails\_std}: \texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}; for \texttt{q8011\_fails\_std} additionally \texttt{Lean.ofReduceBool}, \texttt{Lean.trustCompiler}; \texttt{q2003}, \texttt{q4003} \texttt{\_std} were built but their axioms were not printed). The instances for $q=4003,8011$ use \texttt{native\_decide}.
+The explicit spectrum of $\bm A$ ($0$ and $\pm j\sqrt q$) is not needed and was not formalised.
 \item Conjecture~1 itself, or any version beating $\sqrt q$, is not proved, and Lean
 does not help find such a proof; it can only check one. The question whether the
 Paley matrix satisfies $\RIP$ of order $q^{\gamma}$, $\gamma>\frac12$, or of order
@@ -1371,7 +1372,7 @@ $\tr(\bm A_S^4)\le Ck^3$ for $k\asymp q^{2/3}$ (item~7)
 Any RIP of the Paley matrix beating $\sqrt q$ (unconditionally)
  & \textbf{open}; conditional on Paley graph conjecture \cite{satake2021paley} (other explicit matrices: see item~25) & Literature search, item~25 \\
 Lean check of the refutation of Conjecture~1 for fixed $q$
- & partly done: exact integer certificate $4\norm{\bm X_Sv}^2>q\norm{v}^2$ for $q=1019,2003$ (kernel), $4003,8011$ (\texttt{native\_decide}); Gram formula \emph{not} formalised & item~18b, \texttt{codes/lean/ripproof/RIPCert} (built with core Lean 4.24.0 only) \\
+ & \textbf{done} for $q=1019,2003,4003,8011$ (\texttt{Bridge.lean} on top of \texttt{Gram.lean}, \texttt{Spec.lean}; author's \texttt{lake build} succeeded, 27 Nov 2026), for every primitive $\psi$; $q=4003,8011$ via \texttt{native\_decide} (axioms \texttt{Lean.ofReduceBool}, \texttt{Lean.trustCompiler} recorded, see item~8) & item~8, \texttt{codes/lean/ripproof/RIPProof} \\
 Lean proofs of Thm.~\ref{thm:upper}, Thm.~\ref{thm:runs}
  & not done (need Mathlib build; Weil's bound) & item~18b \\
 \hline
@@ -1429,7 +1430,7 @@ $q/\log q$ or $q/\mathrm{polylog}\,q$?
 
 \paragraph{23. Suggested next steps.}
 (a) Done in this version: Section~18 is a theorem with explicit constants (no lobe-mass estimate needed). Still to do: check the literature, and tighten the constant ($0.82\,q/w$ versus the heuristic $q/w$).
-(b) Rebuild the Lean project (\texttt{RIPProof}) on a machine with Mathlib and record \texttt{\#print axioms}; \texttt{RIPCert} builds with core Lean only (done). Then formalise Gram formula, Thm.~\ref{thm:upper} and Thm.~\ref{thm:runs}.
+(b) Optional: replace \texttt{native\_decide} for $q=4003,8011$ by kernel \texttt{decide} to drop \texttt{Lean.ofReduceBool}/\texttt{Lean.trustCompiler} (axioms recorded; build succeeded; Gram formula and the four refutations are formalised). Still to formalise: Thm.~\ref{thm:upper} and Thm.~\ref{thm:runs} (with Weil's bound). (The instance $\psi=e^{2\pi js/q}$ is done in \texttt{Std.lean}.)
 (c) Verify the remaining cited results against the original papers (status in item~25; still open: the Kesten--McKay edge against
 Magsino--Mixon--Parshall and $K<q^{5/7}/2$ of Arian--Yilmaz; the bound $1+\sqrt{2q-1}$ is Theorem~18 in the appendix of
 \cite{satake2021paley}, full text read, proof not re-derived).
