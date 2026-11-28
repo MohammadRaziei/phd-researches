@@ -206,3 +206,28 @@ tex عمداً تغییر نکرد (هنوز می‌گه Gram/Thm 4/Thm 5 صور
 - **`Spec.lean` و `Gram.lean`: `lake build` موفق (کاربر اجرا کرد؛ Lean 4.24.0)، بدون `sorry`.** یعنی ماشینی چک شده (برای ψ دلخواه primitive): Parseval، اتحاد طیفی، کران‌های bias، `g²=−q`، و قضیه‌ی `rip_fails_of_cert` (گواهی عدد حقیقی ⇒ شکست RIP با δ=½).
 - **`Bridge.lean`: نوشته شد ولی هنوز کامپایل نشده.** چهار قضیه‌ی `q1019_fails … q8011_fails` رو بعد از `lake build RIPProof.Bridge` موفق می‌شه «Lean-verified» گفت (با `native_decide` برای 4003 و 8011).
 - هنوز صوری نشده: Thm 4 (runs/Weil)، Thm 5، q=18191 بدون Weil، ψ استاندارد.
+
+
+# v11 (27 نوامبر 2026): Lean — Spec و Gram کامپایل شدن؛ Bridge جدید
+- **`Spec.lean` و `Gram.lean`: `lake build` موفق (کاربر اجرا کرد؛ Lean 4.24.0)، بدون `sorry`.** یعنی ماشینی چک شده (برای ψ دلخواه primitive): Parseval، اتحاد طیفی، کران‌های bias، `g²=−q`، و قضیه‌ی `rip_fails_of_cert` (گواهی عدد حقیقی ⇒ شکست RIP با δ=½).
+- **`Bridge.lean`: نوشته شد ولی هنوز کامپایل نشده.** چهار قضیه‌ی `q1019_fails … q8011_fails` رو بعد از `lake build RIPProof.Bridge` موفق می‌شه «Lean-verified» گفت (با `native_decide` برای 4003 و 8011).
+- هنوز صوری نشده: Thm 4 (runs/Weil)، Thm 5، q=18191 بدون Weil، ψ استاندارد.
+
+
+# v13 (27 نوامبر 2026): Bridge هم کامپایل شد
+`lake build RIPProof.Bridge` تو سیستم کاربر موفق بود (2986 job). یعنی `q1019_fails … q8011_fails` (RIPFails با k=⌊q/15⌋ و δ=½، برای هر ψ primitive) ماشینی چک شدن؛ 4003 و 8011 با `native_decide`.
+هنوز مونده: ثبت خروجی `#print axioms` برای این چهار قضیه، صوری‌سازی Thm 4 (runs/Weil) و Thm 5، و ψ استاندارد (`ZMod.isPrimitive_stdAddChar`).
+tex به‌روز شد (بند 8، ledger، بند 25(b)).
+
+
+# v14 (27 نوامبر 2026): axiomها ثبت شد
+`#print axioms` (کاربر اجرا کرد): `q1019_fails`, `q2003_fails` → فقط propext, Classical.choice, Quot.sound. `q4003_fails`, `q8011_fails` → بعلاوه‌ی Lean.ofReduceBool و Lean.trustCompiler (از `native_decide`). `sorryAx` نیست.
+اختیاری: جایگزین کردن `native_decide` با `decide +kernel` برای 4003 و 8011 (احتمالاً کند).
+
+
+# v15: `RIPProof/Std.lean` اضافه شد (کامپایل‌نشده)
+ψ استاندارد `ZMod.stdAddChar` (=exp(2πi j/q)) رو به چهار قضیه‌ی `Bridge` وصل می‌کنه. بعد از `lake build RIPProof.Std` موفق، tex (بند 8) باید به‌روز بشه که «instance استاندارد هم تو Lean هست».
+
+
+# v16: Std.lean کامپایل شد
+`lake build RIPProof.Std` موفق (3000 job). axiom ها: `q1019_fails_std` → propext, Classical.choice, Quot.sound؛ `q8011_fails_std` → بعلاوه‌ی Lean.ofReduceBool و Lean.trustCompiler. برای 2003 و 4003 `_std` axiom چاپ نشد. tex بند 8 به‌روز شد. هنوز صوری نشده: Thm 4 (runs/Weil) و Thm 5.
