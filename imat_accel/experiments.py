@@ -217,27 +217,29 @@ def e9():
 # ---------------------------------------------------------------- tables for LaTeX
 def tables():
     names = list(next(iter(B.values())).keys()); scs = list(B); short = {"M0s (lam=1.8)": "M0s", "M0 size rule": "M0 size", "M0": "M0", "M1 Chebyshev": "M1", "M1 keep params": "M1 keep",
-          "M2 CG": "M2", "M2+M4 precond.": "M2+M4", "T2 residual+M2": "T2+M2", "T3 growth+M2": "T3+M2", "M5 event-driven": "M5"}
+          "M2 CG": "M2", "M2+M4 precond.": "M2+M4", "T2 residual+M2": "T2+M2", "T2 Rich. (M0 step)": "T2 Rich.", "T2+M2 Rich.": "T2+M2 Rich.", "T3 growth+M2": "T3+M2", "M5 event-driven": "M5"}
+    P0 = json.load(open("results/bench_p0.json")); BP = {sn: dict(B[sn], P0=dict(pairs=P0[sn]["pairs"])) for sn in B}; short["P0"] = "P0"   # P0: own rules, nothing tuned
+    names = ["P0"] + names
     L = ["\\begin{tabular}{l" + "r" * len(names) + "}\\toprule", "Scenario & " + " & ".join(short[n] for n in names) + "\\\\\\midrule"]; ratio = []
     for sn in scs:
         cells = []; info = {}
         for mn in names:
-            v = ok_arr(B[sn][mn]["pairs"]); okm = ~np.isnan(v); info[mn] = (np.median(v[okm]) if okm.any() else np.inf, okm.mean())
+            v = ok_arr(BP[sn][mn]["pairs"]); okm = ~np.isnan(v); info[mn] = (np.median(v[okm]) if okm.any() else np.inf, okm.mean())
         best = min(m[0] for m in info.values() if m[1] >= 0.9) if any(m[1] >= 0.9 for m in info.values()) else np.inf
         for mn in names:
-            med, sr = info[mn]; t = f"{med:.1f}" if np.isfinite(med) else "fail"
+            med, sr = info[mn]; t = f"{med:.1f}" if np.isfinite(med) else "--"
             if sr < 0.9: t = f"\\textcolor{{gray}}{{{t}}}"
             if sr < 1: t += f"\\,{{\\scriptsize({sr:.0%})}}".replace("%", "\\%")
             if med == best and sr >= 0.9: t = f"\\textbf{{{t}}}"
             cells.append(t)
         L.append(sn.replace("=", "{=}") + " & " + " & ".join(cells) + "\\\\")
-        m0 = [(info[m][0], info[m][1]) for m in ("M0s (lam=1.8)", "M0 size rule", "M0") if info[m][1] >= 0.9]; base = min(m0)[0] if m0 else np.inf
+        m0 = [(info[m][0], info[m][1]) for m in ("M0s (lam=1.8)", "M0 size rule", "M0") if info[m][1] >= 0.9]; base = min(m0)[0] if m0 else np.inf   # baseline M0* = best of M0s, M0 size, M0 (excludes P0 and all T2 variants)
         ratio.append((sn, base, {mn: info[mn] for mn in names}))
     L += ["\\bottomrule\\end{tabular}"]; open("results/bench_table.tex", "w").write("\n".join(L))
-    R = ["\\begin{tabular}{l" + "r" * 6 + "}\\toprule", "Scenario & baseline M0$^\\star$ & M1 & M2 & T2+M2 & M5 & M2+M4\\\\\\midrule"]
+    R = ["\\begin{tabular}{l" + "r" * 8 + "}\\toprule", "Scenario & baseline M0$^\\star$ & M1 & M2 & T2+M2 & T2 Rich. & T2+M2 Rich. & M5 & M2+M4\\\\\\midrule"]
     for sn, base, info in ratio:
         cs = []
-        for mn in ("M1 Chebyshev", "M2 CG", "T2 residual+M2", "M5 event-driven", "M2+M4 precond."):
+        for mn in ("M1 Chebyshev", "M2 CG", "T2 residual+M2", "T2 Rich. (M0 step)", "T2+M2 Rich.", "M5 event-driven", "M2+M4 precond."):
             med, sr = info[mn]; r = base / med if np.isfinite(base) and np.isfinite(med) else np.nan; t = f"{r:.2f}" if np.isfinite(r) else "--"
             cs.append(f"\\textbf{{{t}}}" if (np.isfinite(r) and r >= 1.5 and sr >= 0.9) else t)
         R.append(f"{sn.replace('=', '{=}')} & {base:.1f} & " + " & ".join(cs) + "\\\\")

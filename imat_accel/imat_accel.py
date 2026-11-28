@@ -306,7 +306,7 @@ def mov_avrg_1d(x, mask):
     out[sel] = w[sel]; return out
 
 
-def run_p0(prob, lam=1.8, itermax=100, eps=1e-4, track=True):
+def run_p0(prob, lam=1.8, itermax=100, eps=1e-4, track=True, target_db=None):
     """P0 = IMAT.m (Azghani/Marvasti v1.1) as published, adapted to a 1-D transform problem:
        Y     = mov_avrg(x, Mask)                               (rough interpolation; uses the true x like the MATLAB code)
        T0    = 0.5*|max(dct(Y)) + 0.1|                          (signed max, as in MATLAB max(max()))
@@ -331,4 +331,5 @@ def run_p0(prob, lam=1.8, itermax=100, eps=1e-4, track=True):
             res.info["stopped"] = True; break
         c_old = c
         res.hist.append((prob.pairs, prob.snr(c) if track else np.nan))
-    res.info["iters"] = k; res.c = c; return res
+        if target_db is not None and res.hist[-1][1] >= target_db: break   # optional oracle stop (speed comparison only); default: P0's own rule
+    res.info["iters"] = k; res.info["stop_pairs"] = prob.pairs; res.c = c; return res

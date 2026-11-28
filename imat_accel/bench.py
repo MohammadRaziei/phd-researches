@@ -29,6 +29,8 @@ METHODS = {   # name -> [(runner, kwargs), ...] = tuning grid
     "M2 CG":                [("run", dict(method="cg", lam=1.8, alpha=a)) for a in ALPHAS],
     "M2+M4 precond.":       [("run", dict(method="cg", lam=1.8, alpha=a, use_pre=True)) for a in ALPHAS],
     "T2 residual+M2":       [("run", dict(method="cg", schedule="residual", lam=1.8, nu=v)) for v in NU_GRID],
+    "T2 Rich. (M0 step)":   [("run", dict(method="plain", schedule="residual", lam="richardson", nu=v)) for v in NU_GRID],
+    "T2+M2 Rich.":          [("run", dict(method="cg", schedule="residual", lam="richardson", nu=v)) for v in NU_GRID],
     "T3 growth+M2":         [("run", dict(method="cg", schedule="growth", lam=1.8, delta=d)) for d in DELTA_GRID],
     "M5 event-driven":      [("m5", dict(theta=t)) for t in (0.5, 0.7, 0.85, 0.95)],
 }
@@ -51,9 +53,11 @@ def tune(grid, scen, target):
 
 def main(path="results/bench.json"):
     os.makedirs("results", exist_ok=True); out = {}
+    old = json.load(open(path))["res"] if os.path.exists(path) else {}      # incremental: methods already in the file are kept (runs are deterministic)
     for sn, (scen, target) in SCEN.items():
         out[sn] = {}
         for mn, grid in METHODS.items():
+            if mn in old.get(sn, {}): out[sn][mn] = old[sn][mn]; continue
             kind, kw = tune(grid, scen, target)
             v = evaluate(kind, kw, scen, TEST, target)
             out[sn][mn] = dict(kind=kind, kw=kw, pairs=[None if not np.isfinite(x) else float(x) for x in v])

@@ -5,15 +5,19 @@ import json, sys, numpy as np
 from imat_accel import *
 from bench import SCEN, TEST, TUNE, METHODS
 from noise_study import oracle_snr, LEVELS, GAP_OK
-EPS = 1e-4; MS = ["M0s (lam=1.8)", "M0", "M2 CG", "T2 residual+M2"]
+EPS = 1e-4; MS = ["M0s (lam=1.8)", "M0", "M2 CG", "T2 residual+M2", "T2 Rich. (M0 step)", "T2+M2 Rich."]
 def stop_run(kw, pr, maxit=300):
     with np.errstate(all="ignore"): r = run(pr, maxit=maxit, stop_rel=EPS, **kw)
     return r, (r.hist[-1][1] if r.hist else -np.inf)
 def partA():
+    import os
+    path = "results/bench_stop_tuned.json"
+    old = json.load(open(path)) if os.path.exists(path) else {}   # incremental: entries already present are kept (deterministic)
     out = {}
     for sn, (scen, target) in SCEN.items():
         out[sn] = {}
         for m in MS:
+            if m in old.get(sn, {}): out[sn][m] = old[sn][m]; continue
             def stats(kw, seeds):
                 P, F = [], []
                 for sd in seeds:
@@ -26,7 +30,19 @@ def partA():
             P, ok = stats(best, TEST)
             out[sn][m] = dict(kw=best, pairs=P.tolist(), succ=float(ok.mean()), med_pairs=float(np.median(P[ok])) if ok.any() else None)
             print(f"A {sn[:22]:22s} {m:15s} success {ok.mean():4.0%} median pairs {out[sn][m]['med_pairs']}  {best}", flush=True)
-    json.dump(out, open("results/bench_stop_tuned.json", "w"), indent=1)
+    partP0(out)
+    json.dump(out, open(path, "w"), indent=1)
+def partP0(out):
+    """P0 = IMAT.m as published: own T0, alpha, lam=1.8, own stop (eps=1e-4), nothing tuned. Success = SNR at its stop >= target."""
+    for sn, (scen, target) in SCEN.items():
+        P, F = [], []
+        for sd in TEST:
+            pr = make_problem(seed=sd, **scen)
+            with np.errstate(all="ignore"): r = run_p0(pr)
+            P.append(r.info["stop_pairs"]); F.append(r.hist[-1][1] if r.hist else -np.inf)
+        P, F = np.array(P), np.array(F); ok = F >= target - 1e-9
+        out[sn]["P0"] = dict(kw=None, pairs=P.tolist(), final=F.tolist(), succ=float(ok.mean()), med_pairs=float(np.median(P[ok])) if ok.any() else None)
+        print(f"P0 {sn[:22]:22s} success {ok.mean():4.0%} median pairs at stop {out[sn]['P0']['med_pairs']}  median final SNR {np.median(F):.1f}", flush=True)
 def partB():
     Nz = json.load(open("results/noise.json"))["res"]; out = {}
     for sn in Nz:
@@ -48,4 +64,5 @@ def partB():
                 print(f"B {sn[:12]:12s} {L:2d} dB {m:6s}: rel-change stop success {o['succ']:4.0%} gap {o['gap_med']:5.1f} dB pairs {o['pairs_med']:5.1f} | discrepancy stop success {o['disc_succ']:4.0%} gap {o['disc_gap_med']:5.1f} pairs {o['disc_pairs_med']:5.1f}", flush=True)
     json.dump(out, open("results/noise_stop.json", "w"), indent=1)
 if __name__ == "__main__":
-    partB(); partA()
+    if "A" in sys.argv[1:]: partA()          # python stop_more.py A  -> only the noise-free part (fast)
+    else: partB(); partA()

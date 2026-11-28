@@ -4,13 +4,17 @@ methods, so timings include the same bookkeeping); wall-clock = min of 7 interle
 Writes results/speed_methods.json and results/speed_methods_table.tex.      python speed_methods.py"""
 import json, time, numpy as np
 from imat_accel import *
-from bench import SCEN, TEST, run_cfg
+from bench import SCEN, TEST, run_cfg as _run_cfg
+def run_cfg(kind, kw, pr, tgt):
+    if kind == "p0":
+        with np.errstate(all="ignore"): return run_p0(pr, target_db=tgt)
+    return _run_cfg(kind, kw, pr, tgt)
 B = json.load(open("results/bench.json"))["res"]
-METHODS = [("M0s", "M0s (lam=1.8)"), ("M0", "M0"), ("M1", "M1 Chebyshev"), ("M2", "M2 CG"), ("M2+M4", "M2+M4 precond."),
-           ("T2+M2", "T2 residual+M2"), ("T3+M2", "T3 growth+M2"), ("M5", "M5 event-driven")]
+METHODS = [("P0", None), ("M0s", "M0s (lam=1.8)"), ("M0", "M0"), ("M1", "M1 Chebyshev"), ("M2", "M2 CG"), ("M2+M4", "M2+M4 precond."),
+           ("T2+M2", "T2 residual+M2"), ("T2 Rich.", "T2 Rich. (M0 step)"), ("T2+M2 Rich.", "T2+M2 Rich."), ("T3+M2", "T3 growth+M2"), ("M5", "M5 event-driven")]
 def scenario(scen, tgt, reps=7):
     """Interleaved timing: for every seed the methods are run round-robin `reps` times, so slow drift of the machine hits all methods alike."""
-    cfg = {short: (B_sn[key]["kind"], B_sn[key]["kw"]) for short, key in METHODS}
+    cfg = {short: (("p0", {}) if key is None else (B_sn[key]["kind"], B_sn[key]["kw"])) for short, key in METHODS}   # P0: own rules, nothing tuned, stopped at the target like the others
     for short, (kind, kw) in cfg.items():
         for _ in range(3): run_cfg(kind, kw, make_problem(seed=0, **scen), tgt)      # warm-up
     best = {m: [np.inf] * len(TEST) for m in cfg}; R_ = {m: [None] * len(TEST) for m in cfg}
@@ -25,7 +29,7 @@ def scenario(scen, tgt, reps=7):
         T, P, IT, OK = [], [], [], []
         for i in range(len(TEST)):
             R = R_[m][i]; p = R.pairs_to(tgt); OK.append(np.isfinite(p))
-            if np.isfinite(p): T.append(best[m][i] * 1e3); P.append(p); IT.append(R.info["outer"] if kind == "m5" else len(R.info["supp"]))
+            if np.isfinite(p): T.append(best[m][i] * 1e3); P.append(p); IT.append(R.info["outer"] if kind == "m5" else R.info["iters"] if kind == "p0" else len(R.info["supp"]))
         f = lambda v: float(np.median(v)) if v else None
         out[m] = dict(ms=f(T), pairs=f(P), its=f(IT), succ=float(np.mean(OK)))
     return out

@@ -1,5 +1,12 @@
 # Handoff: IMAT acceleration proposal + simulation study
 
+## Update (after the P0 / Richardson columns and the proofs)
+- **Done:** P0, T2 Rich. and T2+M2 Rich. are in the bench, speedup, ablation, stop and speed_methods tables (`bench.py`, `stop_more.py A`, `speed_methods.py` are now incremental / extended; `run_p0` has an optional `target_db`). Item 1 of section 3 is closed except for `tab:speed` (pairwise, with noise rows) and the noise tables, which have no P0.
+- **Done:** Theorem A and Proposition B are in the appendix (A.7, A.8) with numerical checks (`imat_accel/theory_checks.py`, `results/theory_checks.json`, tables `theory_propb_table.tex`, `theory_thma_table.tex`, paragraph before the P0 subsection). Results: DCT identity exact (w_0 = 1, the cosine formula holds for j >= 1); Theorem A holds in 149/149 stalled runs (max a/(kappa^2|T|) = 0.45); **nu_* of Prop. B is 2.3-3.0 at N=1024, not 1.3-1.5** (the earlier estimate forgot 1/sqrt(1-eta), eta about 0.5), empirical required nu: mean 0.92, 95 % 1.08.
+- **New finding:** 127 of 149 stalls are at c = 0, and "c = 0 is T2-stationary iff nu >= nu0 = max|A^T y| / (kappa_1 ||y||)" predicts stall vs no stall in 160/160 runs (median nu0 1.65 / 1.37 / 1.24 / 1.15 for K=30 / 60 / 90 / K=60,p=0.2). A cap nu <= nu0 at the first iteration is untested.
+- Still open: section 3 items 3-4 (stale leakage_check / lena_* / tab:wall / sections 1-10), burst-mask extension of Prop. B, Farrell / arXiv 1701.01211 check.
+
+
 State as of 27 Nov 2026. Everything below is in this zip: `report/` (LaTeX, PDF, figures, result tables) and `imat_accel/` (code, results).
 
 ## 1. What is where
