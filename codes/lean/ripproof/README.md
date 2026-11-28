@@ -53,3 +53,7 @@ the standard one is an instance via `ZMod.isPrimitive_stdAddChar` (`Mathlib.Anal
     RIP.q4003_fails, RIP.q8011_fails : [propext, Classical.choice, Lean.ofReduceBool, Lean.trustCompiler, Quot.sound]
 
 (no `sorryAx`; the last two use `native_decide`.)
+
+## NEW (27 Nov 2026) — `Std.lean`: **not yet compiled**
+`lake build RIPProof.Std`. Plugs Mathlib's `ZMod.stdAddChar` (`j ↦ exp(2πi j/q)`, `ZMod.stdAddChar_coe`) into `Bridge.lean`:
+`q1019_fails_std … q8011_fails_std : RIPFails q ⌊q/15⌋ ZMod.stdAddChar`. Needs `import Mathlib.Analysis.Fourier.ZMod` (in the Mathlib cache).
