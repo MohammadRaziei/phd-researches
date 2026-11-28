@@ -26,6 +26,10 @@ STEPS = [
     ("tests",         ["tests.py"], [], [], [], "core", "unit tests (adjointness, bounds, CG vs least squares); no outputs"),
     ("bench",         ["bench.py"], ["bench.py"], [], R("bench.json"), "core", "tuned benchmark, 7 scenarios x methods (incremental: keeps methods already present)"),
     ("bench_p0",      ["bench_p0.py"], [], R("bench.json"), R("bench_p0.json"), "core", "P0 = IMAT with the published rules, nothing tuned"),
+    ("baselines",     ["bench_baselines.py"], ["baselines.py"], [], R("bench_baselines.json"), "core", "NIHT, HTP, CGIHT (+restarted), AMP; true K for the hard-thresholding ones, tuned theta for AMP"),
+    ("baselines_k",   ["bench_baselines_k.py"], ["baselines.py"], [], R("bench_baselines_k.json"), "core", "the same with a wrong K (0.5x ... 2x)"),
+    ("baselines_table", ["make_baselines_table.py"], [], R("bench.json", "bench_baselines.json", "bench_baselines_k.json"), R("baselines_table.tex", "baselines_k_table.tex"), "core", ""),
+    ("speed_baselines", ["speed_baselines.py"], ["baselines.py", "bench.py"], R("bench.json", "bench_baselines.json"), R("speed_baselines.json", "speed_baselines_table.tex", "complexity_table.tex", "scaling_table.tex"), "core", "[timing] baselines vs IMAT family: wall clock, cost per iteration, scaling in N"),
     ("experiments",   ["experiments.py"], [], R("bench.json", "bench_p0.json"), R("e1.json", "e2.json", "e5.json", "e6.json", "e7.json", "e9.json", "bench_table.tex", "speedup_table.tex")
                       + F("fig_alpha", "fig_bars", "fig_convergence", "fig_fixed_support", "fig_m4", "fig_noise", "fig_phases", "fig_schedules", "fig_spectrum_sim"), "core", "figures of Sec. 6-11 and the bench / speedup tables"),
     ("ablation_t2",   ["ablation_t2.py"], ["bench.py"], [], R("ablation_t2.json"), "core", "threshold vs CG ablation"),

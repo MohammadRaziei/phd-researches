@@ -3,7 +3,8 @@
 ```
 imat_accel.py     methods: Problem, make_problem, run (M0..M4, T1..T3), run_m5, run_p0        (library, no I/O)
 config.py         paths and the protocol constants shared by every experiment (seeds, grids, scenarios)
-tests.py          unit tests (adjointness, Chebyshev bound, CG vs least squares)
+tests.py          unit tests (adjointness, Chebyshev bound, CG vs least squares, baselines recover noise-free)
+baselines.py      NIHT, HTP, CGIHT (+restarted), AMP from the cited papers, same Problem / pair counting (library, no I/O)
 run_all.py        runs the experiment chain in dependency order, re-running only what is stale
 sync_report.py    copies the assets proposal.tex uses from results/, figures/ to ../report/ (single manifest)
 check_numbers.py  recomputes the headline numbers written by hand into the tex and looks for them there
@@ -14,6 +15,7 @@ Experiment scripts (one job each; each writes only to `results/` and `figures/`)
 | group | scripts |
 |---|---|
 | benchmark | `bench.py`, `bench_p0.py`, `ablation_t2.py`, `bench_stop.py`, `stop_more.py` |
+| literature baselines | `baselines.py` (NIHT, HTP, CGIHT, CGIHT restarted, AMP; library), `bench_baselines.py`, `bench_baselines_k.py` (wrong K), `make_baselines_table.py`, `speed_baselines.py` (wall clock, cost per iteration, scaling in N) |
 | noise / speed | `noise_study.py`, `speed_compare.py`, `speed_methods.py` |
 | T2 safety factor | `nu_sensitivity.py`, `stall_guard.py`, `theory_checks.py` |
 | figures + bench tables | `experiments.py` |

@@ -1,0 +1,11 @@
+\begin{tabular}{lllrrr}\toprule
+Method & pairs / iteration (code) & transforms & non-transform work & measured pairs / it. & measured $\mu$s / pair\\\midrule
+CGIHT-R & 1.5 & $A x$, $A^\top r$, $A P_T p$ & top-$K$, support test & 1.60 & 44\\
+CGIHT & 2.0 & $A x$, $A^\top r$, $A P_T r$, $A P_T p_{\rm prev}$ & top-$K$ & 2.00 & 39\\
+NIHT & 1.5 & $A x$, $A^\top r$, $A P_T r$ & top-$K$ selection & 1.57 & 37\\
+HTP & $1.5+(1+n_{\rm CG})$ & NIHT step + CG on $F_T$ (1 pair per mat-vec, $n_{\rm CG}\le30$) & top-$K$ & 7.00 & 31\\
+AMP & 1.0 & $A x$, $A^\top z$ & soft threshold, $\lVert z\rVert$ & 1.00 & 40\\
+M0 & 1.0 & $A c$, $A^\top r$ & hard threshold & 1.00 & 51\\
+T2 Rich. & 1.0 & $A c$, $A^\top r$ & hard threshold, $\lVert r\rVert$ & 1.00 & 54\\
+T2{+}M2 & $1.0+n_{\rm CG}$ & plain step, then CG on the stable support (1 pair per mat-vec, $n_{\rm CG}\le30$) & hard threshold, $\lVert r\rVert$ & 1.58 & 53\\
+\bottomrule\end{tabular}

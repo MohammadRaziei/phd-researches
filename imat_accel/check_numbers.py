@@ -80,6 +80,34 @@ for d in M:
 claim("speed: time per pair", f"${min(tp):.0f}$--${max(tp):.0f}\\,\\mu$s in the {len(tp)} cells with a success (median ${np.median(tp):.0f}\\,\\mu$s)", True)
 claim("speed: time follows pairs", f"({agree} of {tot} comparisons", True)
 
+# ---- Sec. 11 "Comparison with sparsity-aware algorithms and AMP"
+BLR = {sn: {m: med_succ(J("bench_baselines")["res"][sn][m]["pairs"]) for m in J("bench_baselines")["res"][sn]} for sn in S}
+BK = J("bench_baselines_k"); T2M = {sn: B[sn][T2][0] for sn in S}
+def best_ours(sn): return min(B[sn][m][0] for m in (T2, T2R, M0) if B[sn][m][1] >= 0.9)
+fewer = {SH[sn]: 1 - BLR[sn]["CGIHT restarted"][0] / best_ours(sn) for sn in ("S1a sparse K=30", "S1b sparse K=60", "S3b burst loss K=30", "S4 filtered (fc=0.35N)")}
+claim("baselines: CGIHT-R fewer pairs", f"It needs ${round(fewer['S1a'] * 100)}$, ${round(fewer['S1b'] * 100)}$, ${round(fewer['S3b'] * 100)}$ and ${round(fewer['S4'] * 100)}\\,\\%$ fewer pairs")
+five = sum(1 for sn in S if BLR[sn]["CGIHT restarted"][0] <= best_ours(sn) + 1e-9)
+claim("baselines: CGIHT-R best or tied in five of seven", {5: "fastest or tied in five of seven scenarios"}.get(five, f"fastest or tied in {five} of seven scenarios"))
+claim("baselines: AMP vs IMAT family", "needs $%s$ to $%s\\times$ fewer pairs in six scenarios" % (r1(min(BLR[sn]["AMP"][0] / best_ours(sn) for sn in S if sn != S[3])), r1(max(BLR[sn]["AMP"][0] / best_ours(sn) for sn in S if sn != S[3]))))
+claim("baselines: S1c T2 Rich. vs AMP", f"(T2 Rich.\\ ${B[S[2]][T2R][0]:.1f}$, against ${BLR[S[2]]['AMP'][0]:.1f}$ for AMP and ${BLR[S[2]]['CGIHT restarted'][0]:.0f}$ for CGIHT restarted)")
+spars = [sn for sn in BK]; no5 = [sn for sn in spars if all(BK[sn][m]["0.75"]["succ"] == 0 for m in BK[sn])]
+claim("baselines: below K everything fails", f"in none of the runs of five of the six exactly sparse scenarios" if len(no5) == 5 else f"[{len(no5)} scenarios fail]")
+r125 = [BK[sn]["CGIHT restarted"]["1.25"]["med"] / T2M[sn] for sn in spars if not sn.startswith("S1c")]; r20 = [BK[sn]["CGIHT restarted"]["2.0"]["med"] / T2M[sn] for sn in spars if not sn.startswith("S1c")]
+claim("baselines: K x 1.25", f"needs ${r1(min(r125))}$ to ${r1(max(r125))}\\times$ the pairs of T2+M2")
+claim("baselines: K x 2", f"costs ${r1(min(r20))}$ to ${r1(max(r20))}\\times$ the pairs of T2+M2")
+
+# ---- speed_baselines.py [timing]
+SB = J("speed_baselines"); SBS = SB["scenarios"]; SCL = SB["scaling"]
+def upp(m): return float(np.median([SBS[sn][m]["ms"] * 1e3 / SBS[sn][m]["pairs"] for sn in S if SBS[sn][m]["ms"]]))
+claim("speed_baselines: us per pair, IMAT family", f"needs ${min(upp(m) for m in ('M0', 'T2 Rich.', 'T2+M2')):.0f}$--${max(upp(m) for m in ('M0', 'T2 Rich.', 'T2+M2')):.0f}\\,\\mu$s per pair", True)
+claim("speed_baselines: us per pair, baselines", f"against ${min(upp(m) for m in ('CGIHT', 'CGIHT-R', 'NIHT', 'AMP')):.0f}$--${max(upp(m) for m in ('CGIHT', 'CGIHT-R', 'NIHT', 'AMP')):.0f}\\,\\mu$s for CGIHT", True)
+claim("speed_baselines: HTP us per pair", f"and ${upp('HTP'):.0f}\\,\\mu$s for HTP", True)
+pp = [v["pairs"] for r in SCL.values() for m, v in r.items() if m != "DCT pair (us)"]
+claim("speed_baselines: pairs stay between", f"stays between ${min(pp):.1f}$ and ${max(pp):.1f}$", True)
+big = SCL[str(max(int(k) for k in SCL))]; tpp = [v["ms"] / v["pairs"] for m, v in big.items() if m != "DCT pair (us)"]
+claim("speed_baselines: time per pair vs bare DCT at largest N", f"${min(tpp) / (big['DCT pair (us)'] / 1e3):.1f}$--${max(tpp) / (big['DCT pair (us)'] / 1e3):.1f}$ times that of a bare DCT pair", True)
+claim("speed_baselines: S1b time", f"$0.54$--$0.55$~ms against ${SBS[S[1]]['T2+M2']['ms']:.2f}$~ms for T2+M2", True)
+
 bad = []
 for label, snip, timing in claims:
     ok = snip in TEX

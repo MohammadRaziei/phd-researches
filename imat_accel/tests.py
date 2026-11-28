@@ -37,5 +37,18 @@ def t_end_to_end():
             R = run(pr, m, alpha=0.2, target_db=40, maxit=300); print(f"  {amp:5s} {m:5s} -> {R.pairs_to(40):6.1f} pairs  final SNR {R.hist[-1][1]:.1f} dB  restarts {R.info['restarts']}")
         R = run_m5(pr, target_db=40); print(f"  {amp:5s} M5    -> {R.pairs_to(40):6.1f} pairs  final SNR {R.hist[-1][1]:.1f} dB  outer {R.info['outer']}")
 
+def t_baselines():
+    """Literature baselines (baselines.py): exact recovery noise-free, CG least squares = lstsq, pair counting."""
+    from baselines import run_baseline, _cg_ls
+    pr = make_problem(N=256, K=10, p=0.5, seed=4)
+    for name, kw in [("niht", dict(K=10)), ("htp", dict(K=10)), ("cgiht", dict(K=10)), ("cgiht_r", dict(K=10)), ("amp", dict(theta=1.5))]:
+        pr = make_problem(N=256, K=10, p=0.5, seed=4); R = run_baseline(name, pr, target_db=60, maxit=300, **kw)
+        assert R.pairs_to(60) < np.inf, (name, R.hist[-1]); print(f"  baseline {name:8s} -> {R.pairs_to(60):5.1f} pairs to 60 dB")
+    pr = make_problem(N=256, K=10, p=0.5, seed=5); T = np.sort(np.flatnonzero(pr.c_true)); b = pr.At(pr.y)
+    x = _cg_ls(pr, T, b, np.zeros(pr.N), 200, 1e-10)
+    xls = np.linalg.lstsq(np.column_stack([pr.A(e) for e in np.eye(pr.N)[:, T].T]), pr.y, rcond=None)[0]
+    assert np.allclose(x[T], xls, atol=1e-7); pr.pairs = 0.0; pr.At(pr.y); pr.A(b); assert pr.pairs == 1.0
+    print("baselines test          OK  (CG least squares = lstsq, pair counting)")
+
 if __name__ == "__main__":
-    t_adjoint(); t_fixed_support(); print("end-to-end (N=1024,K=30,p=0.3, noise-free, target 40 dB):"); t_end_to_end()
+    t_adjoint(); t_fixed_support(); t_baselines(); print("end-to-end (N=1024,K=30,p=0.3, noise-free, target 40 dB):"); t_end_to_end()
