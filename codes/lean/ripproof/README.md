@@ -63,3 +63,7 @@ the standard one is an instance via `ZMod.isPrimitive_stdAddChar` (`Mathlib.Anal
 (`∑_{m=w+1}^{M} h/sin²(m h) ≤ cot(w h)` for `1 ≤ w ≤ M`, `M h ≤ π/2`; elementary, from `h ≤ tan h` and telescoping; replaces the integral comparison of tex Lemma `lem:tail`).
 Still to do for Theorem 4: Fejér identity `|∑_{l<k} e^{iθ l}|² = sin²(kθ/2)/sin²(θ/2)`, the `ZMod q` bookkeeping (`valMinAbs`), assembly with `Spec.bias_pos/bias_neg`.
 Not formalisable now: Weil's bound (Lemma `lem:weil`, Corollary `cor:order`) — not in Mathlib as far as I know; hence also the explicit `q = 18191` (needs only Euler's criterion + Theorem 4) and the Dirichlet family (needs Theorem 4 + Dirichlet + reciprocity, all in Mathlib) must wait for Theorem 4.
+
+## NEW (28 Nov 2026) — `Fejer.lean`: written, **NOT yet compiled**
+`lake build RIPProof.Fejer`. Step 2 of Theorem 4: `geom_sq_mul_sin_sq_le`: `‖∑_{j<k} exp(iθ j)‖² · sin²(θ/2) ≤ 1` (so the Fejér kernel is `≤ 1/sin²(θ/2)`).
+Remaining for Theorem 4: `ZMod q` bookkeeping (`valMinAbs`, reindexing sums over `ZMod q` / `range k`), assembly with `Spec.bias_pos/bias_neg` and `Trig.csc_sq_tail_le`.
