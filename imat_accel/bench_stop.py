@@ -4,7 +4,7 @@ Parameters = the ones tuned in bench.py for the oracle stop (not re-tuned).  Rep
 python bench_stop.py  -> results/bench_stop.json"""
 import json, numpy as np
 from imat_accel import *
-from bench import SCEN, TEST
+from config import SCEN, TEST
 B = json.load(open("results/bench.json"))["res"]
 METH = ["M0s (lam=1.8)", "M0", "M2 CG", "T2 residual+M2"]; EPS = (1e-3, 1e-4, 1e-5)
 def main():

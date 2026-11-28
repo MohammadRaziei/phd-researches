@@ -118,10 +118,10 @@ if __name__ == "__main__":
     R = ["\\begin{tabular}{lrrrrrrr}\\toprule", "Error vector $\\varepsilon$ & $\\mu_e$ & $\\rho_e$ & $\\eta$ & $\\nu_\\ast$ & required $\\nu$: mean & 95\\,\\% / 99\\,\\% / max & coverage at $\\nu_\\ast$\\\\\\midrule"]
     for name, o in out["prop_b"].items():
         R.append(f"{name} & {o['mu_e']:.2f} & {o['rho_e']:.0f} & {o['eta']:.2f} & {o['nu_star']:.2f} & {o['req_mean']:.2f} & {o['req_q95']:.2f} / {o['req_q99']:.2f} / {o['req_max']:.2f} & {o['coverage_at_nu_star']*100:.1f}\\,\\%\\\\")
-    R += ["\\bottomrule", "\\end{tabular}"]; open("../report/results/theory_propb_table.tex", "w").write("\n".join(R) + "\n")
+    R += ["\\bottomrule", "\\end{tabular}"]; open("results/theory_propb_table.tex", "w").write("\n".join(R) + "\n")
     A = ["\\begin{tabular}{lrrrrrrr}\\toprule", "Scenario & stalled / runs & at $c=0$ & median $\\nu_0$ & median $|T|$ & median $a_\\Sigma$ & max $\\dfrac{a_\\Sigma}{\\kappa_\\nu^2|T|}$ & never-stall bound on $\\nu$\\\\\\midrule"]
     for sc in SC:
         sub = [r for r in rows if r["scen"] == sc[0]]; stl = [r for r in sub if r["stalled"] and "bound_ok" in r]
         if not stl: continue
         A.append(f"{sc[0]} & {sum(r['stalled'] for r in sub)} / {len(sub)} & {sum(r['S_size']==0 for r in stl)} & {np.median([r['nu0'] for r in sub]):.2f} & {np.median([r['T_size'] for r in stl]):.0f} & {np.median([r['a_Sigma'] for r in stl]):.3f} & {max(r['a_Sigma'] / r['kappa2_T'] for r in stl):.2f} & $\\nu<{np.median([r['bound_nu'] for r in stl]):.2f}$\\\\")
-    A += ["\\bottomrule", "\\end{tabular}"]; open("../report/results/theory_thma_table.tex", "w").write("\n".join(A) + "\n")
+    A += ["\\bottomrule", "\\end{tabular}"]; open("results/theory_thma_table.tex", "w").write("\n".join(A) + "\n")

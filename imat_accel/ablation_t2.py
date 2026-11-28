@@ -1,7 +1,8 @@
 """Ablation: is the gain from the threshold (T2) or from CG (M2)?  Same protocol as bench.py."""
 import json, numpy as np
 from imat_accel import *
-from bench import SCEN, TUNE, TEST, ALPHAS, NU_GRID, tune, evaluate
+from config import SCEN, TUNE, TEST, ALPHAS, NU_GRID
+from bench import tune, evaluate
 NU = NU_GRID
 V = {
  "T1+plain (M0s)":      [("run", dict(method="plain", lam=1.8, alpha=a)) for a in ALPHAS],

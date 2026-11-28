@@ -4,22 +4,7 @@ Writes results/bench.json.      python bench.py"""
 import json, os, sys, numpy as np
 from imat_accel import *
 
-TUNE, TEST = list(range(100, 108)), list(range(20))
-MAXIT = 300
-ALPHAS = [0.05, 0.07, 0.1, 0.14, 0.2, 0.28, 0.4, 0.57, 0.8]   # sqrt(2) spacing (was factor 2)
-NU_GRID = (0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.4, 1.6)               # safety factor of T2 (was 0.5, 1, 2, 4)
-DELTA_GRID = (1, 2, 3, 4, 6)                                      # growth of T3 in coefficients per iteration (was 1, 2, 4)
-
-# name: (make_problem kwargs, target dB)
-SCEN = {
-    "S1a sparse K=30":          (dict(K=30, p=0.3, amp="flat"), 40),
-    "S1b sparse K=60":          (dict(K=60, p=0.3, amp="flat"), 40),
-    "S1c separated mags K=40":  (dict(K=40, p=0.3, amp="geom"), 40),
-    "S1d compressible q=1.2":   (dict(p=0.4, amp="powerlaw", q=1.2), 20),
-    "S3a low-pass support K=40": (dict(K=40, p=0.3, amp="flat", support="lowpass"), 40),
-    "S3b burst loss K=30":      (dict(K=30, p=0.4, amp="flat", mask_kind="burst"), 40),
-    "S4 filtered (fc=0.35N)":   (dict(K=30, p=0.4, amp="flat", cutoff=0.35), 40),
-}
+from config import TUNE, TEST, MAXIT, ALPHAS, NU_GRID, DELTA_GRID, SCEN      # shared protocol constants (see config.py)
 METHODS = {   # name -> [(runner, kwargs), ...] = tuning grid
     "M0s (lam=1.8)":    [("run", dict(method="plain", lam=1.8, alpha=a)) for a in ALPHAS],
     "M0 size rule":         [("run", dict(method="plain", lam="size", alpha=a)) for a in ALPHAS],

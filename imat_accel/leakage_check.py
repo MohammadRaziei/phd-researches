@@ -7,7 +7,7 @@ Plain IMAT steps (lam=1.8), noise-free, runs stop at 40 dB.   python leakage_che
 import json, numpy as np
 import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
 from imat_accel import *
-from bench import SCEN, TEST
+from config import SCEN, TEST
 B = json.load(open("results/bench.json"))["res"]; AB = json.load(open("results/ablation_t2.json"))
 LAM, TARGET = 1.8, 40.0
 

@@ -3,7 +3,8 @@
 python stop_more.py  -> results/bench_stop_tuned.json, results/noise_stop.json"""
 import json, sys, numpy as np
 from imat_accel import *
-from bench import SCEN, TEST, TUNE, METHODS
+from config import SCEN, TEST, TUNE
+from bench import METHODS
 from noise_study import oracle_snr, LEVELS, GAP_OK
 EPS = 1e-4; MS = ["M0s (lam=1.8)", "M0", "M2 CG", "T2 residual+M2", "T2 Rich. (M0 step)", "T2+M2 Rich."]
 def stop_run(kw, pr, maxit=300):

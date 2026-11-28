@@ -2,7 +2,7 @@
 Compared with the tuned results already in results/bench.json.  Writes results/bench_p0.json.   python bench_p0.py"""
 import json, numpy as np
 from imat_accel import *
-from bench import SCEN, TEST
+from config import SCEN, TEST
 
 def main():
     old = json.load(open("results/bench.json"))["res"]; out = {}

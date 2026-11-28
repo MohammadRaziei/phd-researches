@@ -3,7 +3,7 @@ Parameters = those tuned in bench.py / noise_study.py (results/*.json). Noise-fr
 both methods). Noise: discrepancy stop, SNR tracking OFF (clean timing).   python speed_compare.py"""
 import json, time, numpy as np
 from imat_accel import *
-from bench import SCEN, TEST
+from config import SCEN, TEST
 B = json.load(open("results/bench.json"))["res"]; N_ = json.load(open("results/noise.json"))["res"]
 T_PAIR = None
 def t_pair(reps=2000):

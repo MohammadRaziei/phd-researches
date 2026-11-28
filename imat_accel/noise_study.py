@@ -1,12 +1,14 @@
 """Noise robustness study. Every method stops by the discrepancy principle ||y-Gc|| <= eta*sigma*sqrt(m) (sigma known),
 i.e. WITHOUT oracle knowledge of the true signal. Quality = SNR gap to least squares on the true support ("oracle-support LS").
 success = stopped within the iteration cap AND gap <= 3 dB.      python noise_study.py"""
-import json, numpy as np
+import json, sys, numpy as np
 import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
 from imat_accel import *
-from bench import SCEN, TUNE, TEST, ALPHAS
+from config import SCEN, TUNE, TEST, ALPHAS
 
-LEVELS = [40, 30, 20, 10]; GAP_OK = 3.0; ETA = 1.1; DOF = True      # DOF=False, ETA=1.2 reproduces the naive rule (results/noise_naive.json)
+NAIVE = sys.argv[1:] == ["naive"]      # `python noise_study.py naive`: first-version stop rule (no degrees-of-freedom correction, eta = 1.2); writes only results/noise_naive.json and the *_naive figures
+SUF = "_naive" if NAIVE else ""
+LEVELS = [40, 30, 20, 10]; GAP_OK = 3.0; ETA = 1.2 if NAIVE else 1.1; DOF = not NAIVE
 SC4 = ["S1a sparse K=30", "S1b sparse K=60", "S3a low-pass support K=40", "S4 filtered (fc=0.35N)"]
 NU = [0.75, 0.9, 1.0, 1.1, 1.25, 1.5, 2.0]; TH = [0.5, 0.7, 0.85]
 METH = {
@@ -90,8 +92,9 @@ def main():
         for e in etas:
             G, P, OK = evaluate(kind, kw, scen, TEST, eta=e); gp.append(float(np.median(G))); sc.append(float(OK.mean()))
         extra[f"eta|{mn}"] = dict(eta=etas, gap=gp, succ=sc)
-    json.dump(dict(res={sn: {str(L): v for L, v in d.items()} for sn, d in res.items()}, extra=extra), open("results/noise.json", "w"), indent=1)
-    figures(res, extra); table(res)
+    json.dump(dict(res={sn: {str(L): v for L, v in d.items()} for sn, d in res.items()}, extra=extra), open(f"results/noise{SUF}.json", "w"), indent=1)
+    figures(res, extra)
+    if not NAIVE: table(res)
 
 def figures(res, extra):
     fig, axs = plt.subplots(4, 4, figsize=(15, 12.5), sharex=True)
@@ -105,7 +108,7 @@ def figures(res, extra):
         axs[0, j].axhline(GAP_OK, color="k", ls=":", lw=1); axs[0, j].set_title(sn); axs[2, j].set_yscale("log"); axs[3, j].set_xlabel("sample noise level (SNR, dB)"); axs[3, j].axhline(GAP_OK, color="k", ls=":", lw=1)
     axs[0, 0].set_ylabel("SNR gap to oracle-support LS (dB)\nmedian, IQR  (lower = better)"); axs[1, 0].set_ylabel(f"success rate  (higher is better)\n(stopped and gap $\\leq${GAP_OK:.0f} dB)"); axs[2, 0].set_ylabel("transform pairs at stop (median)\n(lower is better)"); axs[3, 0].set_ylabel("attainable gap (dB): best SNR on the run,\noracle stop, not a real rule  (lower is better)")
     axs[0, 0].legend(fontsize=7, ncol=2); axs[0, 0].invert_xaxis()
-    fig.tight_layout(); fig.savefig("figures/fig_noise_robust.png", dpi=200, bbox_inches="tight"); plt.close(fig)
+    fig.tight_layout(); fig.savefig(f"figures/fig_noise_robust{SUF}.png", dpi=200, bbox_inches="tight"); plt.close(fig)
     fig, axs = plt.subplots(2, 2, figsize=(11, 7.5))
     for L, ls in ((30, "-"), (10, "--")):
         for mn in ("T2", "T2+CG"):
@@ -119,7 +122,7 @@ def figures(res, extra):
         d = extra[key]; names = list(d); ax.bar(range(len(names)), [d[n]["gap_med"] for n in names], color=[COL[n] for n in names])
         ax.errorbar(range(len(names)), [d[n]["gap_med"] for n in names], [[d[n]["gap_med"] - d[n]["gap_q"][0] for n in names], [d[n]["gap_q"][1] - d[n]["gap_med"] for n in names]], fmt="none", ecolor="k", capsize=3, lw=1)
         ax.set_xticks(range(len(names))); ax.set_xticklabels(names, rotation=20, fontsize=8); ax.set_ylabel("SNR gap to oracle after fixed budget (dB)\n(lower is better)"); ax.set_title(t); ax.axhline(GAP_OK, color="k", ls=":", lw=1)
-    fig.tight_layout(); fig.savefig("figures/fig_noise_extra.png", dpi=200, bbox_inches="tight"); plt.close(fig)
+    fig.tight_layout(); fig.savefig(f"figures/fig_noise_extra{SUF}.png", dpi=200, bbox_inches="tight"); plt.close(fig)
 
 def table(res):
     for L in (30, 10):
@@ -133,7 +136,6 @@ def table(res):
             out.append(sn.split(" ")[0] + " " + sn.split(" ")[1] + " & " + " & ".join(cells) + "\\\\")
         out.append("\\bottomrule\\end{tabular}"); open(f"results/noise_table_{L}.tex", "w").write("\n".join(out))
 if __name__ == "__main__":
-    import sys
     if sys.argv[1:] == ["peaks"]:      # add attainable-gap data to an existing results/noise.json
         d = json.load(open("results/noise.json")); res = {sn: {int(L): v for L, v in dd.items()} for sn, dd in d["res"].items()}
         res = peaks(res); d["res"] = {sn: {str(L): v for L, v in dd.items()} for sn, dd in res.items()}; json.dump(d, open("results/noise.json", "w"), indent=1); figures(res, d["extra"]); table(res)

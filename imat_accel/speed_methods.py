@@ -4,7 +4,8 @@ methods, so timings include the same bookkeeping); wall-clock = min of 7 interle
 Writes results/speed_methods.json and results/speed_methods_table.tex.      python speed_methods.py"""
 import json, time, numpy as np
 from imat_accel import *
-from bench import SCEN, TEST, run_cfg as _run_cfg
+from config import SCEN, TEST
+from bench import run_cfg as _run_cfg
 def run_cfg(kind, kw, pr, tgt):
     if kind == "p0":
         with np.errstate(all="ignore"): return run_p0(pr, target_db=tgt)

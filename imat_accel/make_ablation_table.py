@@ -1,4 +1,4 @@
-"""results/ablation_t2.json -> ../report/results/ablation_table.tex  (bold = smallest median among entries with success >= 90 %).   python make_ablation_table.py"""
+"""results/ablation_t2.json -> results/ablation_table.tex  (bold = smallest median among entries with success >= 90 %).   python make_ablation_table.py"""
 import json
 import numpy as np
 d = json.load(open("results/ablation_t2.json")); p0 = json.load(open("results/bench_p0.json"))
@@ -17,4 +17,4 @@ for sn, v in d.items():
     name = sn.replace("=", "{=}")
     L.append(name + " & " + " & ".join(cell(v[k][0], v[k][1], best is not None and v[k][0] == best and v[k][1] >= 0.9) for _, k in COLS) + "\\\\")
 L.append("\\bottomrule\\end{tabular}")
-open("../report/results/ablation_table.tex", "w").write("\n".join(L))
+open("results/ablation_table.tex", "w").write("\n".join(L))

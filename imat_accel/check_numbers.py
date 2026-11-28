@@ -1,0 +1,91 @@
+"""Check that the headline numbers written by hand into report/proposal.tex agree with results/*.json.
+
+    python check_numbers.py            exit code 1 if a (non-timing) claim is not found in the tex
+
+Each claim recomputes a number from the results and looks for the exact snippet the text should contain. [timing] claims
+come from wall-clock measurements and are expected to drift when speed_methods.py is rerun (reported as WARN, not FAIL).
+Covered: abstract (oracle-stop and stop-rule ranges, ahead/behind, P0 success), the P0 / Richardson paragraphs of Sec. 11,
+the speed paragraph and the numerical checks of Theorem A / Proposition B. Numbers in other sections are not checked."""
+import itertools, json, os, sys
+import numpy as np
+from config import SCEN, RES
+
+TEX = open(os.path.join("..", "report", "proposal.tex")).read()
+J = lambda n: json.load(open(f"{RES}/{n}.json"))
+BENCH, P0, STOP, TH, SPD = J("bench")["res"], J("bench_p0"), J("bench_stop_tuned"), J("theory_checks"), J("speed_methods")
+S = list(SCEN)                       # S1a, S1b, S1c, S1d, S3a, S3b, S4
+SH = {sn: sn.split()[0] for sn in S}
+M0S, M0, M0SZ, T2, T2R, T2CR = "M0s (lam=1.8)", "M0", "M0 size rule", "T2 residual+M2", "T2 Rich. (M0 step)", "T2+M2 Rich."
+claims, results = [], []
+
+
+def med_succ(pairs):
+    v = np.array([np.nan if x is None else x for x in pairs], float); ok = ~np.isnan(v)
+    return (float(np.median(v[ok])) if ok.any() else np.inf), float(ok.mean())
+
+
+B = {sn: {m: med_succ(BENCH[sn][m]["pairs"]) for m in BENCH[sn]} for sn in S}
+def base(sn): return min([B[sn][m][0] for m in (M0S, M0SZ, M0) if B[sn][m][1] >= 0.9] or [np.inf])      # baseline M0* as in experiments.tables()
+def claim(label, snippet, timing=False): claims.append((label, snippet, timing))
+def r1(x): return f"{x:.1f}"
+
+
+# ---- abstract: oracle-stop ratios against M0s, ahead / behind against M0*, burst loss
+rat = [B[sn][M0S][0] / B[sn][T2][0] for sn in S]
+claim("abstract: T2+CG vs M0s, oracle stop", f"${r1(min(rat))}$--${r1(max(rat))}\\times$ fewer transform pairs than M0s")
+st = {sn: STOP[sn] for sn in S}; rs = [st[sn][M0S]["med_pairs"] / st[sn][T2]["med_pairs"] for sn in S]
+claim("abstract: T2+CG vs M0s, stop rule of the published code", f"${r1(min(rs))}$--${r1(max(rs))}\\times$ fewer when all methods use the stop rule")
+vs = {SH[sn]: base(sn) / B[sn][T2][0] for sn in S if np.isfinite(base(sn))}
+ahead = sorted(v for v in vs.values() if v >= 1.5); behind = sorted(v for v in vs.values() if v < 1)
+claim("abstract: ahead of M0* by", f"ahead by ${r1(min(ahead))}$--${r1(max(ahead))}\\times$ in three scenarios ({', '.join(k for k, v in vs.items() if v >= 1.5)})".replace("S1b, S1d, S4", "S1b, S1d, S4"))
+claim("abstract: behind M0* by", f"behind by ${round((1 - max(behind)) * 100):d}$--${round((1 - min(behind)) * 100):d}\\,\\%$")
+claim("abstract: burst loss T2+CG vs M0", f"(${B[S[5]][T2][0]:.1f}$ against ${B[S[5]][M0][0]:.1f}$ pairs)")
+nsucc = sum(1 for sn in S if np.mean([x is not None for x in P0[sn]["pairs"]]) > 0)
+claim("abstract: P0 succeeds in four of seven", {4: "succeed in only four of seven"}.get(nsucc, f"succeed in only {nsucc} of seven"))
+sr = [int(round(100 * np.mean([x is not None for x in P0[sn]["pairs"]]))) for sn in S]
+claim("Sec. 11: P0 success rates (bench table)", "$" + "$, $".join(map(str, sr[:-1])) + f"$ and ${sr[-1]}\\,\\%$")
+
+# ---- Sec. 11: Richardson variants and P0 against M0 / M0*
+claim("Richardson: T2 Rich. S1c", f"$1.33\\times$ fewer pairs in S1c (${B[S[2]][T2R][0]:.0f}$ against ${B[S[2]][M0][0]:.0f}$)" if abs(B[S[2]][M0][0] / B[S[2]][T2R][0] - 1.33) < 0.01 else "S1c ratio changed")
+claim("Richardson: T2 Rich. S1d", f"${r1(B[S[3]][M0][0] / B[S[3]][T2R][0])}\\times$ fewer in S1d (${B[S[3]][T2R][0]:.0f}$ against ${B[S[3]][M0][0]:.0f}$)")
+claim("Richardson: T2 Rich. S4 vs M0*", f"${base(S[6]) / B[S[6]][T2R][0]:.2f}\\times$ fewer in S4")
+claim("Richardson: T2+M2 Rich. S4", f"(${B[S[6]][T2CR][0]:.1f}$ pairs, ${base(S[6]) / B[S[6]][T2CR][0]:.2f}\\times$)")
+claim("Richardson: S3a pairs", f"both need ${B[S[4]][T2R][0]:.0f}$ pairs (${B[S[4]][T2R][1] * 100:.0f}\\,\\%$) against ${B[S[4]][M0][0]:.0f}$ (${B[S[4]][M0][1] * 100:.0f}\\,\\%$) for M0")
+claim("stop: Richardson variants slower than M0 (S1b)", f"S1b (${STOP[S[1]][T2R]['med_pairs']:.0f}$ against ${STOP[S[1]][M0]['med_pairs']:.0f}$ pairs)")
+claim("stop: Richardson variants slower than M0 (S3a)", f"S3a (${STOP[S[4]][T2R]['med_pairs']:.0f}$ against ${STOP[S[4]][M0]['med_pairs']:.1f}$)")
+claim("stop: M0 / T2+M2 smallest ratio", f"$M0/\\text{{T2+M2}}\\ge{min(STOP[sn][M0]['med_pairs'] / STOP[sn][T2]['med_pairs'] for sn in S):.2f}$")
+p0r = {SH[sn]: STOP[sn]["P0"]["med_pairs"] / STOP[sn][T2]["med_pairs"] for sn in S if STOP[sn]["P0"]["med_pairs"]}
+claim("stop: P0 / T2+M2 ratios", f"needs ${p0r['S3b']:.2f}$ (S3b), ${r1(p0r['S1a'])}$ (S1a), ${r1(p0r['S3a'])}$ (S3a, $25\\,\\%$ success) and ${r1(p0r['S1b'])}\\times$ (S1b, $35\\,\\%$)")
+
+# ---- numerical checks of Theorem A / Proposition B
+rows, z = TH["theorem_a"], TH["zero_stall_agreement"]; stl = [r for r in rows if r["stalled"]]; chk = [r for r in stl if "bound_ok" in r]
+claim("theory: stalled runs", f"Of {len(rows)} runs ${len(stl)}$ stall")
+claim("theory: bound holds", f"holds in ${sum(r['bound_ok'] for r in chk)}$ of ${len(chk)}$")
+claim("theory: stalled at c=0", f"${z['stalled_at_zero']}$ of the ${z['stalled']}$ stalled iterates have an empty support")
+claim("theory: nu0 agreement", f"in ${z['agree']}$ of ${z['runs']}$ cases")
+claim("theory: stationarity ratio", f"largest off-support ratio ${max(r['off_over_kappa'] for r in chk):.4f}\\le1$")
+claim("theory: max a/(kappa^2|T|)", f"\\le{max(r['a_Sigma'] / r['kappa2_T'] for r in chk):.2f}$")
+pb = list(TH["prop_b"].values())
+claim("theory: nu_* range", f"$\\nu_\\ast\\approx{min(o['nu_star'] for o in pb):.1f}$--${max(o['nu_star'] for o in pb):.1f}$")
+claim("theory: required nu mean", f"has mean ${np.mean([o['req_mean'] for o in pb]):.2f}$")
+claim("theory: DCT identity error", f"to ${TH['identity']['max_abs_error'] * 1e14:.0f}\\cdot10^{{-14}}$")
+
+# ---- speed paragraph [timing]
+M = list(SPD.values()); tp = [d[m]["ms"] * 1e3 / d[m]["pairs"] for d in M for m in d if d[m]["ms"]]
+tot = agree = 0
+for d in M:
+    for a, b in itertools.combinations([m for m in d if d[m]["ms"]], 2):
+        pa, pb_ = d[a]["pairs"], d[b]["pairs"]
+        if max(pa, pb_) / min(pa, pb_) > 1.3: tot += 1; agree += (pa < pb_) == (d[a]["ms"] < d[b]["ms"])
+claim("speed: time per pair", f"${min(tp):.0f}$--${max(tp):.0f}\\,\\mu$s in the {len(tp)} cells with a success (median ${np.median(tp):.0f}\\,\\mu$s)", True)
+claim("speed: time follows pairs", f"({agree} of {tot} comparisons", True)
+
+bad = []
+for label, snip, timing in claims:
+    ok = snip in TEX
+    results.append((label, ok, timing));
+    if not ok: bad.append((label, snip, timing))
+hard = [b for b in bad if not b[2]]
+print(f"check_numbers: {len(claims)} claims, {len(claims) - len(bad)} found in proposal.tex, {len(hard)} FAIL, {len(bad) - len(hard)} WARN (timing)")
+for label, snip, timing in bad: print(f"  {'WARN' if timing else 'FAIL'}  {label}\n        expected snippet: {snip}")
+sys.exit(1 if hard else 0)

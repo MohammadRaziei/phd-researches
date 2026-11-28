@@ -1,8 +1,8 @@
-"""Builds report/results/p0_table.tex, report/results/lena_table.tex and report/figures/fig_lena_p0.png from
+"""Builds results/p0_table.tex, results/lena_table.tex and figures/fig_lena_p0.png from
 results/bench.json, results/bench_p0.json, results/lena_p0.json.    python make_p0_report.py"""
 import json, numpy as np, matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
-from bench import SCEN
-REP = "../report/"
+from config import SCEN
+REP = ""
 old = json.load(open("results/bench.json"))["res"]; p0 = json.load(open("results/bench_p0.json")); ln = json.load(open("results/lena_p0.json"))
 
 def stat(lst):

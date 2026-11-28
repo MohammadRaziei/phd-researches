@@ -1,0 +1,40 @@
+# imat_accel: code layout
+
+```
+imat_accel.py     methods: Problem, make_problem, run (M0..M4, T1..T3), run_m5, run_p0        (library, no I/O)
+config.py         paths and the protocol constants shared by every experiment (seeds, grids, scenarios)
+tests.py          unit tests (adjointness, Chebyshev bound, CG vs least squares)
+run_all.py        runs the experiment chain in dependency order, re-running only what is stale
+sync_report.py    copies the assets proposal.tex uses from results/, figures/ to ../report/ (single manifest)
+check_numbers.py  recomputes the headline numbers written by hand into the tex and looks for them there
+check_unchanged.py  compares results/ figures/ with a reference copy (use before/after a refactor)
+```
+Experiment scripts (one job each; each writes only to `results/` and `figures/`):
+
+| group | scripts |
+|---|---|
+| benchmark | `bench.py`, `bench_p0.py`, `ablation_t2.py`, `bench_stop.py`, `stop_more.py` |
+| noise / speed | `noise_study.py`, `speed_compare.py`, `speed_methods.py` |
+| T2 safety factor | `nu_sensitivity.py`, `stall_guard.py`, `theory_checks.py` |
+| figures + bench tables | `experiments.py` |
+| tables from json | `make_ablation_table.py`, `make_p0_report.py`, `make_speed_table.py`, `make_stop_table.py` |
+| optional (not in the default chain) | `leakage_check.py`, `lena_p0.py`, `lena_q2.py`, `noise_study.py naive` |
+
+## Everyday use (run from `imat_accel/`)
+```
+python run_all.py --list         what is stale and why
+python run_all.py                re-run stale core steps, then sync_report
+python run_all.py --all          also the optional steps
+python run_all.py --force bench  recompute one step from scratch (deletes its outputs first)
+python check_numbers.py          do the numbers in proposal.tex still match results/ ?
+python sync_report.py --check    is report/ in sync with results/ and figures/ ?
+cd ../report && latexmk -pdf proposal.tex      (or: python run_all.py --pdf)
+```
+Dependencies are explicit in `run_all.py` (e.g. `experiments` reads `bench.json` and `bench_p0.json`, so it runs after `bench_p0`).
+A step is stale when an output is missing or older than its script, `imat_accel.py`, `config.py` or an input. **This uses file times, so after `git clone`, `git pull` or `git apply` they are arbitrary: treat `--list` as unreliable then and use `--force` (or `--force <step>`) when in doubt.**
+
+## Conventions
+- Change a seed set, grid or scenario only in `config.py`. Parameters tuned per scenario live in `results/bench.json`; scripts that need them read them by method name (a renamed method makes `leakage_check.py` stale: run `run_all.py --list`).
+- Runs are deterministic (seeded); only `speed_compare` and `speed_methods` (wall clock) differ between runs.
+- `bench.py` and `stop_more.py` are incremental (methods already present are kept); `--force` recomputes from scratch.
+- After changing code or grids: `run_all.py` -> `check_numbers.py` -> fix the hand-written numbers it reports -> rebuild the PDF.
