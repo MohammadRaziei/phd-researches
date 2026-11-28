@@ -1338,6 +1338,23 @@ of Conjecture~1; it is not needed for the argument above.
 
 \section*{Status, assessment and outlook (added)}
 
+\paragraph{18d. $\alpha>1$ is necessary, and where Conjecture~25 stands (added 28 November 2026).}
+\emph{Rigorous modulo one cited theorem.} Graham and Ringrose \cite{grahamringrose1990} proved that there is an absolute $c>0$ such that for infinitely many primes $q$ every
+integer $1\le n\le c\log q\,\log\log\log q$ is a quadratic residue modulo $q$; Alon and Peres \cite{alonperes1992} remark that this also holds for primes $q\equiv3\pmod4$.
+(I have seen both statements only in secondary sources, in search snippets, not in the original papers; so this paragraph is conditional on the statement for $q\equiv3\pmod4$.)
+For such a prime put $N=\lfloor c\log q\,\log\log\log q\rfloor$, $w=\lfloor(N-1)/2\rfloor$. The run $\{1,\dots,2w+1\}$ has $\chi\equiv+1$, so Theorem~\ref{thm:runs} gives, for every $k\le q$ and $\delta<1$,
+\[
+\RIP(k,\delta)\ \text{fails whenever}\ k>\tfrac4{\pi(1-\delta)}\cot\tfrac{\pi w}q,\quad\text{in particular for}\quad k>\tfrac{4q}{\pi^2(1-\delta)\,w}
+=\bigl(\tfrac{8}{\pi^2c(1-\delta)}+o(1)\bigr)\,\tfrac{q}{\log q\,\log\log\log q}.
+\]
+Hence, for the matrix of Construction~1 with $q\equiv3\pmod4$, there are infinitely many $q$ whose RIP order is $o\bigl(q/\log q\bigr)$ for each fixed $\delta<1$.
+Consequently no statement ``$(K,\delta)$-RIP for all $K\le Cq/\log q$ and all large $q$'' (the case $\alpha=1$ of Conjecture~25 of \cite{bfmw2013road}) can hold for this matrix: $\alpha>1$ is necessary, not just $\alpha\ge1$.
+For the Paley ETF with $p\equiv1\pmod4$ the same conclusion needs Remark~(i) of Paragraph~18c (normalisation not re-checked) and the Graham--Ringrose statement for $p\equiv1\pmod4$ (not checked).
+
+\emph{What is not proved, and why it is hard.} Conjecture~25 itself (RIP of order $q/\log^{\alpha}q$ for some $\alpha$) is open. By \cite{magsino2020lp} (I read only the abstract/introduction snippet) a RIP of order $q^{1/2+\varepsilon}$ for the Paley ETF
+would imply $\omega(G_p)\le p^{1/2-\varepsilon'}$ for the clique number of the Paley graph, a well-known open problem (the best unconditional bound is of order $\sqrt p$ \cite{hanson2021refined}).
+Nothing in this note changes that; the results above are all on the negative side (upper bounds for the RIP order), plus $\mathrm{RIP}(k,\delta)$ for $k\le\frac\pi2\delta\sqrt q$ (Theorem~\ref{thm:upper}).
+
 \paragraph{19. Status ledger.}
 \begin{table}[H]
 \centering
@@ -1371,6 +1388,8 @@ $\tr(\bm A_S^4)\le Ck^3$ for $k\asymp q^{2/3}$ (item~7)
  & numerically plausible for $q\le4003$; open & items~5, 9--12 \\
 Any RIP of the Paley matrix beating $\sqrt q$ (unconditionally)
  & \textbf{open}; conditional on Paley graph conjecture \cite{satake2021paley} (other explicit matrices: see item~25) & Literature search, item~25 \\
+$\alpha>1$ is necessary in Conjecture~25 (runs of length $\gg\log q\,\log\log\log q$ at infinitely many $q$)
+ & \textbf{proved modulo} the Graham--Ringrose theorem for $q\equiv3\pmod4$ (not read in the original); for $p\equiv1\pmod4$ also modulo Remark~18c(i) & item~18d \\
 Lean check of the refutation of Conjecture~1 for fixed $q$
  & \textbf{done} for $q=1019,2003,4003,8011$ (\texttt{Bridge.lean} on top of \texttt{Gram.lean}, \texttt{Spec.lean}; author's \texttt{lake build} succeeded, 27 Nov 2026), for every primitive $\psi$; $q=4003,8011$ via \texttt{native\_decide} (axioms \texttt{Lean.ofReduceBool}, \texttt{Lean.trustCompiler} recorded, see item~8) & item~8, \texttt{codes/lean/ripproof/RIPProof} \\
 Lean proofs of Thm.~\ref{thm:upper}, Thm.~\ref{thm:runs}

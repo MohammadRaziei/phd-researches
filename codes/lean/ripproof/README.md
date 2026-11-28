@@ -57,3 +57,9 @@ the standard one is an instance via `ZMod.isPrimitive_stdAddChar` (`Mathlib.Anal
 ## NEW (27 Nov 2026) — `Std.lean`: `lake build RIPProof.Std` **succeeded** (author's machine); axioms printed for `q1019_fails_std` (propext, Classical.choice, Quot.sound) and `q8011_fails_std` (+ Lean.ofReduceBool, Lean.trustCompiler)
 `lake build RIPProof.Std`. Plugs Mathlib's `ZMod.stdAddChar` (`j ↦ exp(2πi j/q)`, `ZMod.stdAddChar_coe`) into `Bridge.lean`:
 `q1019_fails_std … q8011_fails_std : RIPFails q ⌊q/15⌋ ZMod.stdAddChar`. Needs `import Mathlib.Analysis.Fourier.ZMod` (in the Mathlib cache).
+
+## NEW (28 Nov 2026) — `Trig.lean`: written, **NOT yet compiled**
+`lake build RIPProof.Trig`. Step 1 of formalising Theorem 4: `csc_sq_step`, `csc_sq_tail`, `csc_sq_tail_le`
+(`∑_{m=w+1}^{M} h/sin²(m h) ≤ cot(w h)` for `1 ≤ w ≤ M`, `M h ≤ π/2`; elementary, from `h ≤ tan h` and telescoping; replaces the integral comparison of tex Lemma `lem:tail`).
+Still to do for Theorem 4: Fejér identity `|∑_{l<k} e^{iθ l}|² = sin²(kθ/2)/sin²(θ/2)`, the `ZMod q` bookkeeping (`valMinAbs`), assembly with `Spec.bias_pos/bias_neg`.
+Not formalisable now: Weil's bound (Lemma `lem:weil`, Corollary `cor:order`) — not in Mathlib as far as I know; hence also the explicit `q = 18191` (needs only Euler's criterion + Theorem 4) and the Dirichlet family (needs Theorem 4 + Dirichlet + reciprocity, all in Mathlib) must wait for Theorem 4.

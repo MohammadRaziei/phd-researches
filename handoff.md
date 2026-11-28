@@ -231,3 +231,9 @@ tex به‌روز شد (بند 8، ledger، بند 25(b)).
 
 # v16: Std.lean کامپایل شد
 `lake build RIPProof.Std` موفق (3000 job). axiom ها: `q1019_fails_std` → propext, Classical.choice, Quot.sound؛ `q8011_fails_std` → بعلاوه‌ی Lean.ofReduceBool و Lean.trustCompiler. برای 2003 و 4003 `_std` axiom چاپ نشد. tex بند 8 به‌روز شد. هنوز صوری نشده: Thm 4 (runs/Weil) و Thm 5.
+
+
+# v17 (28 نوامبر 2026)
+- tex بند 18d: α>1 لازمه (Graham–Ringrose: بی‌نهایت q با run طول ≫ log q·log log log q؛ **فاکتور درست log log log است، نه log log؛ قبلاً اشتباه گفته بودم**). مشروط به این که GR برای q≡3 (mod 4) درست باشه (فقط snippet ثانویه دیدم، متن اصلی نه). وضعیت حدس ۲۵: باز؛ ارتباط با گراف Paley (clique) ذکر شد.
+- `RIPProof/Trig.lean`: گام ۱ صوری‌سازی Thm 4 (کران دُم cot، بدون انتگرال)؛ **کامپایل‌نشده**. بعدی: هویت فژر، ZMod/valMinAbs، سرهم‌کردن با `Spec.bias_*`.
+- Weil تو Mathlib نیست (تا جایی که می‌دانم) ⇒ Lemma 3 و Cor 4 صوری نمی‌شن.
