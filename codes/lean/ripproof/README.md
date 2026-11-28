@@ -22,7 +22,7 @@ Suggested order: (1) `‖M‖ ≥ ‖Mv‖/‖v‖` and RIP monotonicity; (2) Gr
 (4) the Fourier-series step of Theorem 5 (or the zonogon/isoperimetric route); (5) Weil is the hard external input.
 
 
-## NEW (27 Nov 2026) — `Spec.lean`, `Gram.lean`: written, **NOT compiled, contain `sorry`** (no result below is verified)
+## NEW (27 Nov 2026) — `Spec.lean`, `Gram.lean`: **compile without errors or `sorry`** (checked by the author with `lake build`, Lean 4.24.0)
 Run (needs Mathlib v4.24.0; with internet: `lake update && lake exe cache get`, then):
 
     lake build RIPProof.Spec        # spectral identity, Parseval, bias bounds
@@ -35,5 +35,14 @@ the standard one is an instance via `ZMod.isPrimitive_stdAddChar` (`Mathlib.Anal
 * `Spec.lean`: `F_expand`, `sum_F` (Parseval), `energy_eq`, `energy_sub` (tex Lemma `lem:spec`), `bias_pos`, `bias_neg` (tex Prop. `prop:bias`).
 * `Gram.lean`: `g_sq` (`g² = -q`), `gauss_shift`, `sum_chi_F`, `skew_form_zero`, `B_decomp`, and `rip_fails_of_cert`:
   a real `v` supported on `S` with `q‖v‖² < 4‖X_S v‖²` gives `x` with `|‖Φx‖² − ‖x‖²| > ‖x‖²/2`.
-  No `sorry` remain, but nothing has been compiled yet.
-* Still missing: bridge `RIPCert.chi` (bitmask/Euler) ↔ `quadraticChar (ZMod q)`, to connect the certificates of `RIPCert` to `rip_fails_of_cert`.
+  No `sorry` remain; `lake build RIPProof.Gram` succeeds.
+
+## NEW (27 Nov 2026) — `Bridge.lean`: written, **NOT yet compiled** (no result below is verified until `lake build RIPProof.Bridge` succeeds)
+
+    lake build RIPProof.Bridge     # the 4 big kernel computations may take several minutes
+
+* `testBit_sqMask`, `chi_bridge`: `RIPCert.chi q (sqMask q) n` equals the Legendre symbol of `ZMod q`.
+* `CertSum`, `cert_to_fail`: from a finite-sum integer certificate (hypothesis of the same shape as `RIPCert.Cert`) to `RIPFails q k ψ`.
+* `q1019_fails`, `q2003_fails`, `q4003_fails`, `q8011_fails` : `RIPFails q ⌊q/15⌋ ψ` for every primitive additive character `ψ`.
+  `q4003`, `q8011` use `native_decide` (axiom `Lean.ofReduceBool`); check with `#print axioms RIP.q1019_fails`.
+* Not formalised: Theorem 4 (runs / Weil), Theorem 5, the standard `ψ = exp(2πi s/q)` (only `ψ` primitive is assumed).

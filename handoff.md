@@ -200,3 +200,9 @@ cd .. && pdflatex RIP_order && bibtex RIP_order && pdflatex RIP_order && pdflate
 `codes/lean/ripproof/RIPProof/Spec.lean` و `Gram.lean` اضافه شدن. **هیچ‌کدوم کامپایل نشدن** (sandbox دو بار ریستارت شد و بیلد Mathlib نیمه‌کاره موند) و sorry ندارن ولی کامپایل نشدن؛ هیچ ادعای «Lean-verified» ازشون نمی‌شه کرد.
 اجرا: `cd codes/lean/ripproof && lake update && lake exe cache get && lake build RIPProof.Spec RIPProof.Gram`، و خروجی خطاها رو بفرست.
 tex عمداً تغییر نکرد (هنوز می‌گه Gram/Thm 4/Thm 5 صوری نشدن، که درسته).
+
+
+# v11 (27 نوامبر 2026): Lean — Spec و Gram کامپایل شدن؛ Bridge جدید
+- **`Spec.lean` و `Gram.lean`: `lake build` موفق (کاربر اجرا کرد؛ Lean 4.24.0)، بدون `sorry`.** یعنی ماشینی چک شده (برای ψ دلخواه primitive): Parseval، اتحاد طیفی، کران‌های bias، `g²=−q`، و قضیه‌ی `rip_fails_of_cert` (گواهی عدد حقیقی ⇒ شکست RIP با δ=½).
+- **`Bridge.lean`: نوشته شد ولی هنوز کامپایل نشده.** چهار قضیه‌ی `q1019_fails … q8011_fails` رو بعد از `lake build RIPProof.Bridge` موفق می‌شه «Lean-verified» گفت (با `native_decide` برای 4003 و 8011).
+- هنوز صوری نشده: Thm 4 (runs/Weil)، Thm 5، q=18191 بدون Weil، ψ استاندارد.
