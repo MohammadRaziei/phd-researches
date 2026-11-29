@@ -67,3 +67,8 @@ Not formalisable now: Weil's bound (Lemma `lem:weil`, Corollary `cor:order`) —
 ## NEW (28 Nov 2026) — `Fejer.lean`: written, **NOT yet compiled**
 `lake build RIPProof.Fejer`. Step 2 of Theorem 4: `geom_sq_mul_sin_sq_le`: `‖∑_{j<k} exp(iθ j)‖² · sin²(θ/2) ≤ 1` (so the Fejér kernel is `≤ 1/sin²(θ/2)`).
 Remaining for Theorem 4: `ZMod q` bookkeeping (`valMinAbs`, reindexing sums over `ZMod q` / `range k`), assembly with `Spec.bias_pos/bias_neg` and `Trig.csc_sq_tail_le`.
+
+## NEW (28 Nov 2026) — `Trig.lean`, `Fejer.lean`: `lake build` **succeeded** (author's machine). `Runs.lean`: written, **NOT yet compiled**
+`lake build RIPProof.Runs`: Theorem 4 (runs) for `ψ = ZMod.stdAddChar`, without Weil: `run_bound`
+(`k - (4/π)·cot(π w/q) ≤ |‖Φx‖² - ‖x‖²|` for the test vector `x_l = e(-c l/q)`, given `χ ≡ ε` on `c+d`, `|d| ≤ w`) and `run_fails`
+(`RIPFails q k ψs` when `(4/π)·cot(π w/q) < k/2`).  Weil's bound (existence of runs) is *not* formalised.
