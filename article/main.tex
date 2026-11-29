@@ -63,7 +63,7 @@ x_k&=\Psi\,\Hs_{\tau_k}\!\big(\Psi^\top u_{k-1}\big),\label{eq:imat2}\\
 \end{align}
 with relaxation parameter $\lambda$ (the published requirement is $0<\lambda<2$), initial threshold $T_0>0$ and decay rate $\alpha>0$. For a general operator $G$ the data step is $x_{k-1}+\lambda G^\top(y-Gx_{k-1})$. The method has the following structure:
 \begin{itemize}
-  \item The threshold $\tau_k$ is a \emph{clock}: it depends on the iteration counter $k$ only, not on the residual, the noise level or the current support.
+  \item IMAT is a feedback iteration in $x$: the data step feeds the residual $y-Mx_{k-1}$ back at every iteration. The \emph{threshold path} is different: $\tau_k$ is a \emph{clock}, which depends on the iteration counter $k$ only, not on the residual, the noise level or the current support.
   \item The sparsity $K$ is not an input, since the support $S_k=\supp(\Psi^\top x_k)$ is produced by the schedule.
   \item The parameters $(T_0,\alpha,\lambda)$ and a stopping rule have to be supplied, and the cost-optimal $\alpha$ depends on the problem.
 \end{itemize}
@@ -96,7 +96,7 @@ c_k&=\Hs_{\tau_k}\!\big(\Psi^\top x_{k-1}+\lambda\,A^\top r_{k-1}\big),\\
 S_k&=\supp(c_k),\\
 x_k&=\begin{cases}\Psi_{S_k}\hat c\ \text{ from \cref{eq:normal}},&S_k=S_{k-1},\\ \Psi c_k,&\text{otherwise.}\end{cases}\label{eq:rescue}
 \end{align}
-The formulation of the problem therefore changes in two places with respect to \cref{eq:imat1,eq:imat2,eq:imat3}: the open-loop schedule is replaced by the closed loop through $\norm{r_{k-1}}$, and the Richardson iteration on a fixed support is replaced by an exact least-squares solve on it. \Cref{fig:blocks} shows both iterations side by side.
+The formulation of the problem therefore changes in two places with respect to \cref{eq:imat1,eq:imat2,eq:imat3}: the open-loop threshold schedule is replaced by a threshold that is closed through $\norm{r_{k-1}}$, and the Richardson iteration on a fixed support is replaced by an exact least-squares solve on it. \Cref{fig:blocks} shows both iterations side by side.
 
 \begin{figure*}[!t]
 \centering
@@ -115,6 +115,10 @@ The formulation of the problem therefore changes in two places with respect to \
 \node[blk] (a5) at (8.7,0) {$\Psi$};
 \node (a6) at (10.4,0) {$x_k$};
 \node[clk,text width=4.4cm] (a7) at (6.7,1.7) {$\tau_k=T_0e^{-\alpha(k-1)}$\\[-1pt]{\scriptsize clock: depends on $k$ only}};
+\node (a0) at (2.3,1.5) {$y$};
+\draw[->] (a0) -- (a2.north);
+\draw[->,dashed] (a6.east) -- ++(0.6,0) |- (0,-1.0) -- (a1.south);
+\node[above,font=\scriptsize] at (5.3,-1.0) {iteration feedback $x_k\to x_{k-1}$};
 \draw[->] (a1) -- (a2);
 \draw[->] (a2) -- (a3);
 \draw[->] (a3) -- (a4);
@@ -123,7 +127,7 @@ The formulation of the problem therefore changes in two places with respect to \
 \draw[->] (a7) -- (a4);
 
 % ---------------- (b) RESCUE ----------------
-\node[anchor=west,font=\small\bfseries] at (-0.6,-1.6) {(b) RESCUE};
+\node[anchor=west,font=\small\bfseries] at (-0.6,-2.0) {(b) RESCUE};
 \node (b1) at (0,-4.5) {$x_{k-1}$};
 \node[blk] (b2) at (2.3,-4.5) {gradient step};
 \node[blk] (b3) at (4.7,-4.5) {$\Psi^\top$};
@@ -139,12 +143,17 @@ The formulation of the problem therefore changes in two places with respect to \
 \draw[->] (b4) -- (b5);
 \draw[->] (b5) -- (b6);
 \draw[->] (b1.north) |- (b7.west);
+\node (b0) at (2.3,-1.5) {$y$};
+\draw[->] (b0) -- (b7.north);
+\draw[->] (b7.south) -- (b2.north);
+\draw[->,dashed] (b6.east) -- ++(0.6,0) |- (0,-7.1) -- (b1.south);
+\node[below,font=\scriptsize] at (5.3,-7.1) {iteration feedback $x_k\to x_{k-1}$};
 \draw[->] (b7) -- (b8);
 \draw[->] (b8) -- (b4);
 \draw[->] (b4.south) -- (b9.north);
 \draw[->] (b9.east) -| (b6.south);
 \end{tikzpicture}
-\caption{One iteration of (a) IMAT, \cref{eq:imat1,eq:imat2,eq:imat3}, and (b) RESCUE, \cref{eq:rescue}. In IMAT the threshold is an open-loop clock; in RESCUE it is closed through the residual, and when the support repeats the coefficients on it are obtained by conjugate gradients. Both use one transform pair per iteration (per CG step in the CG block).}\label{fig:blocks}
+\caption{One iteration of (a) IMAT, \cref{eq:imat1,eq:imat2,eq:imat3}, and (b) RESCUE, \cref{eq:rescue}. Both are feedback iterations in $x$ (dashed). In IMAT the data step uses the residual, but the threshold path is an open-loop clock; in RESCUE the threshold is closed through the residual as well, and when the support repeats the coefficients on it are obtained by conjugate gradients. Both use one transform pair per iteration (per CG step in the CG block).}\label{fig:blocks}
 \end{figure*}
 
 \subsection{What the Closed Loop Looks For}
