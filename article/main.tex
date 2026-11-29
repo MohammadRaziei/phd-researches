@@ -110,6 +110,12 @@ We keep the setting of \cref{eq:model} and the property that $K$ is unknown, and
   \item reaches a given accuracy with fewer transform pairs than IMAT, again counted in transform pairs.
 \end{enumerate}
 
+\emph{Universal threshold.} For $N$ coefficients contaminated by independent Gaussian noise of standard deviation $\sigma$, Donoho and Johnstone showed that the threshold $\sigma\sqrt{2\ln N}$ removes the pure-noise coefficients with high probability, and it is therefore called the universal threshold \cite{DJ94,Don95}. The same idea applies here, with a different noise source. At an iterate with error $\varepsilon=c^\star-c$, $e=\Psi\varepsilon$, a coefficient $j$ outside the error support receives before thresholding only the leakage caused by the random mask,
+\[
+\lambda(A^\top r)_j=\lambda\sum_t(\omega_t-p)\,\Psi_{tj}\,e_t,
+\]
+which has mean zero and variance $\lambda^2p(1-p)\,w_j\norm e^2/N$, where $w_j$ is the weight of \cref{lem:dct} (equal to one for a flat energy profile of $e$). Since $\norm{r}^2=\sum_t\omega_te_t^2\approx p\norm e^2$, its standard deviation is about $\lambda\sqrt{(1-p)/N}\,\norm r$, a quantity that the iteration observes. The noise level of the universal threshold is thus replaced by an estimate obtained from the residual; estimating the noise level from the residual norm is also the device used in approximate message passing \cite{DMM09,MMB13}. This is a heuristic motivation, since the leakage is not exactly Gaussian and its terms depend on the iterate; \cref{prop:leak} gives a rigorous sufficient version.
+
 \emph{Residual-scaled threshold.} Write $r_{k-1}=y-Gx_{k-1}$. In place of the clock of \cref{eq:imat3} we use a threshold proportional to the residual,
 \begin{equation}\label{eq:tres}
 \tau_k=\nu\,\sqrt{2\ln N}\;\lambda\,\sqrt{\frac{1-p}{N}}\;\norm{r_{k-1}},
@@ -356,6 +362,10 @@ As $N\to\infty$ with $\delta$ fixed and $\rho_e\gg\ln N/(p(1-p))$, we have $\ell
 % are in report/proposal.tex (tab:propb); the "bound loose by a factor >= 2" statement refers to tab:thma.
 
 \begin{thebibliography}{1}
+\bibitem{DJ94} D.~L.~Donoho and I.~M.~Johnstone, ``Ideal spatial adaptation by wavelet shrinkage,'' \emph{Biometrika}, vol.~81, no.~3, pp.~425--455, 1994.
+\bibitem{Don95} D.~L.~Donoho, ``De-noising by soft-thresholding,'' \emph{IEEE Trans.\ Inf.\ Theory}, vol.~41, no.~3, pp.~613--627, 1995.
+\bibitem{DMM09} D.~L.~Donoho, A.~Maleki, and A.~Montanari, ``Message-passing algorithms for compressed sensing,'' \emph{Proc.\ Natl.\ Acad.\ Sci.\ USA}, vol.~106, no.~45, pp.~18914--18919, 2009.
+\bibitem{MMB13} A.~Mousavi, A.~Maleki, and R.~G.~Baraniuk, ``Parameterless optimal approximate message passing,'' arXiv:1311.0035, 2013.
 \bibitem{Gro93} K.~Gr\"ochenig, ``Acceleration of the frame algorithm,'' \emph{IEEE Trans.\ Signal Process.}, vol.~41, no.~12, pp.~3331--3340, 1993.
 \bibitem{BLM13} S.~Boucheron, G.~Lugosi, and P.~Massart, \emph{Concentration Inequalities: A Nonasymptotic Theory of Independence}. Oxford, U.K.: Oxford Univ. Press, 2013.
 \bibitem{Mau03} A.~Maurer, ``A bound on the deviation probability for sums of non-negative random variables,'' \emph{J.\ Inequal.\ Pure Appl.\ Math.}, vol.~4, no.~1, Art.~15, 2003.
