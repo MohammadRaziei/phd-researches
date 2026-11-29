@@ -106,9 +106,9 @@ lemma F_xrun_le (k : ℕ) (hk : k ≤ q) (c s : ZMod q) (ht1 : 1 ≤ (s - c).val
   have e : (2 * π * t / q) / 2 = (t : ℝ) * (π / q) := by field_simp
   have h1t : (1 : ℝ) ≤ t := by exact_mod_cast ht1
   have hlt : (t : ℝ) < q := by exact_mod_cast htq
-  have hpos : 0 < (t : ℝ) * (π / q) := by positivity
+  have hpos : 0 < (t : ℝ) * (π / q) := mul_pos (by linarith) (div_pos pi_pos hqpos)
   have hltpi : (t : ℝ) * (π / q) < π := by
-    rw [← mul_div_assoc, div_lt_iff₀ hqpos]; nlinarith [pi_pos]
+    rw [← mul_div_assoc, div_lt_iff₀ hqpos]; linarith [mul_pos (sub_pos.2 hlt) pi_pos]
   have hs : Real.sin ((2 * π * t / q) / 2) ≠ 0 := by
     rw [e]; exact (sin_pos_of_pos_of_lt_pi hpos hltpi).ne'
   have hfe := geom_sq_mul_sin_sq_le (2 * π * t / q) k hs
@@ -126,7 +126,7 @@ lemma tail_t (q w : ℕ) [hq : Fact q.Prime] (hq2 : q ≠ 2) (hw1 : 1 ≤ w) (hw
     ∑ t ∈ (range q).filter (fun t => w < t ∧ t + w < q), 1 / Real.sin ((t : ℝ) * h) ^ 2
       ≤ 2 * ((q : ℝ) / π) * cotR ((w : ℝ) * h) := by
   have hqpos : (0 : ℝ) < q := q_pos q
-  have hhpos : 0 < h := by rw [hh]; positivity
+  have hhpos : 0 < h := by rw [hh]; exact div_pos pi_pos hqpos
   have hodd : q % 2 = 1 := by
     rcases (Fact.out : q.Prime).eq_two_or_odd with h2 | h2
     · exact absurd h2 hq2
@@ -134,8 +134,9 @@ lemma tail_t (q w : ℕ) [hq : Fact q.Prime] (hq2 : q ≠ 2) (hw1 : 1 ≤ w) (hw
   obtain ⟨M, hM⟩ : ∃ M : ℕ, q = 2 * M + 1 := ⟨(q - 1) / 2, by omega⟩
   have hMh : (M : ℝ) * h ≤ π / 2 := by
     rw [hh, ← mul_div_assoc, div_le_iff₀ hqpos]
-    have : (2 * M : ℝ) + 1 = q := by exact_mod_cast hM.symm
-    nlinarith [pi_pos]
+    have hq' : (q : ℝ) = 2 * M + 1 := by exact_mod_cast hM
+    rw [hq']
+    linarith [pi_pos]
   have hwM : w ≤ M := by omega
   have hmain := csc_sq_tail_le hhpos w M hw1 hwM hMh
   have hqπ : ((q : ℝ) / π) * h = 1 := by rw [hh]; field_simp
@@ -223,10 +224,10 @@ theorem run_bound (k w : ℕ) (hk : k ≤ q) (hw1 : 1 ≤ w) (hw2 : 2 * w < q) (
       have hsin : 0 < Real.sin (((s - c).val : ℝ) * (π / q)) := by
         have hlt : (((s - c).val : ℕ) : ℝ) < q := by exact_mod_cast ZMod.val_lt _
         have h1r : (1 : ℝ) ≤ ((s - c).val : ℝ) := by exact_mod_cast h1
-        apply sin_pos_of_pos_of_lt_pi (by positivity)
-        rw [← mul_div_assoc, div_lt_iff₀ hqpos]; nlinarith [pi_pos]
+        apply sin_pos_of_pos_of_lt_pi (mul_pos (by linarith) (div_pos pi_pos hqpos))
+        rw [← mul_div_assoc, div_lt_iff₀ hqpos]; linarith [mul_pos (sub_pos.2 hlt) pi_pos]
       have := F_xrun_le q k hk c s h1
-      rw [le_div_iff₀ (by positivity)]
+      rw [le_div_iff₀ (pow_pos hsin 2)]
       exact this
     refine le_trans (Finset.sum_le_sum hpt) ?_
     have e : ∑ s ∈ univ.filter (fun s : ZMod q => ¬ ((s - c).val ≤ w ∨ q ≤ (s - c).val + w)),
@@ -256,7 +257,7 @@ theorem run_bound (k w : ℕ) (hk : k ≤ q) (hw1 : 1 ≤ w) (hw2 : 2 * w < q) (
     have : (k : ℝ) - (4 / π) * cotR ((w : ℝ) * (π / q)) ≤ energy q (ψs q) x - k := by
       refine le_of_mul_le_mul_left ?_ hqpos
       rw [hkey]
-      nlinarith [hb, hPW]
+      linarith [hb, hPW]
     exact this.trans (le_abs_self _)
   · have hW1 : ∀ s ∈ W, chi q s = -1 := fun s hs => by rw [hW s hs, h1]
     have hb := bias_neg q (ψs q) hψ x W hW1
@@ -264,7 +265,7 @@ theorem run_bound (k w : ℕ) (hk : k ≤ q) (hw1 : 1 ≤ w) (hw2 : 2 * w < q) (
     have : (k : ℝ) - (4 / π) * cotR ((w : ℝ) * (π / q)) ≤ -(energy q (ψs q) x - k) := by
       refine le_of_mul_le_mul_left ?_ hqpos
       rw [hkey]
-      nlinarith [hb, hPW]
+      linarith [hb, hPW]
     exact this.trans (neg_le_abs _)
 
 theorem run_fails (k w : ℕ) (hk : k ≤ q) (hk1 : 1 ≤ k) (hw1 : 1 ≤ w) (hw2 : 2 * w < q)
