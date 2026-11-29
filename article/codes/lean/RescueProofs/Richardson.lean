@@ -33,9 +33,11 @@ theorem factor_at_optimal {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
     max |1 - (2 / (a + b)) * a| |1 - (2 / (a + b)) * b| = (b - a) / (a + b) := by
   have hs : a + b ≠ 0 := by linarith
   have h1 : 1 - (2 / (a + b)) * a = (b - a) / (a + b) := by
-    field_simp <;> ring
+    field_simp
+    ring
   have h2 : 1 - (2 / (a + b)) * b = -((b - a) / (a + b)) := by
-    field_simp <;> ring
+    field_simp
+    ring
   have h3 : 0 ≤ (b - a) / (a + b) := div_nonneg (by linarith) (by linarith)
   rw [h1, h2, abs_neg, abs_of_nonneg h3, max_self]
 
@@ -73,6 +75,7 @@ theorem factor_lt_one_iff {a b l : ℝ} (ha : 0 < a) (hab : a ≤ b) (hl : 0 < l
 /-- `ρ = (κ - 1) / (κ + 1) = 1 - 2 / (κ + 1)`: the plain factor is `1 - O(1/κ)`. -/
 theorem rho_eq {κ : ℝ} (h : 0 < κ + 1) : (κ - 1) / (κ + 1) = 1 - 2 / (κ + 1) := by
   have h' : κ + 1 ≠ 0 := h.ne'
-  field_simp <;> ring
+  field_simp
+  ring
 
 end Rescue

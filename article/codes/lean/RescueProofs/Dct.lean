@@ -13,7 +13,8 @@ theorem dct_sq (N : ℝ) (hN : 0 < N) (θ : ℝ) :
     (Real.sqrt (2 / N) * Real.cos θ) ^ 2 = (1 + Real.cos (2 * θ)) / N := by
   have hN' : N ≠ 0 := hN.ne'
   rw [mul_pow, Real.sq_sqrt (div_nonneg (by norm_num) hN.le), Real.cos_sq θ]
-  field_simp <;> ring
+  field_simp
+  ring
 
 theorem dct_sq_index (N j t : ℕ) (hN : 0 < N) :
     (Real.sqrt (2 / (N : ℝ)) * Real.cos (Real.pi * j * (2 * t + 1) / (2 * N))) ^ 2
@@ -23,6 +24,7 @@ theorem dct_sq_index (N j t : ℕ) (hN : 0 < N) :
   have h := dct_sq (N : ℝ) hNpos (Real.pi * j * (2 * t + 1) / (2 * N))
   have h2 : 2 * (Real.pi * j * (2 * t + 1) / (2 * N)) = Real.pi * j * (2 * t + 1) / N := by
     field_simp
+    ring
   rw [h2] at h
   exact h
 

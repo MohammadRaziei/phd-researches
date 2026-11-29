@@ -31,6 +31,7 @@ def tmulVec (A : m → ι → ℝ) (r : m → ℝ) (j : ι) : ℝ := ∑ i, A i 
 def FrameLower (A : m → ι → ℝ) (Sg : Finset ι) (a : ℝ) : Prop :=
   ∀ ε : ι → ℝ, (∀ j, j ∉ Sg → ε j = 0) → a * ∑ j, ε j ^ 2 ≤ ∑ i, (mulVec' A ε i) ^ 2
 
+omit [DecidableEq ι] in
 /-- `‖r‖² = ⟨Aᵀ r, ε⟩` when `r = A ε`. -/
 theorem sum_sq_eq_inner (A : m → ι → ℝ) (ε : ι → ℝ) (r : m → ℝ)
     (hr : ∀ i, r i = mulVec' A ε i) :
