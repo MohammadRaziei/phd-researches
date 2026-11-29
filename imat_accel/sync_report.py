@@ -8,7 +8,7 @@ manifest and the \\input / \\includegraphics commands of the report disagree."""
 import os, re, shutil, sys
 from config import RES, FIG, REPORT
 
-TABLES = ["ablation_table", "baselines_k_table", "baselines_table", "bench_table", "complexity_table", "kcap_k_table", "kcap_table", "scaling_table", "speed_baselines_table", "lena_table", "noise_stop_table", "noise_table_10", "noise_table_30", "nu_sens_table", "p0_table",
+TABLES = ["ablation_table", "baselines_k_table", "baselines_table", "bench_table", "complexity_table", "kcap_k_table", "noise_baselines_table", "kcap_table", "scaling_table", "speed_baselines_table", "lena_table", "noise_stop_table", "noise_table_10", "noise_table_30", "nu_sens_table", "p0_table",
           "speed_methods_table", "speed_table", "speedup_table", "stall_guard_table", "stop_table", "theory_propb_table", "theory_thma_table"]
 FIGURES = ["fig_alpha", "fig_bars", "fig_convergence", "fig_fixed_support", "fig_leakage", "fig_lena_p0", "fig_m4", "fig_noise", "fig_noise_extra",
            "fig_noise_robust", "fig_phases", "fig_schedules", "fig_spectrum_sim"]

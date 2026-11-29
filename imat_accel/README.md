@@ -15,7 +15,7 @@ Experiment scripts (one job each; each writes only to `results/` and `figures/`)
 | group | scripts |
 |---|---|
 | benchmark | `bench.py`, `bench_p0.py`, `ablation_t2.py`, `bench_stop.py`, `stop_more.py` |
-| literature baselines | `baselines.py` (NIHT, HTP, CGIHT, CGIHT restarted, AMP; library), `bench_baselines.py`, `bench_baselines_k.py` (wrong K), `make_baselines_table.py`, `speed_baselines.py` (wall clock, cost per iteration, scaling in N), `bench_kcap.py` + `make_kcap_table.py` (known K used as a cap in T2: `run(..., kcap=K)`) |
+| literature baselines | `baselines.py` (NIHT, HTP, CGIHT, CGIHT restarted, AMP; library), `bench_baselines.py`, `bench_baselines_k.py` (wrong K), `make_baselines_table.py`, `speed_baselines.py` (wall clock, cost per iteration, scaling in N), `bench_kcap.py` + `make_kcap_table.py` (known K used as a cap in T2: `run(..., kcap=K)`), `noise_baselines.py` + `make_noise_baselines_table.py` (baselines under noise, discrepancy stop) |
 | noise / speed | `noise_study.py`, `speed_compare.py`, `speed_methods.py` |
 | T2 safety factor | `nu_sensitivity.py`, `stall_guard.py`, `theory_checks.py` |
 | figures + bench tables | `experiments.py` |

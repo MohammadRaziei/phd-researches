@@ -96,6 +96,23 @@ r125 = [BK[sn]["CGIHT restarted"]["1.25"]["med"] / T2M[sn] for sn in spars if no
 claim("baselines: K x 1.25", f"needs ${r1(min(r125))}$ to ${r1(max(r125))}\\times$ the pairs of T2+M2")
 claim("baselines: K x 2", f"costs ${r1(min(r20))}$ to ${r1(max(r20))}\\times$ the pairs of T2+M2")
 
+# ---- baselines under noise
+NB = J("noise_baselines"); nsc = list(NB)
+def sr(sn, L, m): return round(NB[sn][L][m]["succ"] * 100)
+def trip(sn, m): return ", ".join(f"${sr(sn, L, m)}$" for L in ("40", "30", "20"))
+claim("noise: T2+CG vs HTP success S1a", f"S1a $100$, $100$, $90\\,\\%$ against $100$, $100$, $100\\,\\%$ for HTP" if (trip(nsc[0], "T2+CG"), trip(nsc[0], "HTP (K)")) == ("$100$, $100$, $90$", "$100$, $100$, $100$") else "[S1a noise changed]")
+claim("noise: T2+CG vs HTP success S1b/S3a/S4", "S1b $95$, $95$, $85$ against $90$, $90$, $90$; S3a $95$, $100$, $100$ against $100$, $100$, $100$; S4 $100$, $100$, $95$ against $95$, $95$, $95$" if all((trip(nsc[i], "T2+CG"), trip(nsc[i], "HTP (K)")) == e for i, e in ((1, ("$95$, $95$, $85$", "$90$, $90$, $90$")), (2, ("$95$, $100$, $100$", "$100$, $100$, $100$")), (3, ("$100$, $100$, $95$", "$95$, $95$, $95$")))) else "[noise success changed]")
+rr = [NB[s][L]["T2+CG"]["pairs_succ_med"] / NB[s][L]["HTP (K)"]["pairs_succ_med"] for s in nsc for L in ("40", "30", "20")]
+claim("noise: pairs T2+CG vs HTP", f"needs ${round((1 - max(rr)) * 100)}$ to ${round((1 - min(rr)) * 100)}\\,\\%$ fewer pairs")
+claim("noise: CGIHT-R at 30 dB", "succeeds in $%d$ to $%d\\,\\%%$ of the runs at $30$~dB (S1a $%d$, S1b $%d$, S3a $%d$, S4 $%d\\,\\%%$)" % (min(sr(s, "30", "CGIHT-R (K)") for s in nsc), max(sr(s, "30", "CGIHT-R (K)") for s in nsc), *[sr(s, "30", "CGIHT-R (K)") for s in nsc]))
+claim("noise: CGIHT-R 1.25K zero", "$0\\,\\%$ in all $16$ cells" if all(NB[s][L]["CGIHT-R (1.25K)"]["succ"] == 0 for s in nsc for L in NB[s]) else "[CGIHT-R 1.25K not all zero]")
+claim("noise: HTP 1.25K at 20 dB", "drops at $20$~dB to $%d$, $%d$, $%d$ and $%d\\,\\%%$ in S1a, S1b, S3a and S4, against $%d$, $%d$, $%d$ and $%d\\,\\%%$ for T2+CG" % (*[sr(s, "20", "HTP (1.25K)") for s in nsc], *[sr(s, "20", "T2+CG") for s in nsc]))
+gaps = [NB[s][L]["AMP"]["gap_med"] for s in nsc for L in NB[s]]
+claim("noise: raw AMP bias", f"a bias of ${min(gaps):.1f}$ to ${max(gaps):.0f}$~dB" if all(NB[s][L]["AMP"]["succ"] == 0 for s in nsc for L in NB[s]) else "[raw AMP not all zero]")
+claim("noise: cap pairs S1b", "needs more pairs in S1b (${}$, ${}$ and ${}$ against ${}$, ${}$ and ${}$)".format(*[f"{NB[nsc[1]][L]['T2+CG + cap (K)']['pairs_succ_med']:.0f}" for L in ("40", "30", "20")], *[f"{NB[nsc[1]][L]['T2+CG']['pairs_succ_med']:.0f}" for L in ("40", "30", "20")]))
+best10 = [round(max(v["succ"] for v in NB[s]["10"].values()) * 100) for s in nsc]
+claim("noise: 10 dB best", "the best success of any method is $%d\\,\\%%$ in S1a, $%d\\,\\%%$ in S1b, $%d\\,\\%%$ in S3a and $%d\\,\\%%$ in S4" % tuple(best10))
+
 # ---- kcap: known K used as a cap
 KCAP = J("bench_kcap"); KB = {sn: {m: med_succ(KCAP[sn][m]["pairs"]) for m in KCAP[sn]} for sn in KCAP}
 def best_cap(sn): return min(KB[sn][m][0] for m in KB[sn] if KB[sn][m][1] >= 0.9 and KB[sn][m][0] is not None)

@@ -29,6 +29,8 @@ STEPS = [
     ("baselines",     ["bench_baselines.py"], ["baselines.py"], [], R("bench_baselines.json"), "core", "NIHT, HTP, CGIHT (+restarted), AMP; true K for the hard-thresholding ones, tuned theta for AMP"),
     ("baselines_k",   ["bench_baselines_k.py"], ["baselines.py"], [], R("bench_baselines_k.json"), "core", "the same with a wrong K (0.5x ... 2x)"),
     ("baselines_table", ["make_baselines_table.py"], [], R("bench.json", "bench_baselines.json", "bench_baselines_k.json"), R("baselines_table.tex", "baselines_k_table.tex"), "core", ""),
+    ("noise_baselines", ["noise_baselines.py"], ["baselines.py", "noise_study.py"], R("noise.json"), R("noise_baselines.json"), "core", "baselines under noise (discrepancy stop), incl. AMP + LS and the K cap"),
+    ("noise_baselines_table", ["make_noise_baselines_table.py"], [], R("noise_baselines.json"), R("noise_baselines_table.tex"), "core", ""),
     ("kcap",          ["bench_kcap.py"], ["bench.py"], [], R("bench_kcap.json"), "core", "known K used as a cap in T2 (kcap option), exact and wrong K"),
     ("kcap_table",    ["make_kcap_table.py"], [], R("bench.json", "bench_baselines.json", "bench_kcap.json"), R("kcap_table.tex", "kcap_k_table.tex"), "core", ""),
     ("speed_baselines", ["speed_baselines.py"], ["baselines.py", "bench.py"], R("bench.json", "bench_baselines.json"), R("speed_baselines.json", "speed_baselines_table.tex", "complexity_table.tex", "scaling_table.tex"), "core", "[timing] baselines vs IMAT family: wall clock, cost per iteration, scaling in N"),
