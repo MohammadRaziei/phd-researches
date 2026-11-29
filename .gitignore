@@ -19,6 +19,7 @@ __pycache__/
 *.idx
 *.ind
 *.bbl
+*.blg
 *.synctex.gz
 *.fdb_latexmk
 *.vlog
