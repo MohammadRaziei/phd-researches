@@ -77,7 +77,9 @@ lemma y_xrun (k : ℕ) (hk : k ≤ q) (c s : ZMod q) :
     · rw [← AddChar.map_add_eq_mul]; congr 1; ring
     · simp
   rw [Finset.sum_congr rfl h1]
-  have hsub := Finset.sum_subset (Finset.range_subset.2 hk)
+  have hsub := Finset.sum_subset
+    (fun t ht => mem_range.2 (lt_of_lt_of_le (mem_range.1 ht) hk) :
+      range k ⊆ range q)
     (f := fun t => if t < k then ψs q ((s - c) * (t : ZMod q)) else 0)
     (fun t _ ht => if_neg (fun h => ht (mem_range.2 h)))
   rw [← hsub]
@@ -238,8 +240,11 @@ theorem run_bound (k w : ℕ) (hk : k ≤ q) (hw1 : 1 ≤ w) (hw2 : 2 * w < q) (
         simp [h, this]
       · have h' : w < (s - c).val ∧ (s - c).val + w < q := by omega
         simp [h, h']
-    rw [e, sum_val_shift q c, ← Finset.sum_filter]
-    exact tail_t q w hq2 hw1 hw2 (π / q) rfl
+    have hT := tail_t q w hq2 hw1 hw2 (π / q) rfl
+    rw [Finset.sum_filter] at hT
+    rw [e, sum_val_shift q c (fun t : ℕ => if (w < t ∧ t + w < q)
+      then 1 / Real.sin ((t : ℝ) * (π / q)) ^ 2 else 0)]
+    exact hT
   have hPW : (q : ℝ) * k - 2 * ((q : ℝ) / π) * cotR ((w : ℝ) * (π / q)) ≤ ∑ s ∈ W, F q (ψs q) x s := by
     linarith [hsplit, hsum, htail]
   have hkey : (q : ℝ) * ((k : ℝ) - (4 / π) * cotR ((w : ℝ) * (π / q)))
