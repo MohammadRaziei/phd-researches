@@ -42,3 +42,14 @@ for sn in BK:
     L.append(sn.split()[0] + " & " + " & ".join(row) + "\\\\")
 L.append("\\bottomrule\\end{tabular}"); open("results/baselines_k_table.tex", "w").write("\n".join(L))
 print(open("results/baselines_table.tex").read()); print(open("results/baselines_k_table.tex").read())
+
+
+# ---- paired comparison of each IMAT variant with AMP (the only baseline that needs no K) on the 20 shared test seeds
+from scipy.stats import wilcoxon
+arr = lambda p: np.array([np.nan if x is None else x for x in p], float); ap = {}
+for sn in SCEN:
+    amp = arr(BL[sn]["AMP"]["pairs"]); ap[sn] = {}
+    for short, key in REF:
+        a = arr(B[sn][key]["pairs"]); both = ~np.isnan(a) & ~np.isnan(amp); d = a[both] - amp[both]; nz = d[d != 0]
+        ap[sn][short] = dict(diff_med=float(np.median(d)), wins=int((d < 0).sum()), ties=int((d == 0).sum()), losses=int((d > 0).sum()), p=float(wilcoxon(nz).pvalue) if len(nz) > 5 else None, succ=float((~np.isnan(a)).mean()))
+json.dump(ap, open("results/amp_paired.json", "w"), indent=1)

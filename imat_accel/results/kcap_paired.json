@@ -1,0 +1,104 @@
+{
+ "S1a sparse K=30": {
+  "variant": "T2 Rich. + cap",
+  "med_ours": 6.0,
+  "med_cgiht": 6.5,
+  "diff_med": -0.5,
+  "ci": [
+   -0.75,
+   -0.5
+  ],
+  "wins": 17,
+  "ties": 1,
+  "losses": 2,
+  "p": 0.0007043228349275527,
+  "fails_ours": 0,
+  "fails_cgiht": 0,
+  "succ_ours": 1.0
+ },
+ "S1b sparse K=60": {
+  "variant": "T2+M2 + cap",
+  "med_ours": 18.5,
+  "med_cgiht": 12.5,
+  "diff_med": 6.0,
+  "ci": [
+   5.25,
+   6.75
+  ],
+  "wins": 1,
+  "ties": 0,
+  "losses": 19,
+  "p": 0.00010007918729297643,
+  "fails_ours": 0,
+  "fails_cgiht": 0,
+  "succ_ours": 1.0
+ },
+ "S1c separated mags K=40": {
+  "variant": "T2 Rich. + cap",
+  "med_ours": 6.0,
+  "med_cgiht": 20.0,
+  "diff_med": -14.25,
+  "ci": [
+   -15.0,
+   -13.75
+  ],
+  "wins": 20,
+  "ties": 0,
+  "losses": 0,
+  "p": 8.584625213760735e-05,
+  "fails_ours": 0,
+  "fails_cgiht": 0,
+  "succ_ours": 1.0
+ },
+ "S3a low-pass support K=40": {
+  "variant": "T2+M2 Rich. + cap",
+  "med_ours": 8.5,
+  "med_cgiht": 9.5,
+  "diff_med": 0.0,
+  "ci": [
+   -0.5,
+   0.5
+  ],
+  "wins": 8,
+  "ties": 4,
+  "losses": 7,
+  "p": 0.8629137039770258,
+  "fails_ours": 1,
+  "fails_cgiht": 0,
+  "succ_ours": 0.95
+ },
+ "S3b burst loss K=30": {
+  "variant": "T2 Rich. + cap",
+  "med_ours": 5.0,
+  "med_cgiht": 5.0,
+  "diff_med": -1.0,
+  "ci": [
+   -1.0,
+   0.0
+  ],
+  "wins": 13,
+  "ties": 7,
+  "losses": 0,
+  "p": 0.000244140625,
+  "fails_ours": 0,
+  "fails_cgiht": 0,
+  "succ_ours": 1.0
+ },
+ "S4 filtered (fc=0.35N)": {
+  "variant": "T2+M2 Rich. + cap",
+  "med_ours": 7.5,
+  "med_cgiht": 8.0,
+  "diff_med": -0.5,
+  "ci": [
+   -1.0,
+   -0.5
+  ],
+  "wins": 18,
+  "ties": 1,
+  "losses": 1,
+  "p": 0.001289183902967485,
+  "fails_ours": 0,
+  "fails_cgiht": 0,
+  "succ_ours": 1.0
+ }
+}

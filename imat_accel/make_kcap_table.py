@@ -34,3 +34,18 @@ for sn in KC:
     L.append(sn.split()[0] + " & " + " & ".join(cell(KC[sn][v]["robust"][f]["med"], KC[sn][v]["robust"][f]["succ"]) for v in VAR for f in FACT) + "\\\\")
 L.append("\\bottomrule\\end{tabular}"); open("results/kcap_k_table.tex", "w").write("\n".join(L))
 print(open("results/kcap_table.tex").read())
+
+
+# ---- paired comparison with CGIHT restarted on the shared test seeds; the capped variant is chosen on the TUNE seeds (success first, then median), not on the test seeds
+from scipy.stats import wilcoxon
+rng = np.random.default_rng(0); arr = lambda p: np.array([np.nan if x is None else x for x in p], float); paired = {}
+for sn in KC:
+    m = min(KC[sn], key=lambda k: (-KC[sn][k]["tune"]["succ"], KC[sn][k]["tune"]["med"] if KC[sn][k]["tune"]["med"] is not None else np.inf))
+    a = arr(KC[sn][m]["pairs"]); b = arr(BL[sn]["CGIHT restarted"]["pairs"]); both = ~np.isnan(a) & ~np.isnan(b); d = a[both] - b[both]     # negative: capped IMAT needs fewer pairs
+    boots = [np.median(rng.choice(d, len(d))) for _ in range(5000)]; lo, hi = np.percentile(boots, [2.5, 97.5])
+    nz = d[d != 0]; p = float(wilcoxon(nz).pvalue) if len(nz) else 1.0
+    paired[sn] = dict(variant=m, med_ours=med_succ(a.tolist())[0] if False else (float(np.nanmedian(a)) if (~np.isnan(a)).any() else None), med_cgiht=float(np.nanmedian(b)),
+                      diff_med=float(np.median(d)), ci=[float(lo), float(hi)], wins=int((d < 0).sum()), ties=int((d == 0).sum()), losses=int((d > 0).sum()), p=p,
+                      fails_ours=int(np.isnan(a).sum()), fails_cgiht=int(np.isnan(b).sum()), succ_ours=float((~np.isnan(a)).mean()))
+json.dump(paired, open("results/kcap_paired.json", "w"), indent=1)
+for sn, r in paired.items(): print(f"{sn[:24]:24s} {r['variant']:18s} med {r['med_ours']:5.1f} vs {r['med_cgiht']:5.1f}  diff {r['diff_med']:+.2f} CI [{r['ci'][0]:+.2f},{r['ci'][1]:+.2f}]  wins/ties/losses {r['wins']}/{r['ties']}/{r['losses']}  p={r['p']:.3f}  succ {r['succ_ours']:.0%}")

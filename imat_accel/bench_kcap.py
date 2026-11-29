@@ -23,11 +23,12 @@ def main(path="results/bench_kcap.json"):
             grid = [("run", dict(base, nu=v, kcap=K)) for v in NU_EXT]
             kind, kw = min(grid, key=lambda e: score(evaluate(e[0], e[1], scen, TUNE, target)))
             v = evaluate(kind, kw, scen, TEST, target); ok = np.isfinite(v)
+            tv = evaluate(kind, kw, scen, TUNE, target); tok = np.isfinite(tv)       # score on the TUNE seeds: used to pick the variant without looking at the test seeds
             rob = {}
             for f in FACTORS:
                 w = evaluate(kind, dict(kw, kcap=max(1, int(round(f * K)))), scen, TEST, target); o = np.isfinite(w)
                 rob[str(f)] = dict(succ=float(o.mean()), med=float(np.median(w[o])) if o.any() else None)
-            out[sn][name] = dict(kw=kw, pairs=[None if not np.isfinite(x) else float(x) for x in v], robust=rob)
+            out[sn][name] = dict(kw=kw, tune=dict(med=float(np.median(tv[tok])) if tok.any() else None, succ=float(tok.mean())), pairs=[None if not np.isfinite(x) else float(x) for x in v], robust=rob)
             print(f"{sn[:22]:22s} {name:18s} nu={kw['nu']:<4} median {np.median(v[ok]) if ok.any() else float('nan'):5.1f} ({ok.mean():.0%})   wrong K: " +
                   "  ".join(f"{f}x:{(rob[str(f)]['med'] if rob[str(f)]['med'] is not None else float('nan')):5.1f}({rob[str(f)]['succ']:.0%})" for f in FACTORS), flush=True)
     json.dump(out, open(path, "w"), indent=1)

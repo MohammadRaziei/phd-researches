@@ -109,6 +109,19 @@ claim("kcap: K x 1.25 aggressive", f"needs ${r:.1f}$ instead of ${KB['S1a sparse
 fails = [sn for sn in KCAP if all(KCAP[sn][m]["robust"]["0.75"]["succ"] == 0 for m in KCAP[sn])]
 claim("kcap: K x 0.75 fails", "every capped variant fails in S1a, S1b, S3a, S3b and S4" if sorted(SH[s] for s in fails) == ["S1a", "S1b", "S3a", "S3b", "S4"] else f"[fails in {sorted(SH[s] for s in fails)}]")
 
+KP = J("kcap_paired"); kp = lambda tag: KP[[sn for sn in KP if sn.startswith(tag)][0]]
+claim("kcap paired: S1a and S4", f"needs $0.5$ pair fewer than CGIHT restarted in S1a and S4 (${kp('S1a')['wins']}$ and ${kp('S4')['wins']}$ of $20$ seeds" if abs(kp('S1a')['diff_med'] + 0.5) < 1e-9 and abs(kp('S4')['diff_med'] + 0.5) < 1e-9 else "[S1a/S4 differences changed]")
+claim("kcap paired: S3b", f"${abs(kp('S3b')['diff_med']):.0f}$ pair fewer in S3b (${kp('S3b')['wins']}$ wins, ${kp('S3b')['ties']}$ ties, no loss)" if kp('S3b')['losses'] == 0 else "[S3b has losses]")
+claim("kcap paired: S1c", f"about ${abs(round(kp('S1c')['diff_med'])):.0f}$ pairs fewer in S1c")
+claim("kcap paired: S3a", f"level in S3a (median difference ${kp('S3a')['diff_med']:.1f}$, $p={kp('S3a')['p']:.2f}$)")
+claim("kcap paired: S1b", f"needs ${round(kp('S1b')['diff_med']):d}$ pairs \\emph{{more}} in S1b (${kp('S1b')['losses']}$ of $20$ seeds)")
+
+AP = J("amp_paired"); apk = lambda tag: AP[[sn for sn in AP if sn.startswith(tag)][0]]
+okM2 = all(apk(t)["T2+M2"]["diff_med"] < 0 and apk(t)["T2+M2"]["p"] <= 0.0405 for t in ("S1a", "S1b", "S3a", "S3b", "S4")) and apk("S1c")["T2+M2"]["diff_med"] == 1.5 and apk("S1d")["T2+M2"]["diff_med"] == 1.0
+claim("amp paired: T2+M2", "T2+M2 needs fewer pairs than AMP in S1a, S1b, S3a, S3b and S4 ($p\\le0.04$, Wilcoxon) but more in S1c ($+1.5$) and S1d ($+1.0$)" if okM2 else "[T2+M2 vs AMP changed]")
+okR = all(apk(t)["T2 Rich."]["diff_med"] < 0 for t in ("S1a", "S1b", "S1c", "S3b")) and apk("S1d")["T2 Rich."]["diff_med"] == 0 and apk("S4")["T2 Rich."]["diff_med"] == 0 and abs(apk("S4")["T2 Rich."]["p"] - 0.36) < 0.005
+claim("amp paired: T2 Rich.", f"the same in S1d and S4 ($p={apk('S4')['T2 Rich.']['p']:.2f}$), but reaches the target in only $85\\,\\%$ of the runs in S1b and $90\\,\\%$ in S3a" if okR else "[T2 Rich. vs AMP changed]")
+
 # ---- speed_baselines.py [timing]
 SB = J("speed_baselines"); SBS = SB["scenarios"]; SCL = SB["scaling"]
 def upp(m): return float(np.median([SBS[sn][m]["ms"] * 1e3 / SBS[sn][m]["pairs"] for sn in S if SBS[sn][m]["ms"]]))

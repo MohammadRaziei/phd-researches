@@ -1,0 +1,184 @@
+{
+ "S1a sparse K=30": {
+  "T2+M2": {
+   "diff_med": -1.5,
+   "wins": 20,
+   "ties": 0,
+   "losses": 0,
+   "p": 7.94206406944059e-05,
+   "succ": 1.0
+  },
+  "T2 Rich.": {
+   "diff_med": -3.0,
+   "wins": 20,
+   "ties": 0,
+   "losses": 0,
+   "p": 7.815801127500206e-05,
+   "succ": 1.0
+  },
+  "M0": {
+   "diff_med": -2.0,
+   "wins": 19,
+   "ties": 0,
+   "losses": 0,
+   "p": 0.00011195830632723776,
+   "succ": 0.95
+  }
+ },
+ "S1b sparse K=60": {
+  "T2+M2": {
+   "diff_med": -9.5,
+   "wins": 20,
+   "ties": 0,
+   "losses": 0,
+   "p": 8.658390851382302e-05,
+   "succ": 1.0
+  },
+  "T2 Rich.": {
+   "diff_med": -6.0,
+   "wins": 16,
+   "ties": 0,
+   "losses": 1,
+   "p": 0.0009855626843975284,
+   "succ": 0.85
+  },
+  "M0": {
+   "diff_med": -5.0,
+   "wins": 12,
+   "ties": 4,
+   "losses": 1,
+   "p": 0.00048828125,
+   "succ": 0.85
+  }
+ },
+ "S1c separated mags K=40": {
+  "T2+M2": {
+   "diff_med": 1.5,
+   "wins": 1,
+   "ties": 2,
+   "losses": 17,
+   "p": 0.00035207168177384693,
+   "succ": 1.0
+  },
+  "T2 Rich.": {
+   "diff_med": -3.0,
+   "wins": 20,
+   "ties": 0,
+   "losses": 0,
+   "p": 6.655955275948206e-05,
+   "succ": 1.0
+  },
+  "M0": {
+   "diff_med": -2.0,
+   "wins": 17,
+   "ties": 3,
+   "losses": 0,
+   "p": 0.0001995722829128642,
+   "succ": 1.0
+  }
+ },
+ "S1d compressible q=1.2": {
+  "T2+M2": {
+   "diff_med": 1.0,
+   "wins": 0,
+   "ties": 9,
+   "losses": 11,
+   "p": 0.0009765625,
+   "succ": 1.0
+  },
+  "T2 Rich.": {
+   "diff_med": 0.0,
+   "wins": 1,
+   "ties": 16,
+   "losses": 3,
+   "p": null,
+   "succ": 1.0
+  },
+  "M0": {
+   "diff_med": 3.0,
+   "wins": 0,
+   "ties": 0,
+   "losses": 20,
+   "p": 4.666618359144956e-05,
+   "succ": 1.0
+  }
+ },
+ "S3a low-pass support K=40": {
+  "T2+M2": {
+   "diff_med": -4.5,
+   "wins": 20,
+   "ties": 0,
+   "losses": 0,
+   "p": 8.621447994652249e-05,
+   "succ": 1.0
+  },
+  "T2 Rich.": {
+   "diff_med": -3.0,
+   "wins": 12,
+   "ties": 1,
+   "losses": 5,
+   "p": 0.05681102793472761,
+   "succ": 0.9
+  },
+  "M0": {
+   "diff_med": -2.0,
+   "wins": 11,
+   "ties": 2,
+   "losses": 4,
+   "p": 0.05628277947518903,
+   "succ": 0.85
+  }
+ },
+ "S3b burst loss K=30": {
+  "T2+M2": {
+   "diff_med": -1.0,
+   "wins": 15,
+   "ties": 0,
+   "losses": 5,
+   "p": 0.039971236367501634,
+   "succ": 1.0
+  },
+  "T2 Rich.": {
+   "diff_med": -2.0,
+   "wins": 19,
+   "ties": 1,
+   "losses": 0,
+   "p": 0.00011984765059027204,
+   "succ": 1.0
+  },
+  "M0": {
+   "diff_med": -2.0,
+   "wins": 18,
+   "ties": 2,
+   "losses": 0,
+   "p": 0.00017724188332920237,
+   "succ": 1.0
+  }
+ },
+ "S4 filtered (fc=0.35N)": {
+  "T2+M2": {
+   "diff_med": -2.5,
+   "wins": 19,
+   "ties": 0,
+   "losses": 1,
+   "p": 9.329480736882681e-05,
+   "succ": 1.0
+  },
+  "T2 Rich.": {
+   "diff_med": 0.0,
+   "wins": 8,
+   "ties": 7,
+   "losses": 5,
+   "p": 0.358154296875,
+   "succ": 1.0
+  },
+  "M0": {
+   "diff_med": 3.0,
+   "wins": 1,
+   "ties": 1,
+   "losses": 18,
+   "p": 0.00019504221618041372,
+   "succ": 1.0
+  }
+ }
+}
