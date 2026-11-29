@@ -97,7 +97,7 @@ if __name__ == "__main__":
                 "CGIHT": ("2.0", "$A x$, $A^\\top r$, $A P_T r$, $A P_T p_{\\rm prev}$", "top-$K$"), "HTP": ("$1.5+(1+n_{\\rm CG})$", "NIHT step + CG on $F_T$ (1 pair per mat-vec, $n_{\\rm CG}\\le30$)", "top-$K$"),
                 "AMP": ("1.0", "$A x$, $A^\\top z$", "soft threshold, $\\lVert z\\rVert$"), "M0": ("1.0", "$A c$, $A^\\top r$", "hard threshold"),
                 "T2 Rich.": ("1.0", "$A c$, $A^\\top r$", "hard threshold, $\\lVert r\\rVert$"), "T2+M2": ("$1.0+n_{\\rm CG}$", "plain step, then CG on the stable support (1 pair per mat-vec, $n_{\\rm CG}\\le30$)", "hard threshold, $\\lVert r\\rVert$")}
-    C = ["\\begin{tabular}{lllrrr}\\toprule", "Method & pairs / iteration (code) & transforms & non-transform work & measured pairs / it. & measured $\\mu$s / pair\\\\\\midrule"]
+    C = ["\\begin{tabular}{llllrr}\\toprule", "Method & pairs / iteration (code) & transforms & non-transform work & measured pairs / it. & measured $\\mu$s / pair\\\\\\midrule"]
     for m, _, _ in METHODS:
         ppi = float(np.median([res[sn][m]["pairs"] / res[sn][m]["its"] for sn in scn if res[sn][m]["its"]])) if any(res[sn][m]["its"] for sn in scn) else None
         upp = float(np.median([res[sn][m]["ms"] * 1e3 / res[sn][m]["pairs"] for sn in scn if res[sn][m]["ms"]])) if any(res[sn][m]["ms"] for sn in scn) else None

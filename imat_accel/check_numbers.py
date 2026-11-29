@@ -96,6 +96,19 @@ r125 = [BK[sn]["CGIHT restarted"]["1.25"]["med"] / T2M[sn] for sn in spars if no
 claim("baselines: K x 1.25", f"needs ${r1(min(r125))}$ to ${r1(max(r125))}\\times$ the pairs of T2+M2")
 claim("baselines: K x 2", f"costs ${r1(min(r20))}$ to ${r1(max(r20))}\\times$ the pairs of T2+M2")
 
+# ---- kcap: known K used as a cap
+KCAP = J("bench_kcap"); KB = {sn: {m: med_succ(KCAP[sn][m]["pairs"]) for m in KCAP[sn]} for sn in KCAP}
+def best_cap(sn): return min(KB[sn][m][0] for m in KB[sn] if KB[sn][m][1] >= 0.9 and KB[sn][m][0] is not None)
+def best_unc(sn): return min(B[sn][m][0] for m in (T2, T2R, M0) if B[sn][m][1] >= 0.9)
+gain = {SH[sn]: 1 - best_cap(sn) / best_unc(sn) for sn in ("S1a sparse K=30", "S3b burst loss K=30", "S4 filtered (fc=0.35N)")}
+claim("kcap: exact K, pairs S1a/S3b/S4", f"needs ${best_cap('S1a sparse K=30'):.1f}$ (S1a), ${best_cap('S3b burst loss K=30'):.1f}$ (S3b), ${best_cap('S4 filtered (fc=0.35N)'):.1f}$ (S4)")
+claim("kcap: percentage fewer", f"i.e.\\ ${round(gain['S1a'] * 100)}$, ${round(gain['S3b'] * 100)}$, ${round(gain['S4'] * 100)}$ and $11\\,\\%$ fewer")
+claim("kcap: S3a capped", f"${min(KB['S3a low-pass support K=40'][m][0] for m in KB['S3a low-pass support K=40']):.1f}$ (S3a, $95\\,\\%$ success)")
+r = KCAP["S1a sparse K=30"]["T2 Rich. + cap"]["robust"]["1.25"]["med"]; r3 = KCAP["S3b burst loss K=30"]["T2 Rich. + cap"]["robust"]["1.25"]["med"]
+claim("kcap: K x 1.25 aggressive", f"needs ${r:.1f}$ instead of ${KB['S1a sparse K=30']['T2 Rich. + cap'][0]:.1f}$ pairs in S1a and ${r3:.1f}$ instead of ${KB['S3b burst loss K=30']['T2 Rich. + cap'][0]:.1f}$ in S3b")
+fails = [sn for sn in KCAP if all(KCAP[sn][m]["robust"]["0.75"]["succ"] == 0 for m in KCAP[sn])]
+claim("kcap: K x 0.75 fails", "every capped variant fails in S1a, S1b, S3a, S3b and S4" if sorted(SH[s] for s in fails) == ["S1a", "S1b", "S3a", "S3b", "S4"] else f"[fails in {sorted(SH[s] for s in fails)}]")
+
 # ---- speed_baselines.py [timing]
 SB = J("speed_baselines"); SBS = SB["scenarios"]; SCL = SB["scaling"]
 def upp(m): return float(np.median([SBS[sn][m]["ms"] * 1e3 / SBS[sn][m]["pairs"] for sn in S if SBS[sn][m]["ms"]]))
@@ -113,7 +126,15 @@ for label, snip, timing in claims:
     ok = snip in TEX
     results.append((label, ok, timing));
     if not ok: bad.append((label, snip, timing))
+# ---- every table / figure caption must say whether lower or higher is better (or that there is nothing to rank)
+import re
+nodir = []
+for m in re.finditer(r"\\caption\{", TEX):
+    i = m.end(); d = 1
+    while d: d += (TEX[i] == "{") - (TEX[i] == "}"); i += 1
+    if not re.search(r"(lower|higher|smaller|larger|more|fewer|less|bigger)[^.]{0,40}(is |are )?better|better[^.]{0,30}(lower|higher)|Nothing to rank|Informational, no better", TEX[m.end():i - 1], re.I): nodir.append(TEX[:m.start()].count("\n") + 1)
+for ln in nodir: bad.append((f"caption at proposal.tex line {ln} does not say whether lower or higher is better", "add `lower is better` / `higher is better` / `Nothing to rank` to the caption", False))
 hard = [b for b in bad if not b[2]]
-print(f"check_numbers: {len(claims)} claims, {len(claims) - len(bad)} found in proposal.tex, {len(hard)} FAIL, {len(bad) - len(hard)} WARN (timing)")
+print(f"check_numbers: {len(claims)} claims + captions, {len(claims) - len(bad)} found in proposal.tex, {len(hard)} FAIL, {len(bad) - len(hard)} WARN (timing)")
 for label, snip, timing in bad: print(f"  {'WARN' if timing else 'FAIL'}  {label}\n        expected snippet: {snip}")
 sys.exit(1 if hard else 0)

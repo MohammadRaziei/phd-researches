@@ -63,7 +63,7 @@ On our one-dimensional scenarios the rules of P0, which were designed for images
 Against plain IMAT with the Richardson step (M0), however, it is ahead by $1.5$--$2.1\times$ in three scenarios (S1b, S1d, S4) and behind by $7$--$27\,\%$ in three others (S1a, S1c and the burst-loss scenario S3b), so a large part of the gain over M0s is the step size and not the threshold.
 An apparent loss of T2 under burst-loss sampling turned out to be an artefact of a coarse grid for its safety factor $\nu$; after refining the grids of all methods T2+CG is level with M0 there ($6.5$ against $6.0$ pairs).
 Under measurement noise only methods that solve least squares on the identified support reach oracle-support accuracy, with a discrepancy stop that uses the noise level; with the relative-change stop of the published code, T2+CG is not robust.
-Against NIHT, HTP, CGIHT and AMP (\cref{sec:baselines}) the picture is different: with the exact sparsity $K$, CGIHT restarted is as fast as the best IMAT variant or faster in five of seven scenarios ($6$--$17\,\%$ fewer pairs in four of them), but with $K$ overestimated by $25\,\%$ it needs $1.8$--$2.1\times$ the pairs of T2+CG and below the true $K$ it fails in five of the six sparse scenarios, and against AMP, the one baseline without $K$, the IMAT variants are $1.3$--$1.8\times$ faster in six scenarios and level in the seventh; the advantage of the IMAT family is that it needs no $K$, not speed at the exact $K$.
+Against NIHT, HTP, CGIHT and AMP (\cref{sec:baselines}) the picture is different: with the exact sparsity $K$, CGIHT restarted is as fast as the best IMAT variant or faster in five of seven scenarios ($6$--$17\,\%$ fewer pairs in four of them), but with $K$ overestimated by $25\,\%$ it needs $1.8$--$2.1\times$ the pairs of T2+CG and below the true $K$ it fails in five of the six sparse scenarios, and against AMP, the one baseline without $K$, the IMAT variants are $1.3$--$1.8\times$ faster in six scenarios and level in the seventh; the advantage of the IMAT family is that it needs no $K$, not speed at the exact $K$. If $K$ is known it can be used as a cap inside the iteration, which brings the IMAT variants level with CGIHT but also makes them as sensitive to a wrong $K$.
 The single hyperparameter of T2, $\nu$, needs no search for random sampling masks: $\nu\approx1$, predicted by a leakage argument whose derivation we had to correct, was among the cheapest values in all six settings of a sensitivity sweep ($N$ up to $4096$, $p$ from $0.2$ to $0.7$), and the lower end of its usable range, set by false inclusions, stayed below $0.9$.
 For burst-loss masks that lower end rises with the burst length (about $1.0$, $1.1$ and $1.3$ for bursts of 4, 8 and 16), so $\nu=1$ is not safe there.
 The upper end, set by a stall of the closed loop (a stationary point of the iteration, \cref{thm:stat}), depends on the problem; a guard that lowers $\nu$ when the support is stuck removes the stall but only as a safety net, not as a speed-up (\cref{sec:t2abl}).
@@ -146,7 +146,7 @@ $p,\ s$ & sampling density $p=m/N$ and support density $s=|S|/N$\\
 $\varepsilon$ & target relative accuracy\\
 \bottomrule
 \end{tabularx}
-\caption{Symbols.}\label{tab:symbols}
+\caption{Symbols. \textbf{Reading guide:} Nothing to rank (definitions).}\label{tab:symbols}
 \end{table}
 
 \subsection{What the published IMAT codes do}\label{sec:site}
@@ -169,7 +169,7 @@ HR-monitoring \texttt{IMAT.m} (FFT) & sample-and-hold interpolation instead of t
 \texttt{IMATCS.m} & $x+\lambda A^\top(y-Ax)$ & user-supplied schedule; example $T_0=1000$, $\alpha=0.1$ & $\lambda=1.9/\lambda_{\max}(A^\top A)$ (computed with a full \texttt{eig}); threshold applied to $x$ directly\\
 \bottomrule
 \end{tabularx}
-\caption{Variants distributed with the group's site, as read from the source files.}\label{tab:site}
+\caption{Variants distributed with the group's site, as read from the source files. \textbf{Reading guide:} Nothing to rank (inventory of the group's variants).}\label{tab:site}
 \end{table}
 
 Two remarks matter for what follows.
@@ -238,7 +238,7 @@ The preliminary study in our repository (\cref{sec:prelim}) used the extrapolati
 \draw[->] (diff) -- node[above,font=\scriptsize]{$x_{k-1}-x_{k-2}$} (beta);
 \draw[->] (beta.east) -| (add1.south);
 \end{tikzpicture}
-\caption{One iteration of \eqref{eq:unified} with post-threshold velocity (V1). $x_{k-1}$ enters the sum node directly (top path); $x_{k-2}$ comes from a one-step delay. Per iteration: one application of $G$ and $G^\top$ and one transform pair $(\Psi^\top,\Psi)$; the momentum branch adds only vector operations.}\label{fig:block}
+\caption{One iteration of \eqref{eq:unified} with post-threshold velocity (V1). $x_{k-1}$ enters the sum node directly (top path); $x_{k-2}$ comes from a one-step delay. Per iteration: one application of $G$ and $G^\top$ and one transform pair $(\Psi^\top,\Psi)$; the momentum branch adds only vector operations. \textbf{Reading guide:} Nothing to rank (diagram).}\label{fig:block}
 \end{figure}
 
 %=====================================================================
@@ -303,7 +303,7 @@ Three details deserve emphasis because they correct imprecise statements one cou
 \addplot[dashed,black!60!green,domain=1:12] {1.7528};
 \end{axis}
 \end{tikzpicture}
-\caption{Chebyshev coefficient sequence \eqref{eq:cn}; dashed lines: limits $c_\infty$ of \eqref{eq:hbopt}. The seed $c_1=2$ is not applied as a step. Larger $\rho$ (worse conditioning) means stronger momentum and a slower approach to the limit.}\label{fig:cn}
+\caption{Chebyshev coefficient sequence \eqref{eq:cn}; dashed lines: limits $c_\infty$ of \eqref{eq:hbopt}. The seed $c_1=2$ is not applied as a step. Larger $\rho$ (worse conditioning) means stronger momentum and a slower approach to the limit. \textbf{Reading guide:} Nothing to rank (coefficient sequence); in the iteration, a smaller $\rho$ (better conditioning) is better.}\label{fig:cn}
 \end{figure}
 
 \subsection{Conjugate gradients on the support}
@@ -340,7 +340,7 @@ For example $\kappa_S=4,\ 25,\ 100$ give factors of about $2.6,\ 5.2,\ 9.6$. The
 \addplot[only marks,mark=square*,red] coordinates {(3,5)(19,12)(199,38)(1999,119)};
 \end{loglogaxis}
 \end{tikzpicture}
-\caption{Iterations to reach $1\%$ error for plain vs.\ accelerated iteration as a function of $\kappa$ (curves from \eqref{eq:counts}; markers: selected rows of Table~I in \cite{Gro93}).}\label{fig:counts}
+\caption{Iterations to reach $1\%$ error for plain vs.\ accelerated iteration as a function of $\kappa$ (curves from \eqref{eq:counts}; markers: selected rows of Table~I in \cite{Gro93}). \textbf{Reading guide:} Lower is better (fewer iterations); the gap between the curves is the gain from acceleration.}\label{fig:counts}
 \end{figure}
 
 %=====================================================================
@@ -392,7 +392,7 @@ $p$ & $s$ & \multicolumn{3}{c}{random support} & \multicolumn{2}{c}{prediction \
 0.10 & 0.024 & 0.030 & 0.201 & 6.8 & 0.027 & 0.212 & 12\\
 \bottomrule
 \end{tabular}
-\caption{Extreme eigenvalues of $\Fop_S$ for $G=M$ and an orthonormal DCT ($N=2048$), compared with \cref{conj:wachter}. Preliminary: single $N$, 5 draws.}\label{tab:wachter}
+\caption{Extreme eigenvalues of $\Fop_S$ for $G=M$ and an orthonormal DCT ($N=2048$), compared with \cref{conj:wachter}. Preliminary: single $N$, 5 draws. \textbf{Reading guide:} Nothing to rank; the closer the measured values are to the conjectured edges, the better the conjecture fits.}\label{tab:wachter}
 \end{table}
 
 \begin{figure}[t]
@@ -414,7 +414,7 @@ $p$ & $s$ & \multicolumn{3}{c}{random support} & \multicolumn{2}{c}{prediction \
 \addlegendentry{low-pass support, $a_S$}
 \end{axis}
 \end{tikzpicture}
-\caption{Predicted and measured spectral edges for $p=0.3$, $N=2048$, DCT, Bernoulli mask (means of 6 draws). A random support follows the prediction; a contiguous low-pass support loses its lower edge (near-singular $\Fop_S$) well before $s$ reaches $p$.}\label{fig:spectrum}
+\caption{Predicted and measured spectral edges for $p=0.3$, $N=2048$, DCT, Bernoulli mask (means of 6 draws). A random support follows the prediction; a contiguous low-pass support loses its lower edge (near-singular $\Fop_S$) well before $s$ reaches $p$. \textbf{Reading guide:} Nothing to rank; the closer the measured edges are to the predicted ones, the better the prediction.}\label{fig:spectrum}
 \end{figure}
 
 \paragraph{Why a contiguous band is worse \evid{C}.}
@@ -478,7 +478,7 @@ Define a \emph{phase} as a maximal run of iterations with the same support $S$. 
 \draw[decorate,decoration={brace,amplitude=3pt,mirror}] (axis cs:3.50,-0.6) -- (axis cs:3.70,-0.6) node[midway,below=5pt,font=\scriptsize,xshift=-14pt]{short};
 \end{axis}
 \end{tikzpicture}
-\caption{Schematic: a coefficient of magnitude $|c_i|$ enters the support when $\tau_k$ falls below it, at $k_i\approx 1+\frac1\alpha\ln\frac{T_0}{|c_i|}$ (red dashes). Phase lengths are set by the gaps between consecutive magnitudes and by $\alpha$, not by the conditioning of $\Fop_S$. This is a heuristic picture: iterate coefficients differ from $c^\star$ during the early phases.}\label{fig:phases}
+\caption{Schematic: a coefficient of magnitude $|c_i|$ enters the support when $\tau_k$ falls below it, at $k_i\approx 1+\frac1\alpha\ln\frac{T_0}{|c_i|}$ (red dashes). Phase lengths are set by the gaps between consecutive magnitudes and by $\alpha$, not by the conditioning of $\Fop_S$. This is a heuristic picture: iterate coefficients differ from $c^\star$ during the early phases. \textbf{Reading guide:} Nothing to rank (schematic).}\label{fig:phases}
 \end{figure}
 
 \subsection{Phase length heuristic \evid{P}}
@@ -595,7 +595,7 @@ Combine M2 with the phase-counter schedule of \cref{sec:phases}: after the inner
 \draw[->] (kap.east) -- node[above,font=\scriptsize]{no} (pl.west);
 \node[font=\scriptsize,align=center] at ($(cg)!0.5!(ch)+(0,-1.6cm)$) {In M1 and M2, any support change returns to Mode E (restart).};
 \end{tikzpicture}
-\caption{Decision logic proposed for M1/M2. The decision rests on a \emph{measured} $\kappa_S$, because the free-probability prediction is unreliable for structured supports (\cref{fig:spectrum}).}\label{fig:flow}
+\caption{Decision logic proposed for M1/M2. The decision rests on a \emph{measured} $\kappa_S$, because the free-probability prediction is unreliable for structured supports (\cref{fig:spectrum}). \textbf{Reading guide:} Nothing to rank (decision logic).}\label{fig:flow}
 \end{figure}
 
 %=====================================================================
@@ -645,7 +645,7 @@ These are bets, recorded now so that results can be judged against them. ``Gain'
 
 {\small
 \begin{longtable}{@{}p{0.05\textwidth}p{0.36\textwidth}p{0.09\textwidth}p{0.2\textwidth}p{0.2\textwidth}@{}}
-\caption{Pre-experimental hypotheses.}\label{tab:hyp}\\
+\caption{Pre-experimental hypotheses. \textbf{Reading guide:} Nothing to rank (list of hypotheses, verdicts in \cref{tab:score}).}\label{tab:hyp}\\
 \toprule
 ID & Hypothesis & Prior & Predicted gain & Main risk\\\midrule
 \endfirsthead
@@ -670,7 +670,7 @@ H12 & Closed-loop trajectories (T2 residual-proportional, T4 event-driven) beat 
 \subsection{Which combinations look most promising (prior ranking)}
 {\small
 \begin{longtable}{@{}p{0.05\textwidth}p{0.22\textwidth}p{0.38\textwidth}p{0.27\textwidth}@{}}
-\caption{Prior ranking, to be confronted with data. Not promising according to the preliminary study: aggressive fixed heavy ball without safeguard, generic Anderson, and our reading of MNL.}\\
+\caption{Prior ranking, to be confronted with data. Not promising according to the preliminary study: aggressive fixed heavy ball without safeguard, generic Anderson, and our reading of MNL. \textbf{Reading guide:} Nothing to rank here (the ranking written before the experiments, superseded by \cref{sec:sim}).}\\
 \toprule
 Rank & Combination & Why & Risk\\\midrule
 \endfirsthead
@@ -718,7 +718,7 @@ The sparsifying transform $\Psi$ is the orthonormal DCT-II, $N=1024$. The measur
 
 \begin{table}[t]
 \centering\small
-\caption{Simulated scenarios. ``Target'' is the SNR $20\log_{10}(\norm{c^\star}/\norm{\hat c-c^\star})$ that a run must reach.}\label{tab:scen}
+\caption{Simulated scenarios. ``Target'' is the SNR $20\log_{10}(\norm{c^\star}/\norm{\hat c-c^\star})$ that a run must reach. \textbf{Reading guide:} Nothing to rank (definitions); a higher SNR is better, but the target of each scenario is fixed.}\label{tab:scen}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}llllc@{}}
 \toprule
@@ -914,19 +914,19 @@ If the stall is the deadlock described above (nothing enters, $\|r\|$ is constan
 (i)~\emph{DCT identity.} For twenty random energy profiles the formula for $w_j$ in A.8 agrees with its definition to $7\cdot10^{-14}$ (for $j\ge1$; $w_0=1$, not $2$ as the cosine formula would give), the largest $w_j$ seen is $1.27$ and $\mu_\Psi=2.00$.
 (ii)~\emph{\cref{prop:leak}, Monte Carlo} (2000 Bernoulli masks per error vector, $p=0.3$, $\delta=0.05$; \cref{tab:propb}). The smallest $\nu$ that leaves every off-support coefficient below the threshold has mean $0.92$, $95$th percentile $1.08$ and maximum $1.37$--$1.43$ over four error vectors, and a fraction $0.16$--$0.17$ of the masks needs $\nu>1$; this agrees with the measured lower end of the usable $\nu$ ($0.8$--$0.9$, ``$\nu=1$ gives 85--95\,\% of runs with at least one false coefficient''). The bound $\nu_\ast$ covers $100\,\%$ of the draws, but it is $2.3$--$3.0$, about twice the empirical requirement; the estimate of $1.3$--$1.5$ that we had made before computing it left out the factor $1/\sqrt{1-\eta}$ with $\eta\approx0.5$ (the error vector is dominated by few large entries, $\rho_e\approx100$). The bound should therefore be read as a proof of the \emph{scaling} ($\sqrt{2\ln N}$, $\nu_\ast\to\sqrt{\mu_e}$), not as a usable value of $\nu$.
 \begin{table}[t]\centering\scriptsize
-\caption{Monte Carlo check of \cref{prop:leak}: $N=1024$, $p=0.3$, $\delta=0.05$, 2000 masks per row. ``Required $\nu$'' is $\max_J|(A^\top r)_j|/(\kappa_1\norm r)$ over the draws. \evid{N} \textbf{Reading guide:} compare the column $\nu_\ast$ (the proved sufficient value) with the percentiles of the required $\nu$ (what is actually needed).}\label{tab:propb}
+\caption{Monte Carlo check of \cref{prop:leak}: $N=1024$, $p=0.3$, $\delta=0.05$, 2000 masks per row. ``Required $\nu$'' is $\max_J|(A^\top r)_j|/(\kappa_1\norm r)$ over the draws. \evid{N} \textbf{Reading guide:} compare the column $\nu_\ast$ (the proved sufficient value) with the percentiles of the required $\nu$ (what is actually needed). Smaller $\nu_\ast$ is a sharper bound; coverage should be at least $95\,\%$ (higher is better); the percentiles of the required $\nu$ are measurements, not to be ranked.}\label{tab:propb}
 \resizebox{\textwidth}{!}{\input{results/theory_propb_table.tex}}
 \end{table}
 (iii)~\emph{\cref{thm:stat} on stalled runs} (T2+CG, $\lambda=1.8$, $\nu\in\{1.3,1.5,1.8,2.2\}$, 10 seeds, four settings; \cref{tab:thma}). A run counts as stalled if it has not reached 40~dB after 300 iterations. Of 160 runs $149$ stall; in all of them the iterate satisfies \eqref{eq:stat} (largest off-support ratio $0.9993\le1$, $|(A^\top r)_S|/\norm r\le4\cdot10^{-17}$), none has a false inclusion, and \eqref{eq:statbound} holds in $149$ of $149$, with $a_\Sigma/(\kappa_\nu^2|T|)\le0.45$. The never-stall value of $\nu$ implied by the theorem is $0.76$ for $K=30$ ($a_\Sigma=0.166$; the value $(\sqrt{p(1-s)}-\sqrt{s(1-p)})^2=0.157$ of \cref{conj:wachter} is close), $0.44$ for $K=60$, $0.31$ for $K=90$ and $0.28$ for $K=60$, $p=0.2$, i.e.\ conservative by about a factor of two in $\nu$ (stalls appear from $\nu\approx1.3$--$1.5$). \emph{Most stalls are at $c=0$:} $127$ of the $149$ stalled iterates have an empty support, and \eqref{eq:nu0} predicts, run by run, whether a run stalls at $c=0$ (``$\nu\ge\nu_0$'') in $160$ of $160$ cases. The median $\nu_0$ is $1.65$, $1.37$, $1.24$ and $1.15$ in the four settings, which is where the measured upper end sits ($1.5$ for $K=30$, $1.3$ for $p=0.2$) and decreases with the density of the support and with a smaller $p$, as observed in the $\nu$ sweep. The other $22$ stalls hold $1$ to $12$ coefficients (all true ones) and are the case \cref{thm:stat} is about. Since $\nu_0$ is available after the first gradient, a cap $\nu\le\nu_0$ at the first iteration would remove the dominant stall at no cost; we have not tested it, and it would not remove the stalls with a non-empty support.
 \begin{table}[t]\centering\scriptsize
-\caption{\cref{thm:stat} on stalled T2+CG runs (noise-free, $\lambda=1.8$; $\nu\in\{1.3,1.5,1.8,2.2\}$, 10 seeds each, 40 runs per row). ``At $c=0$'': stalled iterates with empty support; $\nu_0$ from \eqref{eq:nu0} (median over the 40 runs). The last column is $\nu<\sqrt{a_\Sigma N/(2(1-p)K\ln N)}$ (median). \evid{N} \textbf{Reading guide:} the column ``max $a_\Sigma/(\kappa_\nu^2|T|)$'' must be $\le1$ if the theorem holds; the smaller it is, the looser the bound.}\label{tab:thma}
+\caption{\cref{thm:stat} on stalled T2+CG runs (noise-free, $\lambda=1.8$; $\nu\in\{1.3,1.5,1.8,2.2\}$, 10 seeds each, 40 runs per row). ``At $c=0$'': stalled iterates with empty support; $\nu_0$ from \eqref{eq:nu0} (median over the 40 runs). The last column is $\nu<\sqrt{a_\Sigma N/(2(1-p)K\ln N)}$ (median). \evid{N} \textbf{Reading guide:} the column ``max $a_\Sigma/(\kappa_\nu^2|T|)$'' must be $\le1$ if the theorem holds; the smaller it is, the looser the bound. Nothing to rank; a higher ratio (but $\le1$) means a sharper bound.}\label{tab:thma}
 \resizebox{\textwidth}{!}{\input{results/theory_thma_table.tex}}
 \end{table}
 
 \subsection{Comparison with sparsity-aware algorithms and AMP}\label{sec:baselines}
 \evid{N} The report had listed NIHT, CGIHT and HTP as competitors that were not run; they are now (\texttt{baselines.py}, \texttt{bench\_baselines.py}; tests in \texttt{tests.py}). Same scenarios, seeds, target, oracle stop and pair counting as \cref{sec:sim} (every call of $A$, $A^\top$ and $F_Sv$ is counted, so the cost of each algorithm is measured, not assumed). The algorithms are written from the pseudo-code of the cited papers: NIHT (Alg.~6 of \cite{BTW15}, without the step-size safeguard of \cite{BD10}), HTP \cite{Fou11} (least squares on the support by CG with the same $n_{\mathrm{CG}}=30$, $\xi=10^{-3}$ as M2), CGIHT (Alg.~1) and CGIHT restarted (Alg.~2) of \cite{BTW15}, and first-order AMP \cite{DMM09} with soft threshold $\theta\norm{z_t}/\sqrt m$ and the Onsager term. The four hard-thresholding algorithms get the \emph{true} sparsity $K$ in the six exactly sparse scenarios (in the compressible scenario S1d $K$ is tuned over $\{10,20,40,80,160\}$), which IMAT and T2 do not have; AMP needs no $K$, only $\theta$, tuned over $\{0.8,\dots,2.8\}$ on the 8 tuning seeds like every other parameter of the study.
 \begin{table}[t]\centering\scriptsize
-\caption{Median transform pairs to the target (success rate in brackets if below $100\,\%$), 20 test seeds, oracle stop. The first four columns use the true $K$ (tuned $K$ in S1d); AMP uses a tuned $\theta$; T2+M2 ($\lambda=1.8$), T2 Rich.\ and M0 need neither. Bold: smallest among entries with success $\ge90\,\%$. \evid{N} \textbf{Reading guide:} the first block is what an algorithm that knows $K$ achieves; the last three are the IMAT family with oracle-tuned $\nu$, $\lambda$ and $\alpha$.}\label{tab:baselines}
+\caption{Median transform pairs to the target (success rate in brackets if below $100\,\%$), 20 test seeds, oracle stop. The first four columns use the true $K$ (tuned $K$ in S1d); AMP uses a tuned $\theta$; T2+M2 ($\lambda=1.8$), T2 Rich.\ and M0 need neither. Bold: smallest among entries with success $\ge90\,\%$. \evid{N} \textbf{Reading guide:} the first block is what an algorithm that knows $K$ achieves; the last three are the IMAT family with oracle-tuned $\nu$, $\lambda$ and $\alpha$. Lower is better (fewer pairs); a lower success rate is worse.}\label{tab:baselines}
 \resizebox{\textwidth}{!}{\input{results/baselines_table.tex}}
 \end{table}
 \begin{itemize}[nosep]
@@ -935,20 +935,40 @@ If the stall is the deadlock described above (nothing enters, $\|r\|$ is constan
   \item \emph{Knowing $K$ is what the speed of the first block costs} (\cref{tab:baselinesk}). Below the true $K$ ($\hat K=0.75K$) NIHT, HTP, CGIHT and CGIHT restarted reach the target in none of the runs of five of the six exactly sparse scenarios (S1c survives, because the omitted coefficients are below the target accuracy). Above it ($\hat K=1.25K$) CGIHT restarted needs $1.8$ to $2.1\times$ the pairs of T2+M2 in S1a, S1b, S3a, S3b and S4, and $\hat K=2K$ costs $2.7$ to $5.8\times$ the pairs of T2+M2. HTP tolerates an overestimate (S3b: $7.0$ to $10$ pairs for $\hat K/K=1$ to $2$) but is slower at the exact $K$ and fails below it as well.
 \end{itemize}
 \begin{table}[t]\centering\scriptsize
-\caption{Wrong sparsity level: $\hat K=\mathrm{round}(fK)$ for CGIHT restarted and HTP (no tuning, 20 test seeds, same target and stop), against T2+M2 and T2 Rich., which need no $K$. ``--'': no run reaches the target. \evid{N} \textbf{Reading guide:} read along a row; the baselines are fast only in the column $1.0$.}\label{tab:baselinesk}
+\caption{Wrong sparsity level: $\hat K=\mathrm{round}(fK)$ for CGIHT restarted and HTP (no tuning, 20 test seeds, same target and stop), against T2+M2 and T2 Rich., which need no $K$. ``--'': no run reaches the target. \evid{N} \textbf{Reading guide:} read along a row; the baselines are fast only in the column $1.0$. Lower is better (fewer pairs); ``--'' is the worst outcome.}\label{tab:baselinesk}
 \resizebox{\textwidth}{!}{\input{results/baselines_k_table.tex}}
 \end{table}
-\paragraph{Speed and cost per iteration.} \evid{N} The same methods timed with the interleaved protocol of \cref{sec:speed} (\cref{tab:speedb}; \texttt{speed\_baselines.py}; $N=1024$, 20 test seeds, SNR tracking on for all, differences below about $15\,\%$ not resolved). With the exact $K$ the hard-thresholding baselines are also the fastest in time in S1a, S1b, S3a, S3b and S4 (S1b: $0.54$--$0.55$~ms against $0.71$~ms for T2+M2; S3b: $0.23$--$0.25$ against $0.32$ for M0 and T2 Rich.), and the IMAT family or AMP in S1c (T2 Rich.\ $0.33$~ms) and S1d (AMP $0.13$, T2 Rich.\ $0.17$). The gap in time is a little larger than the gap in pairs because the IMAT routine needs $51$--$54\,\mu$s per pair (median over the scenarios) against $37$--$44\,\mu$s for CGIHT, CGIHT restarted, NIHT and AMP and $31\,\mu$s for HTP; we suspect the bookkeeping of the general routine (support list, schedule, options) rather than the algorithm, but did not test this. The cost per outer iteration is fixed by the code (\cref{tab:complexity}): every method does $O(N\log N)$ work per transform pair plus $O(N)$ vector work (a partial sort for the top-$K$ methods, a threshold for the others), so the asymptotic cost per iteration is the same and the constants differ in the number of pairs: $1$ (AMP, M0, T2) to $2$ (CGIHT), and for HTP and the CG variants $1$ pair per inner CG step ($n_{\mathrm{CG}}\le30$, measured $7.0$ and $1.58$ pairs per outer iteration). With $K=0.03N$ and $p=0.3$ and the parameters tuned at $N=1024$ (not retuned), the number of pairs to $40$~dB stays between $6.5$ and $11.5$ for all five methods from $N=1024$ to $N=65536$ (4 seeds), and the time per pair at $N=65536$ is $1.4$--$1.6$ times that of a bare DCT pair ($1.55$--$1.82$~ms against $1.12$~ms) (\cref{tab:scaling}); the bare pair itself grows $81\times$ for $64\times$ in $N$ ($13.9\to1121\,\mu$s), with a jump of $7.8\times$ between $N=16384$ and $65536$ that we attribute to the memory hierarchy (not tested).
+\paragraph{If $K$ is known: using it as a cap.} \evid{N} The IMAT iteration can use a known sparsity without becoming a top-$K$ method: \texttt{run(\dots, kcap=K)} keeps at most $K$ entries after the threshold rule and is simply not given when $K$ is unknown (off by default; \texttt{bench\_kcap.py}; all earlier results unchanged, checked by recomputing \texttt{bench.json}). Because the cap controls false inclusions, the grid of $\nu$ of the capped variants is extended down to $0.3$; the protocol is otherwise that of \cref{tab:bench}. With the exact $K$ (\cref{tab:kcap}) the best capped variant needs $6.0$ (S1a), $5.0$ (S3b), $7.5$ (S4) and $8.5$ (S3a, $95\,\%$ success) pairs against $7.0$, $6.0$, $8.5$ and $9.5$ for the best uncapped one, i.e.\ $14$, $17$, $12$ and $11\,\%$ fewer, which is level with or ahead of CGIHT restarted ($6.5$, $5.0$, $8.0$, $9.5$); in S1c the cap changes nothing ($6.0$) and in S1b it does not help at $90\,\%$ success ($18.5$ with $\nu$ tuned at $100\,\%$, $12.5$ at $85\,\%$). In S1a and S4 the best capped entry sits at the lower edge of the grid ($\nu=0.3$), i.e.\ it is almost a top-$K$ iteration with CG: \emph{knowing $K$ lets the IMAT iteration match the $K$-aware baselines, not beat them.} The price is the dependence on $K$ (\cref{tab:kcapk}, parameters tuned at the exact $K$, no retuning): with $\hat K=0.75K$ every capped variant fails in S1a, S1b, S3a, S3b and S4, as the baselines do; with $\hat K=1.25K$ the aggressive variant T2 Rich.\ + cap needs $14.0$ instead of $6.0$ pairs in S1a and $10.5$ instead of $5.0$ in S3b, whereas T2+M2 + cap (tuned $\nu\approx1$) is unaffected ($7.5$ in S1a for $\hat K\ge K$) but then does no better than without the cap. The rule that follows: $K$ unknown, no cap; $K$ known exactly, cap with a small $\nu$; $K$ known only as an upper bound, cap with $\nu\approx1$ (harmless, no gain).
 \begin{table}[t]\centering\scriptsize
-\caption{Outer iterations, transform pairs and wall-clock time (ms) to the target, $N=1024$, 20 test seeds, oracle stop; first five rows: literature baselines (true $K$ for CGIHT-R, CGIHT, NIHT, HTP; tuned $\theta$ for AMP), last three: IMAT family. Success rate in brackets if below $100\,\%$; bold: smallest among entries with success $\ge90\,\%$. \evid{N} [timing] \textbf{Reading guide:} compare the rows within a column.}\label{tab:speedb}
+\caption{Median transform pairs to the target (success below $100\,\%$ in brackets), exactly sparse scenarios, 20 test seeds, oracle stop. ``Cap'': \texttt{kcap}$=K$ (true $K$), $\nu$ tuned on the 8 tuning seeds over $\{0.3,\dots,1.6\}$; CGIHT-R: CGIHT restarted with the true $K$. Bold: smallest among entries with success $\ge90\,\%$. \evid{N} \textbf{Reading guide:} lower is better (fewer pairs); a lower success rate is worse.}\label{tab:kcap}
+\resizebox{\textwidth}{!}{\input{results/kcap_table.tex}}
+\end{table}
+\begin{table}[t]\centering\scriptsize
+\caption{Wrong sparsity as the cap: $\hat K=\mathrm{round}(fK)$ with the parameters tuned at the exact $K$ (no retuning), 20 test seeds. ``--'': no run reaches the target. \evid{N} \textbf{Reading guide:} lower is better; ``--'' is the worst outcome; read along a row, the column $1.0$ is the exact $K$.}\label{tab:kcapk}
+\resizebox{\textwidth}{!}{\input{results/kcap_k_table.tex}}
+\end{table}
+\paragraph{Speed and cost per iteration.} \evid{N} The same methods timed with the interleaved protocol of \cref{sec:speed} (\cref{tab:speedb}; \texttt{speed\_baselines.py}; $N=1024$, 20 test seeds, SNR tracking on for all, differences below about $15\,\%$ not resolved). With the exact $K$ the hard-thresholding baselines are also the fastest in time in S1a, S1b, S3a, S3b and S4 (S1b: $0.54$--$0.55$~ms against $0.71$~ms for T2+M2; S3b: $0.23$--$0.25$ against $0.32$ for M0 and T2 Rich.), and the IMAT family or AMP in S1c (T2 Rich.\ $0.33$~ms) and S1d (AMP $0.13$, T2 Rich.\ $0.17$). The gap in time is a little larger than the gap in pairs because the IMAT routine needs $51$--$54\,\mu$s per pair (median over the scenarios) against $37$--$44\,\mu$s for CGIHT, CGIHT restarted, NIHT and AMP and $31\,\mu$s for HTP; we suspect the bookkeeping of the general routine (support list, schedule, options) rather than the algorithm, but did not test this. The cost per outer iteration is fixed by the code (\cref{tab:complexity}): every method does $O(N\log N)$ work per transform pair plus $O(N)$ vector work (a partial sort for the top-$K$ methods, a threshold for the others), so the asymptotic cost per iteration is the same (\cref{tab:bigO}) and the constants differ in the number of pairs: $1$ (AMP, M0, T2) to $2$ (CGIHT), and for HTP and the CG variants $1$ pair per inner CG step ($n_{\mathrm{CG}}\le30$, measured $7.0$ and $1.58$ pairs per outer iteration). With $K=0.03N$ and $p=0.3$ and the parameters tuned at $N=1024$ (not retuned), the number of pairs to $40$~dB stays between $6.5$ and $11.5$ for all five methods from $N=1024$ to $N=65536$ (4 seeds), and the time per pair at $N=65536$ is $1.4$--$1.6$ times that of a bare DCT pair ($1.55$--$1.82$~ms against $1.12$~ms) (\cref{tab:scaling}); the bare pair itself grows $81\times$ for $64\times$ in $N$ ($13.9\to1121\,\mu$s), with a jump of $7.8\times$ between $N=16384$ and $65536$ that we attribute to the memory hierarchy (not tested).
+\begin{table}[t]\centering\scriptsize
+\caption{Outer iterations, transform pairs and wall-clock time (ms) to the target, $N=1024$, 20 test seeds, oracle stop; first five rows: literature baselines (true $K$ for CGIHT-R, CGIHT, NIHT, HTP; tuned $\theta$ for AMP), last three: IMAT family. Success rate in brackets if below $100\,\%$; bold: smallest among entries with success $\ge90\,\%$. \evid{N} [timing] \textbf{Reading guide:} compare the rows within a column. Lower is better in all three blocks (iterations, pairs, milliseconds).}\label{tab:speedb}
 \resizebox{\textwidth}{!}{\input{results/speed_baselines_table.tex}}
 \end{table}
 \begin{table}[t]\centering\scriptsize
-\caption{Cost per outer iteration. ``Code'': transform pairs per iteration counted from the implementation ($A$, $A^\top$ and $F_Sv$ calls); ``measured'': median over the seven scenarios of pairs per outer iteration and of microseconds per pair at $N=1024$. \evid{N} [timing, last column] \textbf{Reading guide:} the third and fourth columns are what the algorithm does; the last two are what this implementation measured.}\label{tab:complexity}
+\caption{Cost per outer iteration. ``Code'': transform pairs per iteration counted from the implementation ($A$, $A^\top$ and $F_Sv$ calls); ``measured'': median over the seven scenarios of pairs per outer iteration and of microseconds per pair at $N=1024$. \evid{N} [timing, last column] \textbf{Reading guide:} the third and fourth columns are what the algorithm does; the last two are what this implementation measured. Lower is better in every numeric column.}\label{tab:complexity}
 \resizebox{\textwidth}{!}{\input{results/complexity_table.tex}}
 \end{table}
 \begin{table}[t]\centering\scriptsize
-\caption{Scaling with $N$ ($K=0.03N$, $p=0.3$, flat amplitudes, target $40$~dB, 4 seeds, min of 3 repetitions; each cell: milliseconds / transform pairs). IMAT parameters tuned at $N=1024$ on S1a and not retuned; $K$ true for CGIHT-R and NIHT, $\theta=1.8$ for AMP. ``DCT pair'': one \texttt{idct}+\texttt{dct} of length $N$. \evid{N} [timing]}\label{tab:scaling}
+\caption{Asymptotic cost of one outer iteration, in $N$ (signal length), $m=pN$ (samples), $K$ (support size) and $n_{\mathrm{CG}}$ (inner CG steps, a constant $\le30$ in all our runs). One transform pair with a fast DCT is $O(N\log N)$; the mask costs $O(N)$. Top-$K$ selection by partial sorting is $O(N)$ on average ($O(N\log N)$ by full sorting). \evid{T} (read from the implementation, not measured) \textbf{Reading guide:} lower is better; every method is $O(N\log N)$ per iteration, so nothing separates them asymptotically; they differ in the constant (number of pairs, previous table) and in the number of iterations, which is bounded only for the cited hard-thresholding methods under RIP-type assumptions, for the plain and CG iteration on a \emph{fixed} support ($O(\kappa\ln\frac1\varepsilon)$ and $O(\sqrt\kappa\ln\frac1\varepsilon)$, \cref{sec:fixed}), and not at all for T2+CG in closed loop.}\label{tab:bigO}
+\begin{tabular}{lllll}\toprule
+Method & transforms / iteration & other work & one iteration & memory\\\midrule
+NIHT, CGIHT-R, CGIHT & $1.5$, $1.5$, $2$ pairs & top-$K$ $O(N)$, vectors $O(N)$ & $O(N\log N)$ & $O(N)$\\
+HTP & $1.5+(1+n_{\mathrm{CG}})$ pairs & top-$K$ $O(N)$, CG vectors $O(K)$ & $O(n_{\mathrm{CG}}N\log N)$ & $O(N)$\\
+AMP & $1$ pair & soft threshold, $\lVert z\rVert$: $O(N)$ & $O(N\log N)$ & $O(N)$\\
+M0, T2 (plain step) & $1$ pair & hard threshold $O(N)$, $\lVert r\rVert$ $O(m)$ & $O(N\log N)$ & $O(N)$\\
+T2+M2 (CG) & $1+n_{\mathrm{CG}}$ pairs & CG vectors $O(K)$, support test $O(K)$ & $O(n_{\mathrm{CG}}N\log N)$ & $O(N)$\\
+\bottomrule\end{tabular}
+\end{table}
+\begin{table}[t]\centering\scriptsize
+\caption{Scaling with $N$ ($K=0.03N$, $p=0.3$, flat amplitudes, target $40$~dB, 4 seeds, min of 3 repetitions; each cell: milliseconds / transform pairs). IMAT parameters tuned at $N=1024$ on S1a and not retuned; $K$ true for CGIHT-R and NIHT, $\theta=1.8$ for AMP. ``DCT pair'': one \texttt{idct}+\texttt{dct} of length $N$. \evid{N} [timing] \textbf{Reading guide:} Lower is better for milliseconds and pairs; the DCT-pair column is a reference, not a method.}\label{tab:scaling}
 \resizebox{\textwidth}{!}{\input{results/scaling_table.tex}}
 \end{table}
 \emph{Caveats.} Noise-free data, one dimension, an oracle stop for every method (the baselines have no stop rule of the \texttt{IMAT.m} type either), the same random-mask model for all; the IMAT-family parameters are tuned per scenario against the target while the baselines have only $K$ (or $\theta$), which favours the IMAT family in the first table; and $K$ is misspecified only multiplicatively and without noise (the CGIHT family is reported to be stable under additive noise \cite{BTW15b}, which we did not repeat). The reading we keep is therefore not ``T2+CG is faster'', but: \emph{with the exact $K$ a CGIHT-type method is as fast as anything here, without it the K-free IMAT variants are $1.8$ to $2.1\times$ faster than the same method with a $25\,\%$ error in $K$, and they beat the one other K-free procedure we ran.}
@@ -972,7 +992,7 @@ Until now the baseline was our own reading of the method. We have since received
 
 \begin{figure}[t]\centering
 \includegraphics[width=0.75\textwidth]{fig_lena_p0.png}
-\caption{PSNR against transform pairs on Lena (seed 0). P0 reaches its plateau of $23.2$~dB after about $10$ pairs and then needs $7$ more pairs only to detect the stop; T2+M2 is ahead in the early phase and flattens at about $25$~dB, whereas the tuned plain methods are slower but continue to $26.7$~dB (M0s) and $26.2$~dB (M0). \evid{N}}\label{fig:lena}
+\caption{PSNR against transform pairs on Lena (seed 0). P0 reaches its plateau of $23.2$~dB after about $10$ pairs and then needs $7$ more pairs only to detect the stop; T2+M2 is ahead in the early phase and flattens at about $25$~dB, whereas the tuned plain methods are slower but continue to $26.7$~dB (M0s) and $26.2$~dB (M0). \evid{N} \textbf{Reading guide:} Higher is better (PSNR); a curve that rises earlier needs fewer pairs.}\label{fig:lena}
 \end{figure}
 
 \paragraph{Lena (the setting P0's rules were built for).} The own $T_0$ and $\alpha$ of P0 now work (\cref{tab:lena}, \cref{fig:lena}): $T_0\approx11\,190$, $\alpha\approx0.835$ (the threshold falls by $0.43\times$ per iteration), the run stops after 18 iterations at $23.2$~dB, the same for all five seeds ($23.17$--$23.22$). Against this baseline: (a)~T2+M2 reaches $23.2$~dB in $8$ pairs against $10.5$ for P0 ($1.3\times$), and against the full $17.5$ pairs that P0 spends including the stop detection ($2.2\times$); at $17.5$ pairs it is at $25.0$ against $23.2$~dB. (b)~The tuned plain methods ($\alpha$ tuned for a 30-pair budget) need about $20$ pairs to reach $23.2$~dB (M0s: $20.0$, M0: $19.6$), i.e.\ they are \emph{slower} than the automatic rule of P0 (IMAT.m rules) for this target ($1.9\times$), but reach $26.7$ and $26.2$~dB when allowed to run; the Richardson step does not help on this compressible image ($21.4$ against $20.7$~dB at $17.5$ pairs, $26.2$ against $26.7$~dB at the end). (c)~T2+M2 saturates at about $25.0$~dB within 40 iterations, $1.6$~dB below tuned M0s and $1.2$~dB below M0: on a compressible image the residual-proportional threshold, which was derived for exactly sparse signals, is not able to bring in the small coefficients that the slow exponential threshold eventually reaches. This is a limitation of T2 not seen in the 1-D study. These are one image and one sampling rate, tuning on two seeds and a port that was not compared with MATLAB output.
@@ -985,7 +1005,7 @@ Until now the baseline was our own reading of the method. We have since received
 Transform pairs are our cost unit; we checked that wall-clock time follows them (\texttt{speed\_compare.py}, 20 test seeds, median of the best of three repetitions per seed, $N=1024$ on one CPU core). \evid{N} \textbf{Reading guide:} ``ratio'' is M0s divided by T2+M2, so values above 1 favour T2+M2. M0s here is the iteration of P0 ($\lambda=1.8$) with tuned $\alpha$ (the tuned parameters of \cref{tab:bench}), not the IMAT.m rules; success rates are given in parentheses when below $100\,\%$.
 
 \begin{table}[t]\centering\small
-\caption{Pairs and wall-clock time. Noise-free rows stop at the oracle target SNR (SNR tracking on for both methods). The 30~dB rows stop at the discrepancy rule of \cref{sec:noiserob}, with SNR tracking off; their pair counts are the pairs until the stop fires, which is not a quality measure. The 10~dB rows are left out (they are in \texttt{results/speed.json}): in that breakdown regime the stop fires on a wrong solution, so the cost would look small without the recovery being right.}\label{tab:wall}
+\caption{Pairs and wall-clock time. Noise-free rows stop at the oracle target SNR (SNR tracking on for both methods). The 30~dB rows stop at the discrepancy rule of \cref{sec:noiserob}, with SNR tracking off; their pair counts are the pairs until the stop fires, which is not a quality measure. The 10~dB rows are left out (they are in \texttt{results/speed.json}): in that breakdown regime the stop fires on a wrong solution, so the cost would look small without the recovery being right. \textbf{Reading guide:} Lower is better (pairs and milliseconds).}\label{tab:wall}
 \input{results/speed_table.tex}
 \end{table}
 
@@ -1008,7 +1028,7 @@ The ratios of time follow the ratios of pairs only roughly in this measurement, 
 All costs above stop at a target SNR that only the simulation knows. The published code (P0) stops by the rule of \texttt{IMAT.m}, so we applied the same rule to every method (\texttt{bench\_stop.py}): stop when $\|c_k-c_{k-1}\|/(\|y\|/\sqrt p)<\varepsilon$, with $\varepsilon=10^{-4}$ as in the published code (the denominator estimates $\|x\|$; \texttt{IMAT.m} uses $\|Y\|$). The parameters were re-tuned for this rule on 8 separate seeds (they differ from those of the oracle stop in 8 of the 28 method--scenario cells: M0 in S1a, S3a and S3b, M2 in S1a and S3a, M0s and T2+M2 in S4, and T2+M2 in S1d, where the oracle-tuned $\nu=0.9$ gives a long run under this rule), 20 test seeds, noise-free 1-D scenarios. A run counts as a success if its SNR \emph{at the stop} reaches the target of the scenario. \evid{N} \textbf{Reading guide:} median pairs among the successes, lower is better; success rates below $100\,\%$ in parentheses; the last two columns divide the cost of M0s or M0 by that of T2+M2 (above 1 favours T2+M2).
 
 \begin{table}[t]\centering\small
-\caption{Pairs until the stop of \texttt{IMAT.m} ($\varepsilon=10^{-4}$) for P0 (published rules, nothing tuned; ``--'': no run had reached the target SNR when it stopped), M0s ($\lambda=1.8$, $\alpha$ tuned), M0, M2, T2+M2, and T2 with the Richardson step without and with CG (T2 Rich., T2+M2 Rich.), with parameters re-tuned for this rule on the 8 tuning seeds. The two ratios are unchanged.}\label{tab:stop}
+\caption{Pairs until the stop of \texttt{IMAT.m} ($\varepsilon=10^{-4}$) for P0 (published rules, nothing tuned; ``--'': no run had reached the target SNR when it stopped), M0s ($\lambda=1.8$, $\alpha$ tuned), M0, M2, T2+M2, and T2 with the Richardson step without and with CG (T2 Rich., T2+M2 Rich.), with parameters re-tuned for this rule on the 8 tuning seeds. The two ratios are unchanged. \textbf{Reading guide:} Lower is better (fewer pairs); the ratio columns are above $1$ where T2+M2 is faster.}\label{tab:stop}
 \input{results/stop_table.tex}
 \end{table}
 
@@ -1025,7 +1045,7 @@ All costs above stop at a target SNR that only the simulation knows. The publish
 
 \subsection{Scorecard of the pre-registered hypotheses}
 \begin{table}[t]\centering\small
-\caption{Verdicts on \cref{tab:hyp} from this study (conditions of \cref{sec:simsetup} only).}\label{tab:score}
+\caption{Verdicts on \cref{tab:hyp} from this study (conditions of \cref{sec:simsetup} only). \textbf{Reading guide:} Nothing to rank (verdicts, not measurements).}\label{tab:score}
 \begin{tabular}{@{}p{0.06\textwidth}p{0.17\textwidth}p{0.69\textwidth}@{}}
 \toprule
 ID & Verdict & Evidence\\\midrule
@@ -1068,7 +1088,7 @@ No component requires inverting a matrix; everything is a matrix--vector product
 
 {\small
 \begin{longtable}{@{}p{0.24\textwidth}p{0.6\textwidth}p{0.08\textwidth}@{}}
-\caption{Tool map. Correction to an earlier remark: Spectra does provide Hermitian solvers, so complex FFT-based operators are not a blocker there either.}\\
+\caption{Tool map. Correction to an earlier remark: Spectra does provide Hermitian solvers, so complex FFT-based operators are not a blocker there either. \textbf{Reading guide:} Nothing to rank (inventory).}\\
 \toprule
 Component & Tool & Effort\\\midrule
 \endfirsthead
@@ -1121,7 +1141,7 @@ Estimation overhead $q$ can dominate small problems; support flicker can trigger
 \row{-6}{WP6 full benchmark}{10}{15}{red!50}
 \row{-7}{WP7 analysis and write-up}{12}{16}{red!50}
 \end{tikzpicture}
-\caption{Work packages. WP1 is a gate: if measured $\kappa_S$ is small in all regimes of interest, effort shifts to the threshold schedule (M5/H3) and away from momentum.}
+\caption{Work packages. WP1 is a gate: if measured $\kappa_S$ is small in all regimes of interest, effort shifts to the threshold schedule (M5/H3) and away from momentum. \textbf{Reading guide:} Nothing to rank (plan).}
 \end{figure}
 
 \paragraph{Immediate next steps.}

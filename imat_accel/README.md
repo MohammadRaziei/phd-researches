@@ -15,7 +15,7 @@ Experiment scripts (one job each; each writes only to `results/` and `figures/`)
 | group | scripts |
 |---|---|
 | benchmark | `bench.py`, `bench_p0.py`, `ablation_t2.py`, `bench_stop.py`, `stop_more.py` |
-| literature baselines | `baselines.py` (NIHT, HTP, CGIHT, CGIHT restarted, AMP; library), `bench_baselines.py`, `bench_baselines_k.py` (wrong K), `make_baselines_table.py`, `speed_baselines.py` (wall clock, cost per iteration, scaling in N) |
+| literature baselines | `baselines.py` (NIHT, HTP, CGIHT, CGIHT restarted, AMP; library), `bench_baselines.py`, `bench_baselines_k.py` (wrong K), `make_baselines_table.py`, `speed_baselines.py` (wall clock, cost per iteration, scaling in N), `bench_kcap.py` + `make_kcap_table.py` (known K used as a cap in T2: `run(..., kcap=K)`) |
 | noise / speed | `noise_study.py`, `speed_compare.py`, `speed_methods.py` |
 | T2 safety factor | `nu_sensitivity.py`, `stall_guard.py`, `theory_checks.py` |
 | figures + bench tables | `experiments.py` |
@@ -36,6 +36,7 @@ Dependencies are explicit in `run_all.py` (e.g. `experiments` reads `bench.json`
 A step is stale when an output is missing or older than its script, `imat_accel.py`, `config.py` or an input. **This uses file times, so after `git clone`, `git pull` or `git apply` they are arbitrary: treat `--list` as unreliable then and use `--force` (or `--force <step>`) when in doubt.**
 
 ## Conventions
+- **Every table and figure caption in `proposal.tex` must say whether lower or higher is better (or `Nothing to rank`); `check_numbers.py` fails if one does not.**
 - Change a seed set, grid or scenario only in `config.py`. Parameters tuned per scenario live in `results/bench.json`; scripts that need them read them by method name (a renamed method makes `leakage_check.py` stale: run `run_all.py --list`).
 - Runs are deterministic (seeded); only `speed_compare` and `speed_methods` (wall clock) differ between runs.
 - `bench.py` and `stop_more.py` are incremental (methods already present are kept); `--force` recomputes from scratch.

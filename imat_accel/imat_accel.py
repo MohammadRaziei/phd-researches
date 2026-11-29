@@ -168,7 +168,7 @@ def _lam(rule, prob, s):
 
 def run(prob, method="plain", schedule="exp", lam=1.8, alpha=0.1, t0frac=0.9, nu=1.0, delta=2,
         maxit=300, pre=None, ncg=30, xi=1e-3, stable_k=1, est=None, target_db=None, grad_restart=True,
-        keep_on_change=False, stop_sigma=None, eta=1.2, stop_dof=False, track=True, stop_rel=None, stall_decay=None, stall_k=2):
+        keep_on_change=False, stop_sigma=None, eta=1.2, stop_dof=False, track=True, stop_rel=None, stall_decay=None, stall_k=2, kcap=None):
     """IMAT with optional support-aware acceleration.
     method  : 'plain' M0 | 'cheb' M1 (restarted Chebyshev, V1 heavy ball) | 'cg' M2 (CG on stable support)
     schedule: 'exp' T1: tau_k=T0 e^{-alpha(k-1)} | 'residual' T2: eq.(17) | 'growth' T3: top-s_k, s_k=s_{k-1}+delta
@@ -179,6 +179,7 @@ def run(prob, method="plain", schedule="exp", lam=1.8, alpha=0.1, t0frac=0.9, nu
                 stop_dof=True uses sqrt(m-|S|) (degrees of freedom left after fitting the support).
     stall_decay: T2 stall guard (off if None): once the support has been unchanged for stall_k iterations, nu <- stall_decay*nu at every further iteration.
     stop_rel: non-oracle stop of IMAT.m: ||c_k - c_{k-1}|| / (||y||/sqrt(p)) < stop_rel (the denominator estimates ||x||; IMAT.m uses ||Y||).
+    kcap    : optional known upper bound on the sparsity: after any threshold rule the support keeps at most the kcap largest |u| (off by default).
     target_db: oracle early stop for benchmarking only."""
     N = prob.N; prob.pairs = 0.0
     c = np.zeros(N); c_prev = c.copy(); S = np.zeros(N, bool)
@@ -218,6 +219,8 @@ def run(prob, method="plain", schedule="exp", lam=1.8, alpha=0.1, t0frac=0.9, nu
         else:  # growth
             s_grow = min(N, s_grow + delta); keep = np.argpartition(-np.abs(u), s_grow - 1)[:s_grow]
             c_new = np.zeros(N); c_new[keep] = u[keep]
+        if kcap is not None and np.count_nonzero(c_new) > kcap:        # known sparsity: never keep more than kcap entries
+            keep = np.argpartition(-np.abs(c_new), kcap - 1)[:kcap]; z = np.zeros(N); z[keep] = c_new[keep]; c_new = z
         if not np.isfinite(u).all():                                   # diverged -> declare failure
             res.hist.append((prob.pairs, -np.inf)); break
         S_new = c_new != 0
