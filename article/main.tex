@@ -110,11 +110,11 @@ We keep the setting of \cref{eq:model} and the property that $K$ is unknown, and
   \item reaches a given accuracy with fewer transform pairs than IMAT, again counted in transform pairs.
 \end{enumerate}
 
-\emph{Universal threshold.} For $N$ coefficients contaminated by independent Gaussian noise of standard deviation $\sigma$, Donoho and Johnstone showed that the threshold $\sigma\sqrt{2\ln N}$ removes the pure-noise coefficients with high probability, and it is therefore called the universal threshold \cite{donoho1994ideal,donoho1995denoising}. The same idea applies here, with a different noise source. At an iterate with error $\varepsilon=c^\star-c$, $e=\Psi\varepsilon$, a coefficient $j$ outside the error support receives before thresholding only the leakage caused by the random mask,
+\emph{Universal threshold.} For $N$ coefficients contaminated by independent Gaussian noise of standard deviation $\sigma$, Donoho and Johnstone showed that the threshold $\sigma\sqrt{2\ln N}$ removes the pure-noise coefficients with high probability, and it is therefore called the universal threshold \cite{donoho-1994-ideal,donoho-1995-denoising}. The same idea applies here, with a different noise source. At an iterate with error $\varepsilon=c^\star-c$, $e=\Psi\varepsilon$, a coefficient $j$ outside the error support receives before thresholding only the leakage caused by the random mask,
 \[
 \lambda(A^\top r)_j=\lambda\sum_t(\omega_t-p)\,\Psi_{tj}\,e_t,
 \]
-which has mean zero and variance $\lambda^2p(1-p)\,w_j\norm e^2/N$, where $w_j$ is the weight of \cref{lem:dct} (equal to one for a flat energy profile of $e$). Since $\norm{r}^2=\sum_t\omega_te_t^2\approx p\norm e^2$, its standard deviation is about $\lambda\sqrt{(1-p)/N}\,\norm r$, a quantity that the iteration observes. The noise level of the universal threshold is thus replaced by an estimate obtained from the residual; estimating the noise level from the residual norm is also the device used in approximate message passing \cite{donoho2009messagepassing,mousavi2013parameterless}. This is a heuristic motivation, since the leakage is not exactly Gaussian and its terms depend on the iterate; \cref{prop:leak} gives a rigorous sufficient version.
+which has mean zero and variance $\lambda^2p(1-p)\,w_j\norm e^2/N$, where $w_j$ is the weight of \cref{lem:dct} (equal to one for a flat energy profile of $e$). Since $\norm{r}^2=\sum_t\omega_te_t^2\approx p\norm e^2$, its standard deviation is about $\lambda\sqrt{(1-p)/N}\,\norm r$, a quantity that the iteration observes. The noise level of the universal threshold is thus replaced by an estimate obtained from the residual; estimating the noise level from the residual norm is also the device used in approximate message passing \cite{donoho-2009-message-passing,mousavi-2013-parameterless}. This is a heuristic motivation, since the leakage is not exactly Gaussian and its terms depend on the iterate; \cref{prop:leak} gives a rigorous sufficient version.
 
 \emph{Residual-scaled threshold.} Write $r_{k-1}=y-Gx_{k-1}$. In place of the clock of \cref{eq:imat3} we use a threshold proportional to the residual,
 \begin{equation}\label{eq:tres}
@@ -256,9 +256,9 @@ The optimal constant step is $\lambda=\gamma_S$, which gives the factor $\rho_S$
 Since $S^\star\subseteq S$ we have $x^\star=\Psi_Sc^\star_S$, and $x_{k-1}=\Psi_Sc_{k-1}$ because $S_{k-1}=S$. The point before thresholding is $u=x_{k-1}+\lambda G^\top G\Psi_S(c^\star_S-c_{k-1})$, whose coefficients on $S$ are $\Psi_S^\top u=c_{k-1}+\lambda F_S(c^\star_S-c_{k-1})$; the coefficients outside $S$ are removed because $S_k=S$. Subtracting from $c^\star_S$ gives $e_k=(I-\lambda F_S)e_{k-1}$. The eigenvalues of $I-\lambda F_S$ are $1-\lambda\mu$ with $\mu\in[a_S,b_S]$, and $\max_\mu|1-\lambda\mu|$ is smallest when $1-\lambda a_S=\lambda b_S-1$, i.e.\ $\lambda=2/(a_S+b_S)$, where it equals $(b_S-a_S)/(b_S+a_S)=\rho_S$. The iteration converges if and only if $\lambda b_S<2$.
 \end{proof}
 
-This is the extrapolated Richardson iteration of the frame algorithm \cite{grochenig1993frameacceleration}, with $F_S$ in the role of the frame operator. Replacing it by conjugate gradients on the same support gives a faster rate.
+This is the extrapolated Richardson iteration of the frame algorithm \cite{grochenig-1993-frame-acceleration}, with $F_S$ in the role of the frame operator. Replacing it by conjugate gradients on the same support gives a faster rate.
 
-\begin{proposition}[CG on the support, \cite{grochenig1993frameacceleration}]\label{prop:cg}
+\begin{proposition}[CG on the support, \cite{grochenig-1993-frame-acceleration}]\label{prop:cg}
 Let $F_S\hat c=\Psi_S^\top G^\top y$ be the normal equations on $S$. Conjugate gradients started at the current coefficients minimizes the error in the norm $\norm{e}_{F_S}=\langle e,F_Se\rangle^{1/2}$ over the Krylov space, satisfies
 \begin{equation}\label{eq:cgbound}
 \norm{e_n}_{F_S}\le\frac{2\sigma_S^{\,n}}{1+\sigma_S^{\,2n}}\,\norm{e_0}_{F_S},
@@ -331,11 +331,11 @@ Assume $\eta<1$. With probability at least $1-\delta$, $\max_{j\in J}|(A^\top r)
 \end{equation}
 \end{proposition}
 \begin{proof}
-(i) For fixed $j\in J$ the summands $X_t=(\omega_t-p)\Psi_{tj}e_t$ are independent and centred, $|X_t|\le b:=\sqrt{\mu_\Psi/N}\,\norm e_\infty$, and $\sum_t\operatorname{Var}X_t=p(1-p)w_j\norm e^2/N\le v:=p(1-p)\mu_e\norm e^2/N$. Bernstein's inequality \cite{boucheron2013concentration} gives $\Pr\big(|\sum_tX_t|\ge\sqrt{2vL}+bL/3\big)\le2e^{-L}$. Taking $L=\ell$ and a union bound over at most $N$ indices, with probability at least $1-\delta/2$,
+(i) For fixed $j\in J$ the summands $X_t=(\omega_t-p)\Psi_{tj}e_t$ are independent and centred, $|X_t|\le b:=\sqrt{\mu_\Psi/N}\,\norm e_\infty$, and $\sum_t\operatorname{Var}X_t=p(1-p)w_j\norm e^2/N\le v:=p(1-p)\mu_e\norm e^2/N$. Bernstein's inequality \cite{boucheron-2013-concentration} gives $\Pr\big(|\sum_tX_t|\ge\sqrt{2vL}+bL/3\big)\le2e^{-L}$. Taking $L=\ell$ and a union bound over at most $N$ indices, with probability at least $1-\delta/2$,
 \[
 \max_{j\in J}|(A^\top r)_j|\le\sqrt{2p(1-p)\mu_e\norm e^2\ell/N}+\sqrt{\mu_\Psi/N}\,\norm e_\infty\,\ell/3 .
 \]
-(ii) $\norm r^2=\sum_t\omega_te_t^2$ is a sum of independent non-negative terms with mean $p\norm e^2$ and $\sum_t\mathbb E(\omega_te_t^2)^2\le p\,\norm e_\infty^2\norm e^2$. The lower-tail bound for such sums \cite{maurer2003nonnegativebound} gives $\Pr\big(\norm r^2\le p\norm e^2(1-\eta)\big)\le\exp(-p\rho_e\eta^2/2)=\delta/2$ by the definition of $\eta$.
+(ii) $\norm r^2=\sum_t\omega_te_t^2$ is a sum of independent non-negative terms with mean $p\norm e^2$ and $\sum_t\mathbb E(\omega_te_t^2)^2\le p\,\norm e_\infty^2\norm e^2$. The lower-tail bound for such sums \cite{maurer-2003-nonnegative-bound} gives $\Pr\big(\norm r^2\le p\norm e^2(1-\eta)\big)\le\exp(-p\rho_e\eta^2/2)=\delta/2$ by the definition of $\eta$.
 (iii) On the intersection of the two events, which has probability at least $1-\delta$, divide the bound of (i) by $\kappa_1\norm r\ge\kappa_1\sqrt{p(1-\eta)}\,\norm e$ and use $\norm e_\infty/\norm e=\rho_e^{-1/2}$. The quotient equals the right-hand side of \cref{eq:nustar}, so $\max_{j\in J}|(A^\top r)_j|\le\nu_\ast\kappa_1\norm r\le\kappa_\nu\norm r$ for $\nu\ge\nu_\ast$.
 \end{proof}
 
