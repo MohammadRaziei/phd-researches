@@ -1,10 +1,8 @@
-\documentclass[11pt,a4paper]{article}
+\documentclass[journal]{IEEEtran}
 
-\usepackage[margin=2.4cm]{geometry}
 \usepackage{amsmath,amssymb,amsthm,mathtools}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,calc}
-\usepackage{caption}
 \usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=green!40!black,urlcolor=blue!50!black]{hyperref}
 \usepackage[nameinlink,noabbrev]{cleveref}
 
@@ -14,50 +12,55 @@
 \newcommand{\supp}{\operatorname{supp}}
 \newcommand{\diag}{\operatorname{diag}}
 \newcommand{\norm}[1]{\lVert #1\rVert}
-\newcommand{\ip}[2]{\langle #1,#2\rangle}
 
 \theoremstyle{remark}
 \newtheorem{remark}{Remark}
 
-\title{\textbf{RESCUE: Residual-Scaled Thresholding with Conjugate Gradients\\
-for Sparse Recovery from Random Samples with Unknown Sparsity}}
-
-% TODO: add corresponding-author e-mail once confirmed.
-\author{Mohammad Raziei \and Mohammad Fakharzadeh \and Farokh Marvasti\\[4pt]
-\normalsize Sharif University of Technology}
-\date{}
-
 \begin{document}
+
+\title{RESCUE: Residual-Scaled Thresholding with Conjugate Gradients for Sparse Recovery from Random Samples with Unknown Sparsity}
+
+% TODO: add corresponding-author e-mail and any IEEE membership grades once confirmed.
+\author{Mohammad~Raziei,
+        Mohammad~Fakharzadeh,
+        and~Farokh~Marvasti%
+\thanks{The authors are with Sharif University of Technology.}}
+
+\markboth{IEEE Transactions on Signal Processing}%
+{Raziei \MakeLowercase{\textit{et al.}}: RESCUE}
+
 \maketitle
 
+% TODO: abstract and index terms are still to be written.
+
 %=====================================================================
-\section{Problem formulation}\label{sec:problem}
+\section{Problem Formulation}\label{sec:problem}
 %=====================================================================
 
-\subsection{Signal and measurement model}
+\subsection{Signal and Measurement Model}
 Let $x^\star\in\R^N$ be the unknown signal and let $\Psi\in\R^{N\times N}$ be an orthonormal synthesis transform ($\Psi^\top\Psi=I$, for example the inverse DCT). The transform coefficients $c^\star=\Psi^\top x^\star$ are sparse,
 \begin{equation}\label{eq:sparse}
 K=\norm{c^\star}_0\ll N,\qquad S^\star=\supp(c^\star).
 \end{equation}
-Samples are observed through a random mask $M=\diag(\omega)$, where $\omega_i\in\{0,1\}$ and $\omega_i$ is Bernoulli$(p)$, so that about $m=pN$ samples are kept. Optionally the signal is first passed through a transform-domain filter $H=\Psi D\Psi^\top$ with $D=\diag(d_1,\dots,d_N)$, $0\le d_i\le1$ ($H=I$ if there is no filter). With $G=MH$ the data are
+Samples are observed through a random mask $M=\diag(\omega)$, where $\omega_i\in\{0,1\}$ is Bernoulli$(p)$, so that about $m=pN$ samples are kept. Optionally the signal is first passed through a transform-domain filter $H=\Psi D\Psi^\top$ with $D=\diag(d_1,\dots,d_N)$, $0\le d_i\le1$ ($H=I$ if there is no filter). With $G=MH$ the data are
 \begin{equation}\label{eq:model}
 y=G\,x^\star+w,\qquad x^\star=\Psi c^\star,
 \end{equation}
 where $y$ is zero at the missing samples and $w$ is noise on the observed samples ($w=0$ in the noise-free case). In the coefficient domain the operator is $A=G\Psi$, so that $y=Ac^\star+w$. The task is to reconstruct $x^\star$ (equivalently $c^\star$) from $y$, $M$ and $\Psi$.
 
-\paragraph{Cost unit.}
-Every method below is built from one forward and one inverse transform per iteration, and the cost of a run is counted in \emph{transform pairs} (one $\Psi^\top$ and one $\Psi$); the mask and vector operations are of lower order.
+\emph{Cost unit.} Every method below is built from one forward and one inverse transform per iteration, and the cost of a run is counted in \emph{transform pairs} (one $\Psi^\top$ and one $\Psi$); the mask and vector operations are of lower order.
 
-\subsection{IMAT: the iterative method with adaptive thresholding}\label{sec:imat}
+\subsection{IMAT: Iterative Method with Adaptive Thresholding}\label{sec:imat}
 IMAT alternates a data-consistency step with a hard threshold whose level follows a fixed exponential schedule. With the hard-threshold operator
 \begin{equation}
 [\Hs_\tau(u)]_i=\begin{cases}u_i,&|u_i|>\tau,\\0,&\text{otherwise,}\end{cases}
 \end{equation}
 IMAT computes, from $x_0=0$,
-\begin{equation}\label{eq:imat}
-x_k=\Psi\,\Hs_{\tau_k}\!\Big(\Psi^\top\big(x_{k-1}+\lambda\,(y-Mx_{k-1})\big)\Big),\qquad
-\tau_k=T_0\,e^{-\alpha(k-1)},
-\end{equation}
+\begin{align}
+u_{k-1}&=x_{k-1}+\lambda\,(y-Mx_{k-1}),\label{eq:imat1}\\
+x_k&=\Psi\,\Hs_{\tau_k}\!\big(\Psi^\top u_{k-1}\big),\label{eq:imat2}\\
+\tau_k&=T_0\,e^{-\alpha(k-1)},\label{eq:imat3}
+\end{align}
 with relaxation parameter $\lambda$ (the published requirement is $0<\lambda<2$), initial threshold $T_0>0$ and decay rate $\alpha>0$. For a general operator $G$ the data step is $x_{k-1}+\lambda G^\top(y-Gx_{k-1})$. The method has the following structure:
 \begin{itemize}
   \item The threshold $\tau_k$ is a \emph{clock}: it depends on the iteration counter $k$ only, not on the residual, the noise level or the current support.
@@ -65,40 +68,37 @@ with relaxation parameter $\lambda$ (the published requirement is $0<\lambda<2$)
   \item The parameters $(T_0,\alpha,\lambda)$ and a stopping rule have to be supplied, and the cost-optimal $\alpha$ depends on the problem.
 \end{itemize}
 
-\subsection{The problem addressed in this paper}\label{sec:ours}
+\subsection{The Problem Addressed in This Paper}\label{sec:ours}
 We keep the setting of \cref{eq:model} and the property that $K$ is unknown, and we ask for an iteration that
 \begin{enumerate}
-  \item[(i)] does not need $K$,
-  \item[(ii)] does not need a hand-set schedule $(T_0,\alpha)$, so that the threshold is derived from quantities that the iteration itself observes, and
-  \item[(iii)] reaches a given accuracy with fewer transform pairs than IMAT, again counted in transform pairs.
+  \item does not need $K$,
+  \item does not need a hand-set schedule $(T_0,\alpha)$, so that the threshold is derived from quantities that the iteration itself observes, and
+  \item reaches a given accuracy with fewer transform pairs than IMAT, again counted in transform pairs.
 \end{enumerate}
 
-\paragraph{Residual-scaled threshold.}
-Write $r_{k-1}=y-Gx_{k-1}$. In place of the clock of \cref{eq:imat} we use a threshold proportional to the residual,
+\emph{Residual-scaled threshold.} Write $r_{k-1}=y-Gx_{k-1}$. In place of the clock of \cref{eq:imat3} we use a threshold proportional to the residual,
 \begin{equation}\label{eq:tres}
 \tau_k=\nu\,\sqrt{2\ln N}\;\lambda\,\sqrt{\frac{1-p}{N}}\;\norm{r_{k-1}},
 \end{equation}
 where $\nu>0$ is the only free parameter of the threshold. The threshold falls when the residual falls, so the schedule follows the progress of the iteration instead of the iteration counter, and the factor $\sqrt{2\ln N}$ places $\tau_k$ at the typical maximum of the leakage of $N$ off-support coefficients.
 
-\paragraph{Conjugate gradients on the identified support.}
-Let $S_k$ be the support after thresholding and $\Psi_S$ the columns of $\Psi$ indexed by $S$. When the support repeats ($S_k=S_{k-1}$), we solve the normal equations restricted to $S$,
+\emph{Conjugate gradients on the identified support.} Let $S_k$ be the support after thresholding and $\Psi_S$ the columns of $\Psi$ indexed by $S$. When the support repeats ($S_k=S_{k-1}$), we solve the normal equations restricted to $S$,
 \begin{equation}\label{eq:normal}
 F_S\,\hat c=\Psi_S^\top G^\top y,\qquad F_S=\Psi_S^\top G^\top G\,\Psi_S,
 \end{equation}
-by conjugate gradients (CG), starting from the current coefficients, and then resume the thresholded iteration from $x=\Psi_S\hat c$. One CG step costs one application of $F_S$, i.e.\ one transform pair, so the cost per step equals that of an IMAT step. Between two changes of $S$ the iteration \cref{eq:imat} is linear and equals a Richardson iteration for $F_S$; CG replaces its $O(\kappa_S)$ iterations by $O(\sqrt{\kappa_S})$ for the condition number $\kappa_S$ of $F_S$.
+by conjugate gradients (CG), starting from the current coefficients, and then resume the thresholded iteration from $x=\Psi_S\hat c$. One CG step costs one application of $F_S$, i.e.\ one transform pair, so the cost per step equals that of an IMAT step. Between two changes of $S$ the iteration \cref{eq:imat1,eq:imat2} is linear and equals a Richardson iteration for $F_S$; CG replaces its $O(\kappa_S)$ iterations by $O(\sqrt{\kappa_S})$ for the condition number $\kappa_S$ of $F_S$.
 
-\paragraph{RESCUE.}
-The combination of \cref{eq:tres} and \cref{eq:normal} is called RESCUE (REsidual-Scaled threshold + Conjugate gradient, Unknown-sparsity Estimation). One iteration is
-\begin{equation}\label{eq:rescue}
-\begin{aligned}
-r_{k-1}&=y-Gx_{k-1}, &\tau_k&=\nu\sqrt{2\ln N}\,\lambda\sqrt{\tfrac{1-p}{N}}\,\norm{r_{k-1}},\\
-c_k&=\Hs_{\tau_k}\!\big(\Psi^\top x_{k-1}+\lambda\,A^\top r_{k-1}\big), &S_k&=\supp(c_k),\\
-x_k&=\begin{cases}\Psi_{S_k}\hat c\ \text{ from \cref{eq:normal}},&S_k=S_{k-1},\\ \Psi c_k,&\text{otherwise.}\end{cases}
-\end{aligned}
-\end{equation}
-The formulation of the problem therefore changes in two places with respect to \cref{eq:imat}: the open-loop schedule is replaced by the closed loop through $\norm{r_{k-1}}$, and the Richardson iteration on a fixed support is replaced by an exact least-squares solve on it. \Cref{fig:blocks} shows both iterations side by side.
+\emph{RESCUE.} The combination of \cref{eq:tres} and \cref{eq:normal} is called RESCUE (REsidual-Scaled threshold $+$ Conjugate gradient, Unknown-sparsity Estimation). One iteration is
+\begin{align}
+r_{k-1}&=y-Gx_{k-1},\\
+\tau_k&=\nu\sqrt{2\ln N}\,\lambda\sqrt{\tfrac{1-p}{N}}\,\norm{r_{k-1}},\\
+c_k&=\Hs_{\tau_k}\!\big(\Psi^\top x_{k-1}+\lambda\,A^\top r_{k-1}\big),\\
+S_k&=\supp(c_k),\\
+x_k&=\begin{cases}\Psi_{S_k}\hat c\ \text{ from \cref{eq:normal}},&S_k=S_{k-1},\\ \Psi c_k,&\text{otherwise.}\end{cases}\label{eq:rescue}
+\end{align}
+The formulation of the problem therefore changes in two places with respect to \cref{eq:imat1,eq:imat2,eq:imat3}: the open-loop schedule is replaced by the closed loop through $\norm{r_{k-1}}$, and the Richardson iteration on a fixed support is replaced by an exact least-squares solve on it. \Cref{fig:blocks} shows both iterations side by side.
 
-\begin{figure}[t]
+\begin{figure*}[!t]
 \centering
 \begin{tikzpicture}[
   blk/.style={draw,rounded corners,minimum height=7mm,minimum width=12mm,inner sep=3pt,font=\small,fill=blue!6},
@@ -144,15 +144,16 @@ The formulation of the problem therefore changes in two places with respect to \
 \draw[->] (b4.south) -- (b9.north);
 \draw[->] (b9.east) -| (b6.south);
 \end{tikzpicture}
-\caption{One iteration of (a) IMAT, \cref{eq:imat}, and (b) RESCUE, \cref{eq:rescue}. In IMAT the threshold is an open-loop clock; in RESCUE it is closed through the residual, and when the support repeats the coefficients on it are obtained by conjugate gradients. Both use one transform pair per iteration (per CG step in the CG block).}\label{fig:blocks}
-\end{figure}
+\caption{One iteration of (a) IMAT, \cref{eq:imat1,eq:imat2,eq:imat3}, and (b) RESCUE, \cref{eq:rescue}. In IMAT the threshold is an open-loop clock; in RESCUE it is closed through the residual, and when the support repeats the coefficients on it are obtained by conjugate gradients. Both use one transform pair per iteration (per CG step in the CG block).}\label{fig:blocks}
+\end{figure*}
 
-\subsection{What the closed loop looks for}
-A vector $c$ with support $S$ is a fixed point of the thresholded step in \cref{eq:rescue} if and only if, with $r=y-Ac$ and $\kappa_\nu=\nu\sqrt{2(1-p)\ln N/N}$,
-\begin{equation}\label{eq:stat}
-(A^\top r)_S=0,\qquad |(A^\top r)_j|\le\kappa_\nu\norm{r}\quad(j\notin S).
-\end{equation}
-The step size $\lambda$ cancels, so \cref{eq:stat} is a property of the threshold rule alone. The first condition says that $c$ is a least-squares solution on its support; the second says that no excluded coefficient is above the residual-scaled level. This is the optimality structure that RESCUE searches for, and it is the object of the analysis of its stalls and of its false inclusions.
+\subsection{What the Closed Loop Looks For}
+A vector $c$ with support $S$ is a fixed point of the thresholded step above if and only if, with $r=y-Ac$ and $\kappa_\nu=\nu\sqrt{2(1-p)\ln N/N}$,
+\begin{align}
+(A^\top r)_S&=0,\label{eq:stat1}\\
+|(A^\top r)_j|&\le\kappa_\nu\norm{r}\quad(j\notin S).\label{eq:stat2}
+\end{align}
+The step size $\lambda$ cancels, so \cref{eq:stat1,eq:stat2} are a property of the threshold rule alone. The first condition says that $c$ is a least-squares solution on its support; the second says that no excluded coefficient is above the residual-scaled level. This is the optimality structure that RESCUE searches for, and it is the object of the analysis of its stalls and of its false inclusions.
 
 \begin{remark}
 We state the problem for the Bernoulli mask and an orthonormal $\Psi$, with $K$ unknown. If an upper bound or the exact value of $K$ is available, it can be used as a cap on the support size after thresholding; this changes the formulation only by the constraint $|S_k|\le K_{\max}$ and is not needed for the setting above.
