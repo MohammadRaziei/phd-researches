@@ -24,6 +24,11 @@
 \newcommand{\diag}{\operatorname{diag}}
 \newcommand{\norm}[1]{\lVert #1\rVert}
 
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\newtheorem{lemma}{Lemma}
 \theoremstyle{remark}
 \newtheorem{remark}{Remark}
 
@@ -220,5 +225,140 @@ The step size $\lambda$ cancels, so \cref{eq:stat1,eq:stat2} are a property of t
 \begin{remark}
 We state the problem for the Bernoulli mask and an orthonormal $\Psi$, with $K$ unknown. If an upper bound or the exact value of $K$ is available, it can be used as a cap on the support size after thresholding; this changes the formulation only by the constraint $|S_k|\le K_{\max}$ and is not needed for the setting above.
 \end{remark}
+
+%=====================================================================
+\section{Analysis}\label{sec:analysis}
+%=====================================================================
+Unless stated otherwise the data are noise-free, $y=Ac^\star$ with $A=G\Psi$. We use the quantities of \cref{sec:problem}; for a support $S$ with $F_S=\Psi_S^\top G^\top G\Psi_S$ positive definite put
+\begin{align*}
+a_S&=\lambda_{\min}(F_S),\quad b_S=\lambda_{\max}(F_S),\quad \kappa_S=b_S/a_S,\\
+\rho_S&=\frac{\kappa_S-1}{\kappa_S+1},\quad \sigma_S=\frac{\sqrt{b_S}-\sqrt{a_S}}{\sqrt{b_S}+\sqrt{a_S}},\quad \gamma_S=\frac{2}{a_S+b_S}.
+\end{align*}
+
+\subsection{Behavior on a Fixed Support}
+Between two changes of the support the thresholded iteration is linear. The first result makes this precise.
+
+\begin{proposition}[plain iteration on a constant support]\label{prop:rich}
+Let $y=Gx^\star$, $S^\star\subseteq S$, and assume that for the iterations $k=k_0,\dots,k_1$ the threshold keeps exactly the coefficients in $S$ (so $S_k=S$). Write $e_k=\Psi_S^\top(x^\star-x_k)$. Then, for $k_0<k\le k_1$,
+\begin{equation}\label{eq:rich}
+e_k=(I-\lambda F_S)\,e_{k-1},\qquad
+\norm{e_k}\le\max_{\mu\in\operatorname{spec}F_S}|1-\lambda\mu|^{\,k-k_0}\norm{e_{k_0}}.
+\end{equation}
+The optimal constant step is $\lambda=\gamma_S$, which gives the factor $\rho_S$, and the iteration converges if and only if $0<\lambda<2/b_S$.
+\end{proposition}
+\begin{proof}
+Since $S^\star\subseteq S$ we have $x^\star=\Psi_Sc^\star_S$, and $x_{k-1}=\Psi_Sc_{k-1}$ because $S_{k-1}=S$. The point before thresholding is $u=x_{k-1}+\lambda G^\top G\Psi_S(c^\star_S-c_{k-1})$, whose coefficients on $S$ are $\Psi_S^\top u=c_{k-1}+\lambda F_S(c^\star_S-c_{k-1})$; the coefficients outside $S$ are removed because $S_k=S$. Subtracting from $c^\star_S$ gives $e_k=(I-\lambda F_S)e_{k-1}$. The eigenvalues of $I-\lambda F_S$ are $1-\lambda\mu$ with $\mu\in[a_S,b_S]$, and $\max_\mu|1-\lambda\mu|$ is smallest when $1-\lambda a_S=\lambda b_S-1$, i.e.\ $\lambda=2/(a_S+b_S)$, where it equals $(b_S-a_S)/(b_S+a_S)=\rho_S$. The iteration converges if and only if $\lambda b_S<2$.
+\end{proof}
+
+This is the extrapolated Richardson iteration of the frame algorithm \cite{Gro93}, with $F_S$ in the role of the frame operator. Replacing it by conjugate gradients on the same support gives a faster rate.
+
+\begin{proposition}[CG on the support, \cite{Gro93}]\label{prop:cg}
+Let $F_S\hat c=\Psi_S^\top G^\top y$ be the normal equations on $S$. Conjugate gradients started at the current coefficients minimizes the error in the norm $\norm{e}_{F_S}=\langle e,F_Se\rangle^{1/2}$ over the Krylov space, satisfies
+\begin{equation}\label{eq:cgbound}
+\norm{e_n}_{F_S}\le\frac{2\sigma_S^{\,n}}{1+\sigma_S^{\,2n}}\,\norm{e_0}_{F_S},
+\end{equation}
+terminates after at most $|S|$ steps in exact arithmetic, and needs no knowledge of $a_S$ or $b_S$.
+\end{proposition}
+
+Since $\rho_S=1-2/(\kappa_S+1)$ and $\sigma_S=1-2/(\sqrt{\kappa_S}+1)$, the contraction factor of the plain iteration approaches one like $1-2/\kappa_S$ and that of CG like $1-2/\sqrt{\kappa_S}$, which is the reduction from $O(\kappa_S)$ to $O(\sqrt{\kappa_S})$ iterations used in \cref{sec:ours}. The true rate of CG depends on the whole spectrum of $F_S$ and can be better than \cref{eq:cgbound}. One CG step costs one application of $F_S$, i.e.\ one transform pair, plus two inner products.
+
+\subsection{Stationary Points of the Residual-Scaled Threshold}
+Let $\kappa_\nu=\nu\kappa_1$ with $\kappa_1=\sqrt{2(1-p)\ln N/N}$, so that the threshold \cref{eq:tres} is $\tau_k=\lambda\kappa_\nu\norm{r_{k-1}}$. A vector $c$ with support $S$ is called \emph{stationary} if it is a fixed point of the thresholded step, which by \cref{eq:stat1,eq:stat2} is the case if and only if
+\begin{equation}\label{eq:statdef}
+(A^\top r)_S=0,\qquad |(A^\top r)_j|\le\kappa_\nu\norm r\quad(j\notin S),\qquad r=y-Ac.
+\end{equation}
+The step size $\lambda$ does not enter, so everything below holds for any step rule, and for the CG phases, which only have to deliver $(A^\top r)_S=0$.
+
+\begin{theorem}[a stationary point cannot miss only a few coefficients]\label{thm:stat}
+Let $y=Ac^\star$, $\Sigma=\supp c^\star$ with $a_\Sigma=\lambda_{\min}(F_\Sigma)>0$, and let $c$ be stationary with $S=\supp c\subseteq\Sigma$ and $T=\Sigma\setminus S\neq\emptyset$. Then
+\begin{equation}\label{eq:statbound}
+a_\Sigma\ \le\ \kappa_\nu^2\Big(\frac{\norm{c^\star_T}_1}{\norm{c^\star_T}_2}\Big)^{2}\ \le\ \kappa_\nu^2\,|T|,
+\qquad\text{i.e.}\qquad
+|T|\ \ge\ \frac{a_\Sigma N}{2\nu^2(1-p)\ln N}.
+\end{equation}
+If $T=\emptyset$, then $c=c^\star$.
+\end{theorem}
+\begin{proof}
+Put $\varepsilon=c^\star-c$. It is supported in $\Sigma$ because $S\subseteq\Sigma$, with $\varepsilon_T=c^\star_T$, and $r=A\varepsilon$. If $T=\emptyset$, \cref{eq:statdef} gives $F_\Sigma\varepsilon_\Sigma=(A^\top r)_\Sigma=0$, hence $\varepsilon=0$. Let $T\ne\emptyset$. Then $\varepsilon\ne0$ and $\norm r^2=\varepsilon_\Sigma^\top F_\Sigma\varepsilon_\Sigma\ge a_\Sigma\norm\varepsilon^2>0$. By \cref{eq:statdef}, the sum over $S$ vanishes and $T\cap S=\emptyset$, so
+\[
+\norm r^2=\langle A^\top r,\varepsilon\rangle=\sum_{j\in T}(A^\top r)_j\,c^\star_j\le\kappa_\nu\norm r\,\norm{c^\star_T}_1,
+\]
+that is, $\norm r\le\kappa_\nu\norm{c^\star_T}_1$. Together with $\norm r^2\ge a_\Sigma\norm\varepsilon^2\ge a_\Sigma\norm{c^\star_T}_2^2$ this gives the first inequality in \cref{eq:statbound}. The second is the Cauchy--Schwarz inequality $\norm{c^\star_T}_1^2\le|T|\,\norm{c^\star_T}_2^2$, and inserting $\kappa_\nu^2=2\nu^2(1-p)\ln N/N$ gives the last form.
+\end{proof}
+
+\begin{corollary}[no stall with few missing coefficients]\label{cor:nostall}
+If $\nu<\sqrt{a_\Sigma N/\big(2(1-p)|\Sigma|\ln N\big)}$, the only stationary point with $\supp c\subseteq\Sigma$ is $c^\star$.
+\end{corollary}
+\begin{proof}
+Since $|T|\le|\Sigma|$, the lower bound on $|T|$ in \cref{eq:statbound} cannot hold for any $T\neq\emptyset$ under the stated condition on $\nu$.
+\end{proof}
+
+The case $S=\emptyset$ needs no theorem.
+
+\begin{proposition}[the zero vector]\label{prop:nu0}
+Let $y\ne0$. The vector $c=0$ is stationary if and only if
+\begin{equation}\label{eq:nu0}
+\nu\ \ge\ \nu_0(y):=\frac{\max_j|(A^\top y)_j|}{\kappa_1\norm y}.
+\end{equation}
+\end{proposition}
+\begin{proof}
+For $c=0$ we have $r=y$ and the first condition of \cref{eq:statdef} is empty. The second reads $\max_j|(A^\top y)_j|\le\nu\kappa_1\norm y$.
+\end{proof}
+
+The quantity $\nu_0(y)$ is available after the first iteration (one gradient and $\norm y$). For $\nu\ge\nu_0$ no coefficient ever enters; for $\nu<\nu_0$ the largest coefficient of $A^\top y$ enters at the first iteration.
+
+\begin{remark}
+\Cref{thm:stat} is a deterministic, necessary condition for a stall with few missing coefficients: a stall needs many comparable missing coefficients, i.e.\ a dense support or a small $p$. It does not cover false inclusions ($S\not\subseteq\Sigma$; then $a_{S\cup\Sigma}$ takes the place of $a_\Sigma$), it says nothing about whether the iteration \emph{reaches} such a point, and it is a necessary condition only.
+\end{remark}
+
+\subsection{False Inclusions in One Step}
+We now ask how large $\nu$ must be so that, at one step, no coefficient outside the error support exceeds the threshold. Let $H=I$, so that $A=M\Psi$. Let $\varepsilon\in\R^N$ be a fixed error vector with support $\Sigma_\varepsilon$, $e=\Psi\varepsilon$ and $J=\{1,\dots,N\}\setminus\Sigma_\varepsilon$, and let the mask entries $\omega_t$ be i.i.d.\ Bernoulli$(p)$ and independent of $\varepsilon$, so that $r=Me=A\varepsilon$. For $j\in J$ the vector $\Psi^\top e$ vanishes at $j$, hence the leakage has mean zero,
+\[
+(A^\top r)_j=\sum_t(\omega_t-p)\,\Psi_{tj}\,e_t .
+\]
+Define $w_j=N\sum_t\Psi_{tj}^2e_t^2/\norm e^2$, $\mu_e=\max_{j\in J}w_j$, $\mu_\Psi=N\max_{t,j}\Psi_{tj}^2$, $\rho_e=\norm e_2^2/\norm e_\infty^2$, and, for $\delta\in(0,1)$, $\ell=\ln(4N/\delta)$ and $\eta=\sqrt{2\ln(2/\delta)/(p\rho_e)}$.
+
+\begin{proposition}[leakage bound]\label{prop:leak}
+Assume $\eta<1$. With probability at least $1-\delta$, $\max_{j\in J}|(A^\top r)_j|\le\kappa_\nu\norm r$ holds for every $\nu\ge\nu_\ast$, where
+\begin{equation}\label{eq:nustar}
+\nu_\ast=\sqrt{\frac{\mu_e}{1-\eta}}\sqrt{\frac{\ell}{\ln N}}\;+\;\frac{\sqrt{\mu_\Psi}\,\ell}{3\sqrt{2p(1-p)(1-\eta)\rho_e\ln N}} .
+\end{equation}
+\end{proposition}
+\begin{proof}
+(i) For fixed $j\in J$ the summands $X_t=(\omega_t-p)\Psi_{tj}e_t$ are independent and centred, $|X_t|\le b:=\sqrt{\mu_\Psi/N}\,\norm e_\infty$, and $\sum_t\operatorname{Var}X_t=p(1-p)w_j\norm e^2/N\le v:=p(1-p)\mu_e\norm e^2/N$. Bernstein's inequality \cite{BLM13} gives $\Pr\big(|\sum_tX_t|\ge\sqrt{2vL}+bL/3\big)\le2e^{-L}$. Taking $L=\ell$ and a union bound over at most $N$ indices, with probability at least $1-\delta/2$,
+\[
+\max_{j\in J}|(A^\top r)_j|\le\sqrt{2p(1-p)\mu_e\norm e^2\ell/N}+\sqrt{\mu_\Psi/N}\,\norm e_\infty\,\ell/3 .
+\]
+(ii) $\norm r^2=\sum_t\omega_te_t^2$ is a sum of independent non-negative terms with mean $p\norm e^2$ and $\sum_t\mathbb E(\omega_te_t^2)^2\le p\,\norm e_\infty^2\norm e^2$. The lower-tail bound for such sums \cite{Mau03} gives $\Pr\big(\norm r^2\le p\norm e^2(1-\eta)\big)\le\exp(-p\rho_e\eta^2/2)=\delta/2$ by the definition of $\eta$.
+(iii) On the intersection of the two events, which has probability at least $1-\delta$, divide the bound of (i) by $\kappa_1\norm r\ge\kappa_1\sqrt{p(1-\eta)}\,\norm e$ and use $\norm e_\infty/\norm e=\rho_e^{-1/2}$. The quotient equals the right-hand side of \cref{eq:nustar}, so $\max_{j\in J}|(A^\top r)_j|\le\nu_\ast\kappa_1\norm r\le\kappa_\nu\norm r$ for $\nu\ge\nu_\ast$.
+\end{proof}
+
+\emph{Consequence.} If $\varepsilon=c^\star-c$ is the error of an iterate that does not depend on the mask, then for $\nu\ge\nu_\ast$ every $j\in J$ with $c^\star_j=0$ has $|u_j|=\lambda|(A^\top r)_j|\le\tau$, where $u=c+\lambda A^\top r$ and $\tau=\lambda\kappa_\nu\norm r$. Hence no false coefficient enters at that step.
+
+\begin{lemma}[DCT]\label{lem:dct}
+For the orthonormal DCT-II, $\Psi_{t0}^2=1/N$ and $\Psi_{tj}^2=\big(1+\cos(\pi j(2t+1)/N)\big)/N$ for $j\ge1$. Hence
+\begin{equation}
+w_0=1,\qquad w_j=1+\frac{\sum_te_t^2\cos\!\big(\pi j(2t+1)/N\big)}{\norm e^2}\quad(j\ge1),
+\end{equation}
+so $w_j$ is one plus a cosine coefficient of the energy profile $e_t^2$ of the error; $w_j=1$ for a flat profile, and $\mu_e\le2$ and $\mu_\Psi\le2$ always.
+\end{lemma}
+\begin{proof}
+For $j\ge1$, $\Psi_{tj}=\sqrt{2/N}\cos\!\big(\pi j(2t+1)/(2N)\big)$, and $2\cos^2\theta=1+\cos2\theta$. The bounds follow from $\cos\le1$.
+\end{proof}
+
+As $N\to\infty$ with $\delta$ fixed and $\rho_e\gg\ln N/(p(1-p))$, we have $\ell/\ln N\to1$ and $\eta\to0$, so $\nu_\ast\to\sqrt{\mu_e}\le\sqrt2$. This indicates where the factor $\sqrt{2\ln N}$ in \cref{eq:tres} and the value $\nu\approx1$ come from, and it implies that the lower end of the usable range of $\nu$ does not move with $N$.
+
+\begin{remark}[what is not proved]
+(a) \Cref{eq:nustar} is a \emph{sufficient} condition. The matching statement, that a false inclusion occurs below $\nu\approx1$, would need a Gaussian-comparison argument for the maximum of the dependent $u_j$ and is not proved. (b) In the algorithm the iterate depends on the mask, so $\varepsilon$ is not independent of $M$; making the argument rigorous requires sample splitting or a uniform (RIP-type) bound with worse constants. (c) For burst masks the same computation gives the variance $p(1-p)\,a^\top Ra$ with $R$ the mask correlation matrix, which suggests that the lower end of the usable $\nu$ rises with the burst length; this was not computed. (d) At finite $N$ the bound is conservative. Global convergence of RESCUE to a stationary point is not proved.
+\end{remark}
+% TODO (experiments section): finite-N values of the bound vs. the empirical requirement
+% on nu (N=1024, delta=0.05: l/ln N=1.63, eta=0.45-0.66, rho_e=57-121, nu_*=2.3-3.0 vs. about 1.1-1.2)
+% are in report/proposal.tex (tab:propb); the "bound loose by a factor >= 2" statement refers to tab:thma.
+
+\begin{thebibliography}{1}
+\bibitem{Gro93} K.~Gr\"ochenig, ``Acceleration of the frame algorithm,'' \emph{IEEE Trans.\ Signal Process.}, vol.~41, no.~12, pp.~3331--3340, 1993.
+\bibitem{BLM13} S.~Boucheron, G.~Lugosi, and P.~Massart, \emph{Concentration Inequalities: A Nonasymptotic Theory of Independence}. Oxford, U.K.: Oxford Univ. Press, 2013.
+\bibitem{Mau03} A.~Maurer, ``A bound on the deviation probability for sums of non-negative random variables,'' \emph{J.\ Inequal.\ Pure Appl.\ Math.}, vol.~4, no.~1, Art.~15, 2003.
+\end{thebibliography}
 
 \end{document}
