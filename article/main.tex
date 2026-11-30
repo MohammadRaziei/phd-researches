@@ -120,8 +120,8 @@ with relaxation parameter $\lambda$ (the published requirement is $0<\lambda<2$)
 \Ensure $\hat{\bm{x}}$
 \State $\bm{x}_0\gets \bm{0}$
 \For{$i=1,2,\dots$ \textbf{until} the stopping rule is met}
-  \State $\bm{r}\gets \bm{y}-\bm{G}\bm{x}_{i-1}$ \Comment{residual}
-  \State $\bm{u}\gets \bm{x}_{i-1}+\lambda\,\bm{G}^\hermition\bm{r}$ \Comment{data step}
+  \State $\bm{r}_{i-1}\gets \bm{y}-\bm{G}\bm{x}_{i-1}$ \Comment{residual}
+  \State $\bm{u}\gets \bm{x}_{i-1}+\lambda\,\bm{G}^\hermition\bm{r}_{i-1}$ \Comment{data step}
   \State $\bm{c}_{i-1}\gets\bm{\Psi}^\hermition \bm{u}$
   \State $\tau_i\gets T_0\,e^{-\alpha(i-1)}$ \Comment{clock}
   \State $\bm{c}_i\gets\Hs_{\tau_i}(\bm{c}_{i-1})$
