@@ -26,6 +26,7 @@
 \newcommand{\C}{\mathbb{C}}
 \newcommand{\F}{\mathbb{F}}
 \newcommand{\Hs}{\mathcal{H}}
+\newcommand{\Ts}{\mathcal{T}}
 \newcommand{\supp}{\operatorname{supp}}
 \newcommand{\diag}{\operatorname{diag}}
 \newcommand{\norm}[1]{\lVert #1\rVert}
@@ -59,7 +60,7 @@
 \subsection{Motivation}\label{sec:motivation}
 Reconstructing a signal from a random subset of its samples is a basic problem of sparse signal processing. When the signal is sparse in an orthonormal transform such as the DCT, the missing samples can be restored by alternating between a data-consistency step on the observed samples and a thresholding step in the transform domain. Methods of this kind are attractive because one iteration costs only one forward and one inverse fast transform. The iterative method with adaptive thresholding (IMAT) \cite{marvasti-2012-unified-approach} is a member of this class. It lowers the threshold along a fixed exponential schedule, so the sparsity level $K$ does not have to be supplied.
 
-Two practical issues remain. First, the threshold schedule is a clock: its parameters have to be chosen for the problem at hand, and the iteration cannot react to what it observes (the residual, the noise, the current support). Second, once the support has settled, the iteration is a plain linear iteration whose speed is set by the conditioning of the restricted operator. This paper addresses both issues without asking for $K$.
+Two practical issues remain. First, the threshold schedule is a clock: its parameters have to be chosen for the problem at hand, and the iteration cannot react to what it observes (the residual, the noise, the current support). Second, once the support has settled, the iteration is a plain linear iteration whose speed is set by the conditioning of the restricted operator. This paper addresses both issues without requiring $K$; when an upper bound on $K$ happens to be available, it can be used through an optional cap on the support size (\cref{rem:cap}).
 
 \subsection{Related Work}\label{sec:related}
 \emph{Thresholds scaled by a noise estimate.} For $N$ coefficients in independent Gaussian noise of standard deviation $\sigma$, the threshold $\sigma\sqrt{2\ln N}$ removes pure-noise coefficients with high probability \cite{donoho-1994-ideal,donoho-1995-denoising}. Stagewise orthogonal matching pursuit \cite{donoho-2012-stagewise-omp} sets its threshold proportional to a noise level estimated from the residual norm and refits by least squares on the selected support, without knowledge of $K$; it is a greedy method in which the support only grows. In approximate message passing the noise level is likewise estimated from the residual \cite{donoho-2009-message-passing}, and a parameter-free variant sets the threshold automatically \cite{mousavi-2013-parameterless}.
@@ -177,9 +178,9 @@ Two features of \cref{eq:imatcoef} motivate our method.
 \end{proof}
 
 \subsection{The Problem Addressed in This Paper}\label{sec:ours}
-We keep the setting of \cref{eq:model} and the property that $K$ is unknown, and we ask for an iteration that
+We keep the setting of \cref{eq:model}. The sparsity level $K$ is treated as \emph{optional} side information: the iteration must work when $K$ is unknown, and it may exploit an upper bound $K_{\max}\ge K$ when one is available. We ask for an iteration that
 \begin{enumerate}
-  \item does not need $K$,
+  \item does not need $K$ (the default, $K_{\max}=N$), but can use an upper bound $K_{\max}\ge K$ when it is given,
   \item does not need a hand-set schedule $(T_0,\alpha)$, so that the threshold is derived from quantities that the iteration itself observes, and
   \item reaches a given accuracy with fewer transform pairs than IMAT.
 \end{enumerate}
@@ -255,11 +256,11 @@ terminates after at most $|S|$ steps in exact arithmetic, and needs no knowledge
 Since $\rho_S=1-\frac{2}{\kappa_S+1}$ and $\sigma_S=1-\frac{2}{\sqrt{\kappa_S}+1}$, the contraction factor of the plain iteration approaches one like $1-\frac{2}{\kappa_S}$ and that of CG like $1-\frac{2}{\sqrt{\kappa_S}}$: CG reduces the number of iterations from $O(\kappa_S)$ to $O(\sqrt{\kappa_S})$. The true rate of CG depends on the whole spectrum of $\bm{F}_S$ and can be better than \cref{eq:cgbound}. One CG step costs one application of $\bm{F}_S$, i.e.\ one transform pair, plus two inner products, so the cost per step equals that of an IMAT step. Note that these statements concern the phase in which the support no longer changes; they say nothing about how long the support discovery lasts.
 
 \subsection{The Combined Iteration: RESCUE}\label{sec:rescue-def}
-We apply the conjugate-gradient refinement whenever the support repeats ($S_i=S_{i-1}$), starting from the current coefficients, and then resume the thresholded iteration from $\bm{x}=\bm{\Psi}_S\hat{\bm{c}}$. Together with the threshold \cref{eq:tres} this defines RESCUE. One iteration is
+We apply the conjugate-gradient refinement whenever the support repeats ($S_i=S_{i-1}$), starting from the current coefficients, and then resume the thresholded iteration from $\bm{x}=\bm{\Psi}_S\hat{\bm{c}}$. Together with the threshold \cref{eq:tres} this defines RESCUE. Here $\Ts_{K_{\max}}$ keeps the $K_{\max}$ entries of largest magnitude and sets the others to zero; it is optional, and for the default $K_{\max}=N$ it is the identity (see \cref{rem:cap}). One iteration is
 \begin{align}
 \bm{r}_{i-1}&=\bm{y}-\bm{G}\bm{x}_{i-1},\\
 \tau_i&=\nu\sqrt{2\ln N}\,\lambda\sqrt{\frac{1-p}{N}}\,\norm{\bm{r}_{i-1}},\\
-\bm{c}_i&=\Hs_{\tau_i}\!\big(\bm{\Psi}^\hermition \bm{x}_{i-1}+\lambda\,\bm{A}^\hermition \bm{r}_{i-1}\big),\\
+\bm{c}_i&=\Ts_{K_{\max}}\!\Big(\Hs_{\tau_i}\!\big(\bm{\Psi}^\hermition \bm{x}_{i-1}+\lambda\,\bm{A}^\hermition \bm{r}_{i-1}\big)\Big),\\
 S_i&=\supp(\bm{c}_i),\\
 \bm{x}_i&=\begin{cases}\bm{\Psi}_{S_i}\hat{\bm{c}}\ \text{ from \cref{eq:normal}},&S_i=S_{i-1},\\ \bm{\Psi}\bm{c}_i,&\text{otherwise.}\end{cases}\label{eq:rescue}
 \end{align}
@@ -268,13 +269,16 @@ Compared with \cref{eq:imat0,eq:imat1,eq:imat2,eq:imat3}, the formulation change
 \begin{algorithm}[!t]
 \caption{RESCUE}\label{alg:rescue}
 \begin{algorithmic}[1]
-\Require $\bm{y}$, $\bm{G}$, $\bm{\Psi}$, $p$, $\lambda$, $\nu$, $n_{\mathrm{CG}}$, stopping rule
+\Require $\bm{y}$, $\bm{G}$, $\bm{\Psi}$, $p$, $\lambda$, $\nu$, $n_{\mathrm{CG}}$, stopping rule; \emph{optional:} $K_{\max}\ge K$ (default $K_{\max}=N$)
 \Ensure $\hat{\bm{x}}$
 \State $\bm{x}_0\gets \bm{0}$, \quad $S_0\gets\emptyset$
 \For{$i=1,2,\dots$ \textbf{until} the stopping rule is met}
   \State $\bm{r}\gets \bm{y}-\bm{G}\bm{x}_{i-1}$
   \State $\tau_i\gets\nu\sqrt{2\ln N}\,\lambda\sqrt{\frac{1-p}{N}}\,\norm{\bm{r}}$ \Comment{closed loop}
   \State $\bm{c}_i\gets\Hs_{\tau_i}\!\big(\bm{\Psi}^\hermition(\bm{x}_{i-1}+\lambda \bm{G}^\hermition \bm{r})\big)$
+  \If{$|\supp(\bm{c}_i)|>K_{\max}$} \Comment{optional cap, inactive if $K$ is not given}
+    \State $\bm{c}_i\gets\Ts_{K_{\max}}(\bm{c}_i)$
+  \EndIf
   \State $S_i\gets\supp(\bm{c}_i)$
   \If{$S_i=S_{i-1}$}
     \State $\hat{\bm{c}}\gets\mathrm{CG}\big(\bm{F}_{S_i},\,\bm{\Psi}_{S_i}^\hermition \bm{G}^\hermition \bm{y},\,(\bm{c}_i)_{S_i},\,n_{\mathrm{CG}}\big)$
@@ -347,8 +351,9 @@ Compared with \cref{eq:imat0,eq:imat1,eq:imat2,eq:imat3}, the formulation change
 \caption{One iteration of (a) IMAT, \cref{eq:imat0,eq:imat1,eq:imat2,eq:imat3}, and (b) RESCUE, \cref{eq:rescue}. Both are feedback iterations in $\bm{x}$ (dashed). In IMAT the data step uses the residual, but the threshold path is an open-loop clock; in RESCUE the threshold is closed through the residual as well, and when the support repeats the coefficients on it are obtained by conjugate gradients. Both use one transform pair per iteration (per CG step in the CG block).}\label{fig:blocks}
 \end{figure*}
 
-\begin{remark}[optional support cap]
-We state the problem for the Bernoulli mask and an orthonormal $\bm{\Psi}$, with $K$ unknown. If an upper bound or the exact value of $K$ is available, it can be used as a cap on the support size after thresholding; this changes the formulation only by the constraint $|S_i|\le K_{\max}$ and is not needed for the setting above.
+\begin{remark}[optional sparsity information]\label{rem:cap}
+RESCUE does not need $K$. If an upper bound $K_{\max}\ge K$ is available, it can be passed to the iteration, which then keeps at most $K_{\max}$ coefficients after thresholding (\cref{alg:rescue}); the default $K_{\max}=N$ gives the iteration without any sparsity information. The cap bounds the size of the support, and hence of the system solved by conjugate gradients, and it limits the damage of false inclusions. How it interacts with the threshold parameter depends on how tight the bound is. If $K_{\max}$ is only a loose upper bound, the threshold still performs the selection and $\nu$ keeps its role. If $K_{\max}=K$, the cap removes any surplus, so a smaller $\nu$, that is, a threshold closer to top-$K$ selection, can be used. A cap with $K_{\max}<K$ is not admissible, since the true support can then no longer be represented: $K_{\max}$ must be an upper bound, not an underestimate.
+We state the problem for the Bernoulli mask and an orthonormal $\bm{\Psi}$. The analysis of \cref{sec:analysis} concerns the uncapped iteration ($K_{\max}=N$): with the cap, a coefficient may be removed although it exceeds the threshold, so the condition \cref{eq:stat2} is no longer necessary for stationarity, and \cref{thm:stat} is not claimed for the capped iteration.
 \end{remark}
 
 \subsection{What the Iteration Targets: Stationary Points}\label{sec:fixedpt}
@@ -446,7 +451,7 @@ As $N\to\infty$ with $\delta$ fixed and $\rho_e\gg\frac{\ln N}{p(1-p)}$, we have
 \section{Conclusion}\label{sec:conclusion}
 %=====================================================================
 
-We proposed RESCUE, a thresholded iteration for sparse recovery from random samples with unknown sparsity. It replaces the open-loop threshold clock of IMAT by a threshold scaled by the residual, motivated by the universal threshold with the noise level estimated from the residual, and the Richardson iteration on a fixed support by conjugate gradients on it. Both replacements use one transform pair per step, so the cost per step is unchanged. The analysis showed that on a fixed support CG reduces the iteration count from $O(\kappa_S)$ to $O(\sqrt{\kappa_S})$, that a stationary point of the threshold rule cannot miss only a few coefficients, and that a Bernstein-type bound on the mask leakage gives a sufficient condition on the free parameter $\nu$. The main open problem is a proof of global convergence; a numerical evaluation of the finite-$N$ gap between the sufficient bound \cref{eq:nustar} and the empirical requirement on $\nu$ is the natural next step.
+We proposed RESCUE, a thresholded iteration for sparse recovery from random samples with unknown sparsity. It replaces the open-loop threshold clock of IMAT by a threshold scaled by the residual, motivated by the universal threshold with the noise level estimated from the residual, and the Richardson iteration on a fixed support by conjugate gradients on it. Both replacements use one transform pair per step, so the cost per step is unchanged. The sparsity level is not required; an upper bound on it, when available, enters as an optional cap on the support size. The analysis showed that on a fixed support CG reduces the iteration count from $O(\kappa_S)$ to $O(\sqrt{\kappa_S})$, that a stationary point of the threshold rule cannot miss only a few coefficients, and that a Bernstein-type bound on the mask leakage gives a sufficient condition on the free parameter $\nu$. The main open problem is a proof of global convergence; a numerical evaluation of the finite-$N$ gap between the sufficient bound \cref{eq:nustar} and the empirical requirement on $\nu$ is the natural next step.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}
