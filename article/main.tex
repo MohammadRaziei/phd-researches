@@ -144,6 +144,38 @@ Two features of \cref{eq:imatcoef} motivate our method.
   \item \emph{On a settled support the iteration is linear.} While the threshold keeps the same support $S$, \cref{eq:imatcoef} is a fixed linear map on the coefficients in $S$, so its speed is set by the conditioning of the restricted operator and not by the thresholding.
 \end{itemize}
 
+
+\begin{lemma}[the thresholded step on a constant support]\label{lem:linear}
+	Let $S$ be a fixed index set and assume that the threshold keeps exactly the
+	coefficients in $S$, i.e.\ $S_i = S_{i-1} = S$. Then the thresholded step
+	\eqref{eq:imatcoef} coincides with the affine map
+	\begin{equation}\label{eq:linear}
+		\bm{c}_i = \bm{c}_{i-1} + \lambda\,\bm{P}_S\,\bm{A}^\hermition
+		\big(\bm{y} - \bm{A}\bm{c}_{i-1}\big),
+		\qquad \bm{P}_S = \bm{\Psi}_S\bm{\Psi}_S^\hermition,
+	\end{equation}
+	where $\bm{P}_S$ is the orthogonal projection onto the span of the columns of
+	$\bm{\Psi}$ indexed by $S$. In particular, on the affine subspace
+	$\{\bm{c} : \supp(\bm{c})\subseteq S\}$ the iteration is the linear map
+	\begin{equation}\label{eq:linear2}
+		\bm{c}_i = (\bm{I} - \lambda\,\bm{F}_S)\,\bm{c}_{i-1}
+		+ \lambda\,\bm{\Psi}_S^\hermition \bm{G}^\hermition \bm{y},
+		\qquad \bm{F}_S = \bm{\Psi}_S^\hermition \bm{G}^\hermition \bm{G}\bm{\Psi}_S .
+	\end{equation}
+\end{lemma}
+\begin{proof}
+	Since $S_i = S$, the hard threshold keeps the entries in $S$ and sets the
+	others to zero, so
+	$\bm{c}_i = \bm{P}_S\big(\bm{c}_{i-1} + \lambda \bm{A}^\hermition \bm{r}_{i-1}\big)$
+	with $\bm{P}_S = \bm{\Psi}_S\bm{\Psi}_S^\hermition$. Because
+	$S_{i-1} = S$ we have $\bm{c}_{i-1} = \bm{P}_S\bm{c}_{i-1}$, hence
+	$\bm{P}_S\bm{c}_{i-1} = \bm{c}_{i-1}$ and \eqref{eq:linear} follows.
+	Expanding $\bm{A} = \bm{G}\bm{\Psi}$ and using
+	$\bm{P}_S\bm{A}^\hermition = \bm{\Psi}_S\bm{\Psi}_S^\hermition\bm{\Psi}\bm{G}^\hermition
+	= \bm{\Psi}_S\bm{G}^\hermition$
+	gives \eqref{eq:linear2}.
+\end{proof}
+
 \subsection{The Problem Addressed in This Paper}\label{sec:ours}
 We keep the setting of \cref{eq:model} and the property that $K$ is unknown, and we ask for an iteration that
 \begin{enumerate}
