@@ -50,5 +50,27 @@ def t_baselines():
     assert np.allclose(x[T], xls, atol=1e-7); pr.pairs = 0.0; pr.At(pr.y); pr.A(b); assert pr.pairs == 1.0
     print("baselines test          OK  (CG least squares = lstsq, pair counting)")
 
+def t_mad():
+    """mad_scale calibration (leakage regime and noise regime) and a smoke run of RESCUE-MAD / the MAD stop."""
+    ratios = []
+    for sd in range(5):                                       # leakage: c = 0, so r = y;  T2 takes sd(g_j) = sqrt((1-p)/N) ||r||
+        pr = make_problem(N=1024, K=30, p=0.3, seed=10 + sd); g, r = pr.grad(np.zeros(pr.N))
+        ratios.append(mad_scale(pr, g, np.zeros(pr.N, bool)) / (np.sqrt((1 - pr.p) / pr.N) * np.linalg.norm(r)))
+    rl = float(np.median(ratios)); assert 0.7 < rl < 1.4, ratios
+    ratios = []
+    for sd in range(5):                                       # noise: LS fit on the true support leaves ~ white noise, sigma_hat = mad/sqrt(p)
+        pr = make_problem(N=1024, K=30, p=0.3, seed=20 + sd, noise_snr_db=30); idx = np.flatnonzero(pr.c_true)
+        F = np.column_stack([pr.Fmv(idx, e) for e in np.eye(len(idx))]); c = np.zeros(pr.N); c[idx] = np.linalg.solve(F, pr.At(pr.w * pr.y)[idx])
+        g, r = pr.grad(c); S = np.zeros(pr.N, bool); S[idx] = True
+        ratios.append(mad_scale(pr, g, S) / np.sqrt(pr.p) / pr.sigma)
+    rn = float(np.median(ratios)); assert 0.8 < rn < 1.25, ratios
+    print(f"mad_scale test          OK  leakage ratio to T2 scale {rl:.2f}, noise sigma_hat/sigma {rn:.2f}")
+    pr = make_problem(seed=3)
+    R = run(pr, "cg", "mad", nu=1.0, lam=1.8, target_db=40, maxit=300); print(f"  RESCUE-MAD noise-free: {R.pairs_to(40):6.1f} pairs to 40 dB  final SNR {R.hist[-1][1]:.1f} dB")
+    pr = make_problem(seed=3, noise_snr_db=30)
+    for sch in ("residual", "mad"):
+        R = run(pr, "cg", sch, nu=1.0, lam=1.8, stop_mad=1.1, rec_t=True, maxit=150)
+        print(f"  {sch:8s} + MAD stop (30 dB noise): stopped={R.info['stopped']} after {R.info['stop_pairs']:.1f} pairs, final SNR {R.hist[-1][1]:.1f} dB, last T {R.info['T'][-1]:.2f}")
+
 if __name__ == "__main__":
-    t_adjoint(); t_fixed_support(); t_baselines(); print("end-to-end (N=1024,K=30,p=0.3, noise-free, target 40 dB):"); t_end_to_end()
+    t_adjoint(); t_fixed_support(); t_baselines(); t_mad(); print("end-to-end (N=1024,K=30,p=0.3, noise-free, target 40 dB):"); t_end_to_end()

@@ -53,6 +53,7 @@ STEPS = [
     ("leakage_check", ["leakage_check.py"], [], R("bench.json", "ablation_t2.json"), R("leakage.json") + F("fig_leakage"), "extra", "reads tuned parameters from bench.json by key name"),
     ("lena_p0",       ["lena_p0.py"], [], [], R("lena_p0.json"), "extra", "Lena image, own grids"),
     ("lena_q2",       ["lena_q2.py"], ["lena_p0.py"], R("lena_p0.json"), R("lena_q2.json"), "extra", "Lena image, own grids"),
+    ("noise_mad",     ["noise_mad.py"], ["noise_study.py"], [], R("noise_mad.json", "noise_mad_table_30.tex", "noise_mad_table_10.tex"), "extra", "RESCUE-MAD (schedule mad, T5) and the sigma-free MAD stop under noise; same protocol as noise_study"),
     ("noise_naive",   ["noise_study.py", "naive"], ["noise_study.py"], [], R("noise_naive.json") + F("fig_noise_robust_naive", "fig_noise_extra_naive"), "extra", "first-version stop rule (no dof correction, eta = 1.2)"),
 ]
 NAMES = [s[0] for s in STEPS]

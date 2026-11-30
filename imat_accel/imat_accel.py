@@ -12,7 +12,8 @@ so one gradient or one F_S mat-vec costs exactly 1 pair. Lanczos / CG mat-vecs a
 Methods   : 'plain' (M0), 'cheb' (M1), 'cg' (M2)       -> run()
             event-driven threshold + inner CG (M5)      -> run_m5()
 M3 (size-rule lam), M4 (pre = diagonal preconditioner, weights) are options of run().
-Schedules : 'exp' (T1), 'residual' (T2), 'growth' (T3);  T4 is run_m5().
+Schedules : 'exp' (T1), 'residual' (T2), 'growth' (T3), 'mad' (T5, RESCUE-MAD);  T4 is run_m5().
+T5 replaces the residual norm of T2 by a median (MAD) scale of the off-support entries of g, see mad_scale().
 """
 from __future__ import annotations
 from dataclasses import dataclass, field
@@ -131,6 +132,21 @@ def measure_kappa(prob, idx, pre=None):
     return ev[0], ev[-1]
 
 
+MAD_C = 0.6744897501960817            # median |Z| of a standard normal Z
+
+
+def mad_scale(prob, g, S):
+    """Robust scale of the OFF-support entries of the data direction g = At(w r):  median(|g_j| / d_j) / 0.6745  over j not in S.
+    Noise-free leakage: this estimates the standard deviation of g_j, which T2 takes as sqrt((1-p)/N) ||r||.
+    White noise only in r: it estimates sigma*sqrt(p), so sigma_hat = mad_scale / sqrt(p).
+    The median ignores the few large entries of coefficients that are still missing.  Returns nan if the weights are not 1
+    (the scale is then different) or if fewer than 20 usable entries remain; callers fall back to the T2 scale."""
+    if not np.allclose(prob.w[prob.mask], 1.0): return np.nan
+    ok = (~S) & (prob.d > 1e-2)
+    if ok.sum() < 20: return np.nan
+    return float(np.median(np.abs(g[ok]) / prob.d[ok]) / MAD_C)
+
+
 def cg_support(prob, idx, x, r, pre, tol, maxit, bnorm, cb=None):
     """(Preconditioned) CG on F_S x = b, started at x with initial residual r = b - F_S x (given, free)."""
     x, r = x.copy(), r.copy()
@@ -168,10 +184,10 @@ def _lam(rule, prob, s):
 
 def run(prob, method="plain", schedule="exp", lam=1.8, alpha=0.1, t0frac=0.9, nu=1.0, delta=2,
         maxit=300, pre=None, ncg=30, xi=1e-3, stable_k=1, est=None, target_db=None, grad_restart=True,
-        keep_on_change=False, stop_sigma=None, eta=1.2, stop_dof=False, track=True, stop_rel=None, stall_decay=None, stall_k=2, kcap=None):
+        keep_on_change=False, stop_sigma=None, eta=1.2, stop_dof=False, track=True, stop_rel=None, stall_decay=None, stall_k=2, kcap=None, stop_mad=None, rec_t=False):
     """IMAT with optional support-aware acceleration.
     method  : 'plain' M0 | 'cheb' M1 (restarted Chebyshev, V1 heavy ball) | 'cg' M2 (CG on stable support)
-    schedule: 'exp' T1: tau_k=T0 e^{-alpha(k-1)} | 'residual' T2: eq.(17) | 'growth' T3: top-s_k, s_k=s_{k-1}+delta
+    schedule: 'exp' T1: tau_k=T0 e^{-alpha(k-1)} | 'residual' T2: eq.(17) | 'growth' T3: top-s_k, s_k=s_{k-1}+delta | 'mad' T5
     lam     : number | 'size' | 'richardson'   (M3 size rules)       pre: diagonal preconditioner (M4)
     keep_on_change: Chebyshev keeps (a,b), n and momentum through support changes (CosMIHT-like policy, H9) instead of restarting.
     track=False skips all SNR evaluations (only needed for reporting) -> clean wall-clock timing.
@@ -180,6 +196,11 @@ def run(prob, method="plain", schedule="exp", lam=1.8, alpha=0.1, t0frac=0.9, nu
     stall_decay: T2 stall guard (off if None): once the support has been unchanged for stall_k iterations, nu <- stall_decay*nu at every further iteration.
     stop_rel: non-oracle stop of IMAT.m: ||c_k - c_{k-1}|| / (||y||/sqrt(p)) < stop_rel (the denominator estimates ||x||; IMAT.m uses ||Y||).
     kcap    : optional known upper bound on the sparsity: after any threshold rule the support keeps at most the kcap largest |u| (off by default).
+    schedule 'mad' (T5, RESCUE-MAD): tau = nu sqrt(2 ln N) lam * mad_scale(g off support); falls back to the T2 scale if mad_scale is nan.
+    stop_mad: sigma-free discrepancy stop. sigma_hat = mad_scale / sqrt(p); stop when ||r||^2 <= stop_mad^2 * sigma_hat^2 * (m - |S|),
+              i.e. when T = ||r||^2 / ((m-|S|) sigma_hat^2) <= stop_mad^2. Same rule as stop_sigma with the degrees-of-freedom correction, no extra transforms.
+              Untested guidance: T ~ 1 once only noise is left and T ~ m/((1-p)(m-|S|)) while signal still leaks; so stop_mad lies between 1 and about 1/sqrt(1-p).
+    rec_t   : record the statistic T of every iteration in info['T'] (also set when stop_mad is used).
     target_db: oracle early stop for benchmarking only."""
     N = prob.N; prob.pairs = 0.0
     c = np.zeros(N); c_prev = c.copy(); S = np.zeros(N, bool)
@@ -194,6 +215,13 @@ def run(prob, method="plain", schedule="exp", lam=1.8, alpha=0.1, t0frac=0.9, nu
         g, r = prob.grad(c)
         if stop_sigma and np.linalg.norm(r) <= eta * stop_sigma * np.sqrt(max(prob.m - (int(S.sum()) if stop_dof else 0), 1)):   # discrepancy principle
             info["stopped"] = True; break
+        if stop_mad is not None or rec_t:                              # sigma-free stop / detection statistic (no extra transforms)
+            sd = mad_scale(prob, g, S)
+            if np.isfinite(sd) and sd > 0:
+                sig = sd / np.sqrt(prob.p); dof = max(prob.m - int(S.sum()), 1)
+                T = float(np.linalg.norm(r) ** 2 / (dof * sig ** 2)); info.setdefault("T", []).append(T)
+                if stop_mad is not None and T <= stop_mad ** 2:
+                    info["stopped"] = True; break
         idx = np.flatnonzero(S)
         lamE = _lam(lam, prob, len(idx) / N)
         pg = np.where(S, P, 1.0) * g                                  # P acts on the support only (P_S); entry test is plain
@@ -215,6 +243,11 @@ def run(prob, method="plain", schedule="exp", lam=1.8, alpha=0.1, t0frac=0.9, nu
             c_new = np.where(np.abs(u) > T0 * np.exp(-alpha * (k - 1)), u, 0.0)
         elif schedule == "residual":
             tau = nu_cur * np.sqrt(2 * np.log(N)) * lamE * np.sqrt((1 - prob.p) / N) * np.linalg.norm(r)
+            c_new = np.where(np.abs(u) > tau, u, 0.0)
+        elif schedule == "mad":                                       # T5, RESCUE-MAD
+            sd = mad_scale(prob, g, S)
+            if not np.isfinite(sd): sd = np.sqrt((1 - prob.p) / N) * np.linalg.norm(r)
+            tau = nu_cur * np.sqrt(2 * np.log(N)) * lamE * sd
             c_new = np.where(np.abs(u) > tau, u, 0.0)
         else:  # growth
             s_grow = min(N, s_grow + delta); keep = np.argpartition(-np.abs(u), s_grow - 1)[:s_grow]

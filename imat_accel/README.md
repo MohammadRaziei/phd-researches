@@ -1,7 +1,7 @@
 # imat_accel: code layout
 
 ```
-imat_accel.py     methods: Problem, make_problem, run (M0..M4, T1..T3), run_m5, run_p0        (library, no I/O)
+imat_accel.py     methods: Problem, make_problem, run (M0..M4, T1..T3, T5 = RESCUE-MAD, MAD stop), run_m5, run_p0   (library, no I/O)
 config.py         paths and the protocol constants shared by every experiment (seeds, grids, scenarios)
 tests.py          unit tests (adjointness, Chebyshev bound, CG vs least squares, baselines recover noise-free)
 baselines.py      NIHT, HTP, CGIHT (+restarted), AMP from the cited papers, same Problem / pair counting (library, no I/O)
@@ -20,7 +20,7 @@ Experiment scripts (one job each; each writes only to `results/` and `figures/`)
 | T2 safety factor | `nu_sensitivity.py`, `stall_guard.py`, `theory_checks.py` |
 | figures + bench tables | `experiments.py` |
 | tables from json | `make_ablation_table.py`, `make_p0_report.py`, `make_speed_table.py`, `make_stop_table.py` |
-| optional (not in the default chain) | `leakage_check.py`, `lena_p0.py`, `lena_q2.py`, `noise_study.py naive` |
+| optional (not in the default chain) | `leakage_check.py`, `lena_p0.py`, `lena_q2.py`, `noise_study.py naive`, `noise_mad.py` (T5 = RESCUE-MAD and the sigma-free MAD stop) |
 
 ## Everyday use (run from `imat_accel/`)
 ```
