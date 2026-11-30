@@ -33,6 +33,8 @@ If that tag is not available, or you want a newer Mathlib, set `rev` to a Mathli
 The linear algebra is written in coordinates with finite sums, so no matrix API is needed.
 `FrameLower A Sg a` is the statement `a ≤ λ_min(F_Sg)` in Rayleigh-quotient form.
 
+All Lean statements are over `ℝ`. The paper states Props. 1–3 and Theorem 1 for unitary `Ψ` over `ℝ` or `ℂ`; the complex case is not formalised.
+
 ## What is not formalised
 
 * The matrix recursion `e_k = (I - λ F_S) e_{k-1}` and the bound `‖e_k‖ ≤ q^{k-k0} ‖e_{k0}‖`
