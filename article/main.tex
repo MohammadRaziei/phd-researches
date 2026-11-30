@@ -17,14 +17,11 @@
 \algrenewcommand{\algorithmicrequire}{\textbf{Input:}}
 \algrenewcommand{\algorithmicensure}{\textbf{Output:}}
 
-
 \newcommand*{\transpose}{{\mkern-1.5mu\mathsf{T}}}
 \newcommand*{\conj}[1]{\overline{#1}}
 \newcommand*{\hermition}{{\mathsf{H}}}
 
 % ---------- notation ----------
-% Convention: bold = vectors and matrices (\bm); plain = scalars, entries and index sets.
-% The index i counts iterations; j, t index coefficients and samples; K is the sparsity.
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\Hs}{\mathcal{H}}
 \newcommand{\supp}{\operatorname{supp}}
@@ -41,9 +38,11 @@
 
 \begin{document}
 
-\title{RESCUE: Residual-Scaled Thresholding with Conjugate Gradients for Sparse Recovery from Random Samples with Unknown Sparsity}
+% \title{RESCUE: Residual-Scaled Thresholding with Conjugate Gradients for Sparse Recovery from Random Samples with Unknown Sparsity}
+\title{RESCUE: Residual-Scaled Thresholding with Conjugate Gradients for Sparse Recovery with Unknown Sparsit}
 
-% TODO: add corresponding-author e-mail and any IEEE membership grades once confirmed.
+
+
 \author{Mohammad~Raziei,
         Mohammad~Fakharzadeh,
         and~Farokh~Marvasti%
@@ -54,48 +53,22 @@
 
 \maketitle
 
-% TODO: abstract and index terms are still to be written.
-% [REVISED] Draft abstract and index terms are now provided so that the
-% manuscript is self-contained; they can be refined once experiments exist.
-\begin{abstract}
-We address sparse recovery from randomly subsampled observations when the
-sparsity level $K$ is unknown and the sampling mask is Bernoulli. The
-iterative method with adaptive thresholding (IMAT) alternates a
-data-consistency step with a hard threshold whose level follows an open-loop
-exponential clock, so its parameters must be tuned by hand and its
-cost-optimal decay depends on the problem. We propose RESCUE
-(REsidual-Scaled thresholding with Conjugate gradients for Unknown-sparsity
-Estimation), in which the threshold is driven by the residual norm rather
-than by the iteration counter, and in which the coefficients on a repeated
-support are obtained by conjugate gradients (CG) on the associated normal
-equations. The residual-scaled level is motivated by the universal
-threshold of Donoho and Johnstone, with the noise standard deviation
-replaced by an estimate that the iteration itself observes. We show that on
-a fixed support the plain thresholded iteration is a Richardson iteration
-for the restricted frame operator, that CG reduces its iteration count from
-$O(\kappa_S)$ to $O(\sqrt{\kappa_S})$, and that a stationary point of the
-residual-scaled rule cannot miss only a few coefficients: a stall requires
-many comparable missing coefficients. We further give a rigorous
-Bernstein-type bound on the leakage caused by the random mask, which yields
-a sufficient condition on the scale parameter $\nu$ under which no false
-coefficient enters in a single step, and we identify the asymptotic value
-$\nu_\ast\to\sqrt{\mu_e}\le\sqrt2$ that underlies the factor
-$\sqrt{2\ln N}$ in the threshold. The analysis is complemented by a
-discussion of the open questions (mask dependence of the iterate, burst
-masks, and global convergence).
-\end{abstract}
+%=====================================================================
+\section{Introduction and Notation}\label{sec:intro}
+%=====================================================================
 
-\begin{IEEEkeywords}
-Sparse recovery, compressed sensing, iterative thresholding, IMAT,
-conjugate gradients, universal threshold, random sampling, unknown
-sparsity.
-\end{IEEEkeywords}
+\subsection{Notation and Reading Guide}
+
+Throughout, bold symbols denote vectors and matrices ($\bm{x}$, $\bm{A}$), and plain symbols denote scalars, entries, and index sets ($\alpha$, $x_j$, $S$). The iteration index is $i$; $j$ and $t$ index coefficients and samples respectively; $K$ is the sparsity level. The symbol $N$ is the ambient dimension, $p$ the sampling probability, and $m=pN$ the expected number of kept samples. The operators $\supp(\cdot)$, $\diag(\cdot)$, and $\norm{\cdot}$ denote support, diagonal matrix, and Euclidean norm. The superscript $\transpose$ denotes transpose.
+
+The paper is organized as follows. \Cref{sec:problem} fixes the signal and measurement model, describes the baseline IMAT, states the problem addressed here, introduces the two ingredients of the proposed method (residual-scaled threshold and CG on the identified support), and records the fixed-point equations that the iteration targets. \Cref{sec:analysis} analyses the three aspects of the method in the order in which they become relevant: behaviour on a fixed support (why CG helps), stationary points of the threshold rule (when the iteration can stall), and false inclusions in one step (how to choose the free parameter $\nu$). \Cref{sec:conclusion} concludes.
 
 %=====================================================================
 \section{Problem Formulation}\label{sec:problem}
 %=====================================================================
 
-\subsection{Signal and Measurement Model}
+\subsection{Signal and Measurement Model}\label{sec:model}
+
 Let $\bm{x}^\star\in\R^N$ be the unknown signal and let $\bm{\Psi}\in\R^{N\times N}$ be an orthonormal synthesis transform ($\bm{\Psi}^\transpose\bm{\Psi}=\bm{I}$, for example the inverse DCT). The transform coefficients $\bm{c}^\star=\bm{\Psi}^\transpose\bm{x}^\star$ are sparse,
 \begin{equation}\label{eq:sparse}
 K=\norm{\bm{c}^\star}_0\ll N,\qquad S^\star=\supp(\bm{c}^\star).
@@ -106,11 +79,12 @@ Samples are observed through a random mask $\bm{M}=\diag(\bm{\omega})$, where $\
 \end{equation}
 where $\bm{y}$ is zero at the missing samples and $\bm{w}$ is noise on the observed samples ($\bm{w}=\bm{0}$ in the noise-free case). In the coefficient domain the operator is $\bm{A}=\bm{G}\bm{\Psi}$, so that $\bm{y}=\bm{A}\bm{c}^\star+\bm{w}$. The task is to reconstruct $\bm{x}^\star$ (equivalently $\bm{c}^\star$) from $\bm{y}$, $\bm{M}$ and $\bm{\Psi}$.
 
-\emph{Cost unit.} Every method below is built from one forward and one inverse transform per iteration, and the cost of a run is counted in \emph{transform pairs} (one $\bm{\Psi}^\transpose$ and one $\bm{\Psi}$); the mask and vector operations are of lower order.
+\emph{Cost unit.} Every method below is built from one forward and one inverse transform per iteration, and the cost of a run is counted in \emph{transform pairs} (one $\bm{\Psi}^\transpose$ and one $\bm{\Psi}$); the mask and vector operations are of lower order. Counting in transform pairs rather than in floating-point operations is the natural unit here because the transform is the dominant cost at the dimensions of interest, and it makes the comparison between IMAT and the proposed method transparent.
 
 \subsection{IMAT: Iterative Method with Adaptive Thresholding}\label{sec:imat}
-IMAT alternates a data-consistency step with a hard threshold whose level follows a fixed exponential schedule. With the hard-threshold operator
-\begin{equation}
+
+We first recall the baseline against which the proposed method is measured. IMAT alternates a data-consistency step with a hard threshold whose level follows a fixed exponential schedule. With the hard-threshold operator
+\begin{equation}\label{eq:hard}
 [\Hs_\tau(\bm{u})]_j=\begin{cases}u_j,&|u_j|>\tau,\\0,&\text{otherwise,}\end{cases}
 \end{equation}
 IMAT computes, from $\bm{x}_0=\bm{0}$,
@@ -145,56 +119,44 @@ The complete procedure is given in \cref{alg:imat}.
 \end{algorithm}
 
 \subsection{The Problem Addressed in This Paper}\label{sec:ours}
+
 We keep the setting of \cref{eq:model} and the property that $K$ is unknown, and we ask for an iteration that
 \begin{enumerate}
   \item does not need $K$,
   \item does not need a hand-set schedule $(T_0,\alpha)$, so that the threshold is derived from quantities that the iteration itself observes, and
   \item reaches a given accuracy with fewer transform pairs than IMAT, again counted in transform pairs.
 \end{enumerate}
+The two ingredients that deliver these three properties are a threshold that is scaled by the residual and a conjugate-gradient refinement on the identified support. We introduce them in turn, and then state the fixed point that the resulting iteration targets.
+
+\subsubsection{Ingredient 1: A Residual-Scaled Threshold}\label{sec:ing1}
 
 \emph{Universal threshold.} For $N$ coefficients contaminated by independent Gaussian noise of standard deviation $\sigma$, Donoho and Johnstone showed that the threshold $\sigma\sqrt{2\ln N}$ removes the pure-noise coefficients with high probability, and it is therefore called the universal threshold \cite{donoho-1994-ideal,donoho-1995-denoising}. The same idea applies here, with a different noise source. At an iterate with error $\bm{\varepsilon}=\bm{c}^\star-\bm{c}$, $\bm{e}=\bm{\Psi}\bm{\varepsilon}$, a coefficient $j$ outside the error support receives before thresholding only the leakage caused by the random mask,
 \[
 \lambda(\bm{A}^\transpose \bm{r})_j=\lambda\sum_t(\omega_t-p)\,\Psi_{tj}\,e_t,
 \]
-which has mean zero and variance $\lambda^2p(1-p)\,w_j\,\frac{\norm{\bm{e}}^2}{N}$, where $w_j$ is the energy-profile weight introduced in \cref{lem:dct} below (equal to one for a flat energy profile of $\bm{e}$). % [REVISED] lem:dct is now stated before this point, so the reference is backward.
-Since $\norm{\bm{r}}^2=\sum_t\omega_te_t^2\approx p\norm{\bm{e}}^2$, its standard deviation is about $\lambda\sqrt{\frac{1-p}{N}}\,\norm{\bm{r}}$, a quantity that the iteration observes. The noise level of the universal threshold is thus replaced by an estimate obtained from the residual; estimating the noise level from the residual norm is also the device used in approximate message passing \cite{donoho-2009-message-passing,mousavi-2013-parameterless}. This is a heuristic motivation, since the leakage is not exactly Gaussian and its terms depend on the iterate; \cref{prop:leak} below gives a rigorous sufficient version. % [REVISED] prop:leak still lies ahead, but the wording "below" makes the forward nature explicit rather than implicit.
-
-% [EXPANDED] The DCT weight lemma is moved here from Section 2.3 so that
-% w_j and mu_e are defined before they are used in the motivation and in
-% Proposition 4. This removes the two genuine forward references.
-\begin{lemma}[DCT weights]\label{lem:dct}
-For the orthonormal DCT-II, $\Psi_{t0}^2=\dfrac1N$ and
-$\Psi_{tj}^2=\dfrac{1+\cos\!\big(\frac{\pi j(2t+1)}{N}\big)}{N}$ for $j\ge1$.
-Hence, for any vector $\bm{e}$ with $\norm{\bm{e}}\neq0$,
-\begin{equation}\label{eq:dctw}
-w_j:=\frac{N\sum_t\Psi_{tj}^2e_t^2}{\norm{\bm{e}}^2}
-=1+\frac{\sum_te_t^2\cos\!\big(\frac{\pi j(2t+1)}{N}\big)}{\norm{\bm{e}}^2}\quad(j\ge1),
+which has mean zero and variance $\lambda^2p(1-p)\,w_j\,\frac{\norm{\bm{e}}^2}{N}$. Here $w_j$ is the \emph{energy-profile weight} of coefficient $j$,
+\begin{equation}\label{eq:wj}
+w_j=\frac{N\sum_t\Psi_{tj}^2e_t^2}{\norm{\bm{e}}^2},
 \end{equation}
-and $w_0=1$. Thus $w_j$ is one plus a cosine coefficient of the energy
-profile $e_t^2$ of the error; $w_j=1$ for a flat profile, $0\le w_j\le2$
-always, and consequently $\mu_e:=\max_j w_j\le2$. Moreover
-$\mu_\Psi:=N\max_{t,j}\Psi_{tj}^2\le2$.
-\end{lemma}
-\begin{proof}
-For $j\ge1$, $\Psi_{tj}=\sqrt{\frac{2}{N}}\cos\!\big(\frac{\pi j(2t+1)}{2N}\big)$,
-and $2\cos^2\theta=1+\cos2\theta$. Inserting this into the definition of
-$w_j$ and using $\sum_t e_t^2=\norm{\bm{e}}^2$ gives \cref{eq:dctw}. The
-bounds follow from $\cos\le1$ and from $\Psi_{t0}^2=1/N$.
-\end{proof}
+so named because it measures how the energy profile $e_t^2$ of the error is distributed over the transform atoms; $w_j=1$ for a flat energy profile, and $w_j\le2$ for the DCT-II (this bound is proved in \cref{lem:dct} of \cref{sec:false}, where the leakage is analysed in detail). Since $\norm{\bm{r}}^2=\sum_t\omega_te_t^2\approx p\norm{\bm{e}}^2$, the standard deviation of the leakage is about $\lambda\sqrt{\frac{1-p}{N}}\,\norm{\bm{r}}$, a quantity that the iteration observes. The noise level of the universal threshold is thus replaced by an estimate obtained from the residual; estimating the noise level from the residual norm is also the device used in approximate message passing \cite{donoho-2009-message-passing,mousavi-2013-parameterless}. This is a heuristic motivation, since the leakage is not exactly Gaussian and its terms depend on the iterate; \cref{prop:leak} of \cref{sec:false} gives a rigorous sufficient version.
 
 \emph{Residual-scaled threshold.} Write $\bm{r}_{i-1}=\bm{y}-\bm{G}\bm{x}_{i-1}$. In place of the clock of \cref{eq:imat3} we use a threshold proportional to the residual,
 \begin{equation}\label{eq:tres}
 \tau_i=\nu\,\sqrt{2\ln N}\;\lambda\,\sqrt{\frac{1-p}{N}}\;\norm{\bm{r}_{i-1}},
 \end{equation}
-where $\nu>0$ is the only free parameter of the threshold. The threshold falls when the residual falls, so the schedule follows the progress of the iteration instead of the iteration counter, and the factor $\sqrt{2\ln N}$ places $\tau_i$ at the typical maximum of the leakage of $N$ off-support coefficients.
+where $\nu>0$ is the only free parameter of the threshold. The threshold falls when the residual falls, so the schedule follows the progress of the iteration instead of the iteration counter, and the factor $\sqrt{2\ln N}$ places $\tau_i$ at the typical maximum of the leakage of $N$ off-support coefficients. The choice of $\nu$ is the subject of \cref{sec:false}; the analysis there will show that the lower end of the usable range does not move with $N$.
 
-\emph{Conjugate gradients on the identified support.} Let $S_i$ be the support after thresholding and $\bm{\Psi}_S$ the columns of $\bm{\Psi}$ indexed by $S$. When the support repeats ($S_i=S_{i-1}$), we solve the normal equations restricted to $S$,
+\subsubsection{Ingredient 2: Conjugate Gradients on the Identified Support}\label{sec:ing2}
+
+Let $S_i$ be the support after thresholding and $\bm{\Psi}_S$ the columns of $\bm{\Psi}$ indexed by $S$. When the support repeats ($S_i=S_{i-1}$), we solve the normal equations restricted to $S$,
 \begin{equation}\label{eq:normal}
 \bm{F}_S\,\hat{\bm{c}}=\bm{\Psi}_S^\transpose \bm{G}^\transpose \bm{y},\qquad \bm{F}_S=\bm{\Psi}_S^\transpose \bm{G}^\transpose \bm{G}\,\bm{\Psi}_S,
 \end{equation}
-by conjugate gradients (CG), starting from the current coefficients, and then resume the thresholded iteration from $\bm{x}=\bm{\Psi}_S\hat{\bm{c}}$. One CG step costs one application of $\bm{F}_S$, i.e.\ one transform pair, so the cost per step equals that of an IMAT step. Between two changes of $S$ the iteration \cref{eq:imat1,eq:imat2} is linear and equals a Richardson iteration for $\bm{F}_S$; CG replaces its $O(\kappa_S)$ iterations by $O(\sqrt{\kappa_S})$ for the condition number $\kappa_S$ of $\bm{F}_S$.
+by conjugate gradients (CG), starting from the current coefficients, and then resume the thresholded iteration from $\bm{x}=\bm{\Psi}_S\hat{\bm{c}}$. One CG step costs one application of $\bm{F}_S$, i.e.\ one transform pair, so the cost per step equals that of an IMAT step. Between two changes of $S$ the iteration \cref{eq:imat1,eq:imat2} is linear and equals a Richardson iteration for $\bm{F}_S$; CG replaces its $O(\kappa_S)$ iterations by $O(\sqrt{\kappa_S})$ for the condition number $\kappa_S$ of $\bm{F}_S$. The precise sense in which this replacement is faster is made quantitative in \cref{prop:rich,prop:cg} of \cref{sec:fixed}.
 
-\emph{RESCUE.} The combination of \cref{eq:tres} and \cref{eq:normal} is called RESCUE (REsidual-Scaled threshold $+$ Conjugate gradient, Unknown-sparsity Estimation). One iteration is
+\subsubsection{The Combined Iteration: RESCUE}\label{sec:rescue-def}
+
+The combination of \cref{eq:tres} and \cref{eq:normal} is called RESCUE (REsidual-Scaled threshold $+$ Conjugate gradient, Unknown-sparsity Estimation). One iteration is
 \begin{align}
 \bm{r}_{i-1}&=\bm{y}-\bm{G}\bm{x}_{i-1},\\
 \tau_i&=\nu\sqrt{2\ln N}\,\lambda\sqrt{\frac{1-p}{N}}\,\norm{\bm{r}_{i-1}},\\
@@ -202,7 +164,7 @@ by conjugate gradients (CG), starting from the current coefficients, and then re
 S_i&=\supp(\bm{c}_i),\\
 \bm{x}_i&=\begin{cases}\bm{\Psi}_{S_i}\hat{\bm{c}}\ \text{ from \cref{eq:normal}},&S_i=S_{i-1},\\ \bm{\Psi}\bm{c}_i,&\text{otherwise.}\end{cases}\label{eq:rescue}
 \end{align}
-The formulation of the problem therefore changes in two places with respect to \cref{eq:imat1,eq:imat2,eq:imat3}: the open-loop threshold schedule is replaced by a threshold that is closed through $\norm{\bm{r}_{i-1}}$, and the Richardson iteration on a fixed support is replaced by an exact least-squares solve on it. \Cref{alg:rescue} gives the complete procedure and \cref{fig:blocks} (below) shows both iterations side by side. % [REVISED] "below" makes the forward reference to the figure explicit.
+The formulation of the problem therefore changes in two places with respect to \cref{eq:imat1,eq:imat2,eq:imat3}: the open-loop threshold schedule is replaced by a threshold that is closed through $\norm{\bm{r}_{i-1}}$, and the Richardson iteration on a fixed support is replaced by an exact least-squares solve on it. \Cref{alg:rescue} gives the complete procedure and \cref{fig:blocks} shows both iterations side by side.
 
 \begin{algorithm}[!t]
 \caption{RESCUE}\label{alg:rescue}
@@ -286,44 +248,33 @@ The formulation of the problem therefore changes in two places with respect to \
 \caption{One iteration of (a) IMAT, \cref{eq:imat1,eq:imat2,eq:imat3}, and (b) RESCUE, \cref{eq:rescue}. Both are feedback iterations in $\bm{x}$ (dashed). In IMAT the data step uses the residual, but the threshold path is an open-loop clock; in RESCUE the threshold is closed through the residual as well, and when the support repeats the coefficients on it are obtained by conjugate gradients. Both use one transform pair per iteration (per CG step in the CG block).}\label{fig:blocks}
 \end{figure*}
 
-\subsection{Fixed Points of the Closed Loop}\label{sec:fixed}
-% [REVISED] This subsection now states the stationarity conditions once,
-% with the labels eq:stat1 and eq:stat2. Section 2.2 will refer to them
-% through \cref{eq:stat1,eq:stat2} rather than restating them.
-A vector $\bm{c}$ with support $S$ is a fixed point of the thresholded step above if and only if, with $\bm{r}=\bm{y}-\bm{A}\bm{c}$ and $\kappa_\nu=\nu\sqrt{\frac{2(1-p)\ln N}{N}}$,
+\subsection{What the Closed Loop Looks For}\label{sec:fixedpt}
+
+Before analysing the iteration, it is useful to record the point it targets. A vector $\bm{c}$ with support $S$ is a fixed point of the thresholded step above if and only if, with $\bm{r}=\bm{y}-\bm{A}\bm{c}$ and $\kappa_\nu=\nu\sqrt{\frac{2(1-p)\ln N}{N}}$,
 \begin{align}
 (\bm{A}^\transpose \bm{r})_S&=\bm{0},\label{eq:stat1}\\
 |(\bm{A}^\transpose \bm{r})_j|&\le\kappa_\nu\norm{\bm{r}}\quad(j\notin S).\label{eq:stat2}
 \end{align}
-The step size $\lambda$ cancels, so \cref{eq:stat1,eq:stat2} are a property of the threshold rule alone. The first condition says that $\bm{c}$ is a least-squares solution on its support; the second says that no excluded coefficient is above the residual-scaled level. This is the optimality structure that RESCUE searches for, and it is the object of the analysis of its stalls and of its false inclusions in \cref{sec:analysis}.
+The step size $\lambda$ cancels, so \cref{eq:stat1,eq:stat2} are a property of the threshold rule alone. The first condition says that $\bm{c}$ is a least-squares solution on its support; the second says that no excluded coefficient is above the residual-scaled level. This is the optimality structure that RESCUE searches for, and it is the object of the analysis of its stalls and of its false inclusions in \cref{sec:analysis}. We refer to a vector satisfying \cref{eq:stat1,eq:stat2} as \emph{stationary}.
 
-% [EXPANDED] A short interpretation paragraph that makes explicit why the
-% two conditions are the right object to study.
-\emph{Interpretation.} Condition \cref{eq:stat1} is the normal-equation
-condition on $S$ and is precisely what the CG phase enforces; condition
-\cref{eq:stat2} is the exclusion condition on the complement and is
-precisely what the threshold enforces. A fixed point is therefore a point
-at which the two halves of one RESCUE iteration agree, i.e.\ the CG phase
-returns the same coefficients that the threshold phase admits, and the
-threshold phase excludes exactly the coefficients that the CG phase would
-set to zero. This agreement is what the iteration searches for; whether it
-is reached, and how quickly, is the subject of \cref{sec:analysis}.
-
-\begin{remark}
+\begin{remark}[optional support cap]
 We state the problem for the Bernoulli mask and an orthonormal $\bm{\Psi}$, with $K$ unknown. If an upper bound or the exact value of $K$ is available, it can be used as a cap on the support size after thresholding; this changes the formulation only by the constraint $|S_i|\le K_{\max}$ and is not needed for the setting above.
 \end{remark}
 
 %=====================================================================
 \section{Analysis}\label{sec:analysis}
 %=====================================================================
+
 Unless stated otherwise the data are noise-free, $\bm{y}=\bm{A}\bm{c}^\star$ with $\bm{A}=\bm{G}\bm{\Psi}$. We use the quantities of \cref{sec:problem}; for a support $S$ with $\bm{F}_S=\bm{\Psi}_S^\transpose \bm{G}^\transpose \bm{G}\bm{\Psi}_S$ positive definite put
 \begin{align*}
 a_S&=\lambda_{\min}(\bm{F}_S),\quad b_S=\lambda_{\max}(\bm{F}_S),\quad \kappa_S=\frac{b_S}{a_S},\\
 \rho_S&=\frac{\kappa_S-1}{\kappa_S+1},\quad \sigma_S=\frac{\sqrt{b_S}-\sqrt{a_S}}{\sqrt{b_S}+\sqrt{a_S}},\quad \gamma_S=\frac{2}{a_S+b_S}.
 \end{align*}
+The three subsections below are ordered by the three questions that a reader will naturally ask: \emph{What happens between two support changes?} (\cref{sec:fixed}), \emph{Where can the iteration stop?} (\cref{sec:stationary}), and \emph{How large must $\nu$ be to avoid false inclusions?} (\cref{sec:false}).
 
-\subsection{Behavior on a Fixed Support}
-Between two changes of the support the thresholded iteration is linear. The first result makes this precise.
+\subsection{Behaviour on a Fixed Support}\label{sec:fixed}
+
+Between two changes of the support the thresholded iteration is linear. The first result makes this precise, and identifies the step size that makes the linear iteration as fast as possible.
 
 \begin{proposition}[plain iteration on a constant support]\label{prop:rich}
 Let $\bm{y}=\bm{G}\bm{x}^\star$, $S^\star\subseteq S$, and assume that for the iterations $i=i_0,\dots,i_1$ the threshold keeps exactly the coefficients in $S$ (so $S_i=S$). Write $\bm{e}_i=\bm{\Psi}_S^\transpose(\bm{x}^\star-\bm{x}_i)$. Then, for $i_0<i\le i_1$,
@@ -347,30 +298,13 @@ Let $\bm{F}_S\hat{\bm{c}}=\bm{\Psi}_S^\transpose \bm{G}^\transpose \bm{y}$ be th
 terminates after at most $|S|$ steps in exact arithmetic, and needs no knowledge of $a_S$ or $b_S$.
 \end{proposition}
 
-Since $\rho_S=1-\frac{2}{\kappa_S+1}$ and $\sigma_S=1-\frac{2}{\sqrt{\kappa_S}+1}$, the contraction factor of the plain iteration approaches one like $1-\frac{2}{\kappa_S}$ and that of CG like $1-\frac{2}{\sqrt{\kappa_S}}$, which is the reduction from $O(\kappa_S)$ to $O(\sqrt{\kappa_S})$ iterations used in \cref{sec:ours}. The true rate of CG depends on the whole spectrum of $\bm{F}_S$ and can be better than \cref{eq:cgbound}. One CG step costs one application of $\bm{F}_S$, i.e.\ one transform pair, plus two inner products.
+Since $\rho_S=1-\frac{2}{\kappa_S+1}$ and $\sigma_S=1-\frac{2}{\sqrt{\kappa_S}+1}$, the contraction factor of the plain iteration approaches one like $1-\frac{2}{\kappa_S}$ and that of CG like $1-\frac{2}{\sqrt{\kappa_S}}$, which is the reduction from $O(\kappa_S)$ to $O(\sqrt{\kappa_S})$ iterations used in \cref{sec:ing2}. The true rate of CG depends on the whole spectrum of $\bm{F}_S$ and can be better than \cref{eq:cgbound}. One CG step costs one application of $\bm{F}_S$, i.e.\ one transform pair, plus two inner products.
 
-% [EXPANDED] A remark comparing the two phases on a fixed support, which
-% makes explicit the per-iteration cost accounting that motivates CG.
-\begin{remark}[cost accounting on a fixed support]\label{rem:cost}
-On a fixed support, one plain RESCUE/IMAT step and one CG step cost the
-same: one application of $\bm{G}$ and one of $\bm{G}^\transpose$, i.e.\ one
-transform pair, plus vector operations. The number of steps needed to
-reduce the $\bm{F}_S$-norm of the error by a factor $\epsilon$ is
-$O(\kappa_S\ln(1/\epsilon))$ for the plain iteration with the optimal
-constant step and $O(\sqrt{\kappa_S}\ln(1/\epsilon))$ for CG. Since the two
-have the same per-step cost, CG is never worse asymptotically on a fixed
-support, and it needs no knowledge of $a_S$ or $b_S$ to choose its step
-sizes, whereas the plain iteration needs $\lambda=\gamma_S$ to attain the
-rate $\rho_S$.
-\end{remark}
+\subsection{Stationary Points of the Residual-Scaled Threshold}\label{sec:stationary}
 
-\subsection{Stationary Points of the Residual-Scaled Threshold}
-Let $\kappa_\nu=\nu\kappa_1$ with $\kappa_1=\sqrt{\frac{2(1-p)\ln N}{N}}$, so that the threshold \cref{eq:tres} is $\tau_i=\lambda\kappa_\nu\norm{\bm{r}_{i-1}}$. A vector $\bm{c}$ with support $S$ is called \emph{stationary} if it satisfies the fixed-point conditions \cref{eq:stat1,eq:stat2} of \cref{sec:fixed}; % [REVISED] refers to eq:stat1,eq:stat2 instead of restating them in eq:statdef.
-equivalently,
-\begin{equation}\label{eq:statdef}
-(\bm{A}^\transpose \bm{r})_S=\bm{0},\qquad |(\bm{A}^\transpose \bm{r})_j|\le\kappa_\nu\norm{\bm{r}}\quad(j\notin S),\qquad \bm{r}=\bm{y}-\bm{A}\bm{c}.
-\end{equation}
-The step size $\lambda$ does not enter, so everything below holds for any step rule, and for the CG phases, which only have to deliver $(\bm{A}^\transpose \bm{r})_S=\bm{0}$.
+We now study the points that the closed loop can reach, i.e.\ the vectors satisfying \cref{eq:stat1,eq:stat2} of \cref{sec:fixedpt}. Recall $\kappa_\nu=\nu\kappa_1$ with $\kappa_1=\sqrt{\frac{2(1-p)\ln N}{N}}$, so that the threshold \cref{eq:tres} is $\tau_i=\lambda\kappa_\nu\norm{\bm{r}_{i-1}}$, and recall that $\bm{c}$ is called \emph{stationary} if it satisfies \cref{eq:stat1,eq:stat2} with $\bm{r}=\bm{y}-\bm{A}\bm{c}$. The step size $\lambda$ does not enter these conditions, so everything below holds for any step rule, and for the CG phases, which only have to deliver $(\bm{A}^\transpose \bm{r})_S=\bm{0}$.
+
+The first result says that a stationary point cannot miss only a few coefficients: if it stalls, it must be missing many comparable coefficients.
 
 \begin{theorem}[a stationary point cannot miss only a few coefficients]\label{thm:stat}
 Let $\bm{y}=\bm{A}\bm{c}^\star$, $\Sigma=\supp \bm{c}^\star$ with $a_\Sigma=\lambda_{\min}(\bm{F}_\Sigma)>0$, and let $\bm{c}$ be stationary with $S=\supp \bm{c}\subseteq\Sigma$ and $T=\Sigma\setminus S\neq\emptyset$. Then
@@ -410,34 +344,24 @@ For $\bm{c}=\bm{0}$ we have $\bm{r}=\bm{y}$ and the first condition of \cref{eq:
 
 The quantity $\nu_0(\bm{y})$ is available after the first iteration (one gradient and $\norm{\bm{y}}$). For $\nu\ge\nu_0$ no coefficient ever enters; for $\nu<\nu_0$ the largest coefficient of $\bm{A}^\transpose \bm{y}$ enters at the first iteration.
 
-% [EXPANDED] A remark on the interpretation of Theorem thm:stat in terms
-% of the condition number of the restricted frame operator, which makes
-% the "many comparable coefficients" statement quantitative.
-\begin{remark}[how many coefficients a stall needs]\label{rem:stallcount}
-The bound \cref{eq:statbound} can be read as a lower bound on the size of
-the missing set $T$ that a stall must have. For a flat coefficient profile
-on $T$, $\norm{\bm{c}^\star_T}_1^2/\norm{\bm{c}^\star_T}_2^2=|T|$, and the
-bound is tight up to the factor $a_\Sigma/\kappa_\nu^2$. Since
-$a_\Sigma\le b_\Sigma$ and $\kappa_\nu^2=2\nu^2(1-p)\ln N/N$, the right-hand
-side of \cref{eq:statbound} is of order $N/(\nu^2\ln N)$ times
-$a_\Sigma/(1-p)$, which grows with $N$ and is therefore a statement about
-\emph{many} coefficients, not about a handful. In the favourable case
-$a_\Sigma\asymp p$ (a well-conditioned restricted operator), a stall with
-$|T|=O(N/\ln N)$ coefficients is the smallest that the bound allows; in
-the unfavourable case $a_\Sigma\ll p$ (an ill-conditioned restricted
-operator), even fewer missing coefficients can support a stall.
-\end{remark}
-
 \begin{remark}
 \Cref{thm:stat} is a deterministic, necessary condition for a stall with few missing coefficients: a stall needs many comparable missing coefficients, i.e.\ a dense support or a small $p$. It does not cover false inclusions ($S\not\subseteq\Sigma$; then $a_{S\cup\Sigma}$ takes the place of $a_\Sigma$), it says nothing about whether the iteration \emph{reaches} such a point, and it is a necessary condition only.
 \end{remark}
 
-\subsection{False Inclusions in One Step}
-We now ask how large $\nu$ must be so that, at one step, no coefficient outside the error support exceeds the threshold. Let $\bm{H}=\bm{I}$, so that $\bm{A}=\bm{M}\bm{\Psi}$. Let $\bm{\varepsilon}\in\R^N$ be a fixed error vector with support $\Sigma_{\bm{\varepsilon}}$, $\bm{e}=\bm{\Psi}\bm{\varepsilon}$ and $J=\{1,\dots,N\}\setminus\Sigma_{\bm{\varepsilon}}$, and let the mask entries $\omega_t$ be i.i.d.\ Bernoulli$(p)$ and independent of $\bm{\varepsilon}$, so that $\bm{r}=\bm{M}\bm{e}=\bm{A}\bm{\varepsilon}$. For $j\in J$ the vector $\bm{\Psi}^\transpose \bm{e}$ vanishes at $j$, hence the leakage has mean zero,
+\subsection{False Inclusions in One Step}\label{sec:false}
+
+The stationary-point analysis of \cref{sec:stationary} tells us when the iteration can \emph{stop}. We now ask the complementary question: how large must $\nu$ be so that, at one step, no coefficient outside the error support exceeds the threshold. This is the analysis that pins down the free parameter of the residual-scaled threshold. Throughout, let $\bm{H}=\bm{I}$, so that $\bm{A}=\bm{M}\bm{\Psi}$. Let $\bm{\varepsilon}\in\R^N$ be a fixed error vector with support $\Sigma_{\bm{\varepsilon}}$, $\bm{e}=\bm{\Psi}\bm{\varepsilon}$ and $J=\{1,\dots,N\}\setminus\Sigma_{\bm{\varepsilon}}$, and let the mask entries $\omega_t$ be i.i.d.\ Bernoulli$(p)$ and independent of $\bm{\varepsilon}$, so that $\bm{r}=\bm{M}\bm{e}=\bm{A}\bm{\varepsilon}$. For $j\in J$ the vector $\bm{\Psi}^\transpose \bm{e}$ vanishes at $j$, hence the leakage has mean zero,
 \[
 (\bm{A}^\transpose \bm{r})_j=\sum_t(\omega_t-p)\,\Psi_{tj}\,e_t .
 \]
-Define $\mu_e=\max_{j\in J}w_j$ with $w_j$ from \cref{lem:dct}, $\mu_\Psi=N\max_{t,j}\Psi_{tj}^2$, $\rho_e=\dfrac{\norm{\bm{e}}_2^2}{\norm{\bm{e}}_\infty^2}$, and, for $\delta\in(0,1)$, $\ell=\ln\dfrac{4N}{\delta}$ and $\eta=\sqrt{\dfrac{2\ln\frac{2}{\delta}}{p\rho_e}}$.
+Define
+\[
+w_j=\dfrac{N\sum_t\Psi_{tj}^2e_t^2}{\norm{\bm{e}}^2},\quad
+\mu_e=\max_{j\in J}w_j,\quad
+\mu_\Psi=N\max_{t,j}\Psi_{tj}^2,\quad
+\rho_e=\dfrac{\norm{\bm{e}}_2^2}{\norm{\bm{e}}_\infty^2},
+\]
+and, for $\delta\in(0,1)$, $\ell=\ln\dfrac{4N}{\delta}$ and $\eta=\sqrt{\dfrac{2\ln\frac{2}{\delta}}{p\rho_e}}$. The quantity $w_j$ is the energy-profile weight of \cref{eq:wj}; the quantity $\mu_e$ is its worst-case value over the off-support indices; the quantity $\mu_\Psi$ is the worst-case atom energy; and the quantity $\rho_e$ is the peak-to-average ratio of the error energy, which controls how concentrated the sampling of $\bm{e}$ is.
 
 \begin{proposition}[leakage bound]\label{prop:leak}
 Assume $\eta<1$. With probability at least $1-\delta$, $\max_{j\in J}|(\bm{A}^\transpose \bm{r})_j|\le\kappa_\nu\norm{\bm{r}}$ holds for every $\nu\ge\nu_\ast$, where
@@ -456,34 +380,30 @@ Assume $\eta<1$. With probability at least $1-\delta$, $\max_{j\in J}|(\bm{A}^\t
 
 \emph{Consequence.} If $\bm{\varepsilon}=\bm{c}^\star-\bm{c}$ is the error of an iterate that does not depend on the mask, then for $\nu\ge\nu_\ast$ every $j\in J$ with $c^\star_j=0$ has $|u_j|=\lambda|(\bm{A}^\transpose \bm{r})_j|\le\tau$, where $\bm{u}=\bm{c}+\lambda \bm{A}^\transpose \bm{r}$ and $\tau=\lambda\kappa_\nu\norm{\bm{r}}$. Hence no false coefficient enters at that step.
 
-% [REVISED] The DCT lemma that used to sit here has been moved to
-% Section 1.3 (lem:dct), where w_j is first used. Only the asymptotic
-% consequence is kept here, since it uses the bounds from lem:dct.
-As $N\to\infty$ with $\delta$ fixed and $\rho_e\gg\frac{\ln N}{p(1-p)}$, we have $\frac{\ell}{\ln N}\to1$ and $\eta\to0$, so $\nu_\ast\to\sqrt{\mu_e}\le\sqrt2$. This indicates where the factor $\sqrt{2\ln N}$ in \cref{eq:tres} and the value $\nu\approx1$ come from, and it implies that the lower end of the usable range of $\nu$ does not move with $N$.
+The next lemma evaluates the quantities appearing in \cref{eq:nustar} for the orthonormal DCT-II, which is the transform used in the experiments. It is stated here, after the leakage bound, so that all the auxiliary quantities of the analysis are defined in one place.
 
-% [EXPANDED] A short comparison with the sufficient condition of
-% Corollary cor:nostall, which clarifies the two-sided window on nu.
-\begin{remark}[the window on $\nu$]\label{rem:window}
-The two results above delimit a window on $\nu$. Below,
-\cref{cor:nostall} says that if $\nu$ is smaller than
-$\sqrt{a_\Sigma N/(2(1-p)|\Sigma|\ln N)}$, a stationary point that misses
-only a few coefficients cannot exist, so the iteration cannot stall short of
-$\bm{c}^\star$. Above, \cref{prop:leak} says that if $\nu\ge\nu_\ast$, no
-false coefficient enters in a single step whose error is mask-independent.
-The two bounds are of different natures---one is a deterministic necessary
-condition on the fixed points, the other a probabilistic sufficient condition
-on one step---so they do not by themselves guarantee a nonempty window for
-every problem; they do show, however, that the admissible range of $\nu$ is
-bounded away from both $0$ and $\infty$ and that its lower end is set by the
-conditioning of the restricted operator, not by $N$ alone.
-\end{remark}
+\begin{lemma}[DCT]\label{lem:dct}
+For the orthonormal DCT-II, $\Psi_{t0}^2=\dfrac1N$ and $\Psi_{tj}^2=\dfrac{1+\cos\!\big(\frac{\pi j(2t+1)}{N}\big)}{N}$ for $j\ge1$. Hence
+\begin{equation}\label{eq:dctw}
+w_0=1,\qquad w_j=1+\frac{\sum_te_t^2\cos\!\big(\frac{\pi j(2t+1)}{N}\big)}{\norm{\bm{e}}^2}\quad(j\ge1),
+\end{equation}
+so $w_j$ is one plus a cosine coefficient of the energy profile $e_t^2$ of the error; $w_j=1$ for a flat profile, and $\mu_e\le2$ and $\mu_\Psi\le2$ always.
+\end{lemma}
+\begin{proof}
+For $j\ge1$, $\Psi_{tj}=\sqrt{\frac{2}{N}}\cos\!\big(\frac{\pi j(2t+1)}{2N}\big)$, and $2\cos^2\theta=1+\cos2\theta$. The bounds follow from $\cos\le1$.
+\end{proof}
+
+As $N\to\infty$ with $\delta$ fixed and $\rho_e\gg\frac{\ln N}{p(1-p)}$, we have $\frac{\ell}{\ln N}\to1$ and $\eta\to0$, so $\nu_\ast\to\sqrt{\mu_e}\le\sqrt2$. This indicates where the factor $\sqrt{2\ln N}$ in \cref{eq:tres} and the value $\nu\approx1$ come from, and it implies that the lower end of the usable range of $\nu$ does not move with $N$.
 
 \begin{remark}[what is not proved]
 (a) \Cref{eq:nustar} is a \emph{sufficient} condition. The matching statement, that a false inclusion occurs below $\nu\approx1$, would need a Gaussian-comparison argument for the maximum of the dependent $u_j$ and is not proved. (b) In the algorithm the iterate depends on the mask, so $\bm{\varepsilon}$ is not independent of $\bm{M}$; making the argument rigorous requires sample splitting or a uniform (RIP-type) bound with worse constants. (c) For burst masks the same computation gives the variance $p(1-p)\,\bm{a}^\transpose \bm{R}\bm{a}$ with $\bm{R}$ the mask correlation matrix, which suggests that the lower end of the usable $\nu$ rises with the burst length; this was not computed. (d) At finite $N$ the bound is conservative. Global convergence of RESCUE to a stationary point is not proved.
 \end{remark}
-% TODO (experiments section): finite-N values of the bound vs. the empirical requirement
-% on nu (N=1024, delta=0.05: l/ln N=1.63, eta=0.45-0.66, rho_e=57-121, nu_*=2.3-3.0 vs. about 1.1-1.2)
-% are in report/proposal.tex (tab:propb); the "bound loose by a factor >= 2" statement refers to tab:thma.
+
+%=====================================================================
+\section{Conclusion}\label{sec:conclusion}
+%=====================================================================
+
+We proposed RESCUE, a thresholded iteration for sparse recovery from random samples with unknown sparsity. It replaces the open-loop threshold clock of IMAT by a threshold scaled by the residual, and the Richardson iteration on a fixed support by conjugate gradients on it. Both replacements use one transform pair per step, so the cost per step is unchanged, but the threshold adapts to the progress of the iteration and the support refinement uses the faster of the two Krylov rates. The analysis isolates the three questions that matter for such an iteration: the behaviour on a fixed support (where CG helps), the stationary points (where the iteration can stall), and the false inclusions in one step (where the free parameter $\nu$ is pinned down). The main open problem is a proof of global convergence; the numerical evaluation of the finite-$N$ gap between the sufficient bound \cref{eq:nustar} and the empirical requirement on $\nu$ is the natural next step.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}
