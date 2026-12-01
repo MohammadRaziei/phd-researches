@@ -75,8 +75,9 @@ To the best of our knowledge, a threshold closed through the residual, derived f
   \item \emph{A residual-scaled threshold} with a single free parameter $\nu$, obtained by replacing the noise level of the universal threshold by a quantity that the iteration observes.
   \item \emph{Conjugate gradients on the identified support,} triggered when the support repeats, at the same cost per step as an IMAT step.
   \item \emph{An analysis} of the closed loop: the stationary points of the threshold rule (a stall needs many comparable missing coefficients), the exact condition under which the zero vector is stationary, and a Bernstein-type bound on the leakage caused by the mask, which yields a sufficient condition on $\nu$.
+  \item \emph{Two optional variants} that measure the noise scale with a median rule instead of the residual norm: a median-scale threshold (RESCUE-MAD) and a stopping rule that needs neither $\sigma$ nor $K$.
 \end{enumerate}
-\Cref{sec:background} fixes the model and recalls IMAT. \Cref{sec:method} develops the method in four steps (the threshold, the conjugate-gradient refinement, the combined iteration, and the fixed points it targets). \Cref{sec:analysis} analyses the closed loop, and \Cref{sec:conclusion} concludes.
+\Cref{sec:background} fixes the model and recalls IMAT. \Cref{sec:method} develops the method in four steps (the threshold, the conjugate-gradient refinement, the combined iteration, and the fixed points it targets). \Cref{sec:analysis} analyses the closed loop, \Cref{sec:variants} describes the two optional variants, and \Cref{sec:conclusion} concludes.
 
 \subsection{Notation}\label{sec:notation}
 Bold symbols denote vectors and matrices ($\bm{x}$, $\bm{A}$), and plain symbols denote scalars, entries, and index sets ($\alpha$, $x_j$, $S$). The iteration index is $i$; $j$ and $t$ index coefficients and samples respectively. $N$ is the ambient dimension, $K$ the (unknown) sparsity level, $p$ the sampling probability, and $m=pN$ the expected number of kept samples. $\supp(\cdot)$, $\diag(\cdot)$ and $\norm{\cdot}$ denote support, diagonal matrix and Euclidean norm, $(\cdot)^\hermition$ is the conjugate transpose (it coincides with the transpose $(\cdot)^\transpose$ for real data; we write $(\cdot)^\transpose$ only where a pure transposition is meant), $\langle\bm{u},\bm{v}\rangle=\bm{u}^\hermition\bm{v}$ is the inner product, $\bm{v}_S$ is the restriction of $\bm{v}$ to the index set $S$, and $\bm{\Psi}_S$ collects the columns of $\bm{\Psi}$ indexed by $S$.
@@ -452,10 +453,77 @@ As $N\to\infty$ with $\delta$ fixed and $\rho_e\gg\frac{\ln N}{p(1-p)}$, we have
 \end{remark}
 
 %=====================================================================
+\section{Variants Without a Noise Estimate}\label{sec:variants}
+%=====================================================================
+\Cref{alg:rescue} scales its threshold with $\norm{\bm{r}}$ and the leakage formula of the Bernoulli mask, and it takes a stopping rule as input. This section describes two optional variants that replace these ingredients by a robust scale measured directly on the entries of the gradient $\bm{g}=\bm{A}^\hermition\bm{r}$. As in \cref{sec:ing1}, let $\bm{H}=\bm{I}$ and let $\bm{\Psi}$ be real. The method analysed in \cref{sec:analysis} remains \cref{alg:rescue}; the variants are stated together with what can be said about them.
+
+\subsection{A Median Scale for the Leakage}\label{sec:mad}
+For a support $S$ put
+\begin{equation}\label{eq:smad}
+\hat s(S)=\frac{\operatorname{median}\{|g_j|:\ j\notin S\}}{0.6745},\qquad \bm{g}=\bm{A}^\hermition\bm{r},
+\end{equation}
+where $0.6745$ is the median of $|Z|$ for a standard normal $Z$. This is the median-absolute-deviation estimator that Donoho and Johnstone use to estimate the noise level in front of the universal threshold \cite{donoho-1994-ideal}. If the off-support entries of $\bm{g}$ were centred Gaussian, $\hat s(S)$ would estimate their standard deviation, and the median makes it insensitive to the few large entries that belong to coefficients that are still missing. In the leakage regime of \cref{sec:ing1} that standard deviation is about $\sqrt{(1-p)/N}\,\norm{\bm{r}}$, the scale used in \cref{eq:tres}; $\hat s(S)$ measures this scale instead of predicting it, and it uses neither $p$ nor the Bernoulli model of the mask. The variant \emph{RESCUE-MAD} (MAD stands for median absolute deviation) replaces \cref{eq:tres} by
+\begin{equation}\label{eq:tmad}
+\tau_i=\nu\sqrt{2\ln N}\;\lambda\;\hat s(S_{i-1}),
+\end{equation}
+and leaves the rest of \cref{alg:rescue} unchanged.
+
+\begin{proposition}[stationary points of RESCUE-MAD]\label{prop:madstat}
+Let $\bm{H}=\bm{I}$, and let $\bm{c}$ with support $S$, $|S|<N$, be a fixed point of the thresholded step with the threshold \cref{eq:tmad}. Then $\bm{c}$ satisfies \cref{eq:stat1,eq:stat2} with $\kappa_\nu$ replaced by
+\begin{equation}\label{eq:kmad}
+\kappa_{\mathrm{mad}}(S)=\nu\sqrt{2\ln N}\;\frac{\sqrt2}{0.6745}\;\frac{1}{\sqrt{N-|S|}} .
+\end{equation}
+Consequently \cref{thm:stat} holds for RESCUE-MAD with $\kappa_\nu$ replaced by $\kappa_{\mathrm{mad}}(S)$; in particular its conclusion reads $|T|\ge a_\Sigma/\kappa_{\mathrm{mad}}(S)^2$.
+\end{proposition}
+\begin{proof}
+At a fixed point the support of the previous iterate is $S$, so $\tau=\lambda\nu\sqrt{2\ln N}\,\hat s(S)$. For $j\in S$ the coefficient is kept and unchanged, which gives $g_j=0$. For $j\notin S$ it is thresholded to zero, which gives $\lambda|g_j|\le\tau$, i.e.\ $|g_j|\le\nu\sqrt{2\ln N}\,\hat s(S)$. It remains to bound $\hat s(S)$. Let $n=N-|S|$. At least $n/2$ of the entries $|g_j|$, $j\notin S$, are not smaller than their median, hence $\tfrac n2\,\operatorname{median}^2\le\norm{\bm{g}}^2$. Since $\bm{H}=\bm{I}$, $\norm{\bm{A}}=\norm{\bm{M}\bm{\Psi}}\le1$ and so $\norm{\bm{g}}\le\norm{\bm{r}}$. Therefore $\hat s(S)\le\frac{\sqrt2}{0.6745}\norm{\bm{r}}/\sqrt n$, and the condition for $j\notin S$ implies $|g_j|\le\kappa_{\mathrm{mad}}(S)\norm{\bm{r}}$. The proof of \cref{thm:stat} uses the stationarity conditions only through \cref{eq:stat1,eq:stat2} with a constant in place of $\kappa_\nu$, and $a_\Sigma\le\kappa^2|T|$ is what it derives for such a constant.
+\end{proof}
+
+The constant $\kappa_{\mathrm{mad}}$ is larger than $\kappa_\nu$ by the factor $\frac{\sqrt2}{0.6745}\sqrt{N/(N-|S|)}\,/\sqrt{1-p}$, about $2.5$ for $p=0.3$ and $|S|\ll N$, because the bound allows all the energy of $\bm{g}$ to sit in the off-support half. The guarantee is therefore valid but conservative.
+
+\subsection{A $\sigma$-Free Stopping Rule}\label{sec:sigmafree}
+With noise, the stopping rule needs $\sigma$, for example through the discrepancy $\norm{\bm{r}}\le\eta\,\sigma\sqrt{m-|S|}$, where $m$ is the number of observed samples. The scale \cref{eq:smad} gives an estimate of $\sigma$ without $\sigma$ and without $K$. Let
+\begin{equation}\label{eq:Tstat}
+\hat\sigma=\frac{\hat s(S)}{\sqrt p},\qquad T=\frac{\norm{\bm{r}}^2}{(m-|S|)\,\hat\sigma^{2}} .
+\end{equation}
+Two regimes explain the statistic; both are heuristic.
+\begin{enumerate}
+  \item \emph{Only noise is left.} If $\bm{r}$ consists of noise on the observed samples, then $g_j=\sum_t\omega_t\Psi_{tj}r_t$ has mean square $\sigma^2\sum_t\omega_t\Psi_{tj}^2\approx p\sigma^2$, so $\hat\sigma\approx\sigma$. After a least-squares fit on $S$, $\norm{\bm{r}}^2\approx(m-|S|)\sigma^2$, hence $T\approx1$.
+  \item \emph{Signal still leaks.} By \cref{sec:ing1}, $\hat s(S)\approx\sqrt{(1-p)/N}\,\norm{\bm{r}}$, so $\hat\sigma^2\approx(1-p)\norm{\bm{r}}^2/m$ and $T\approx\dfrac{m}{(1-p)(m-|S|)}\ge\dfrac1{1-p}>1$.
+\end{enumerate}
+The rule is to stop as soon as $T\le\eta^2$ with $1<\eta^2<1/(1-p)$; we use $\eta=1.1$. For Gaussian entries the asymptotic variance of the sample median gives a relative standard deviation of about $2.3/\sqrt{N-|S|}$ for $T$, about $7\%$ for $N-|S|\approx10^3$, so for $p=0.3$ the two values $1$ and $1/(1-p)\approx1.43$ are several standard deviations apart. The rule costs one median of $N$ numbers per iteration and no transform. Without noise $\hat s\to0$ and the usual rule $\norm{\bm{r}}\le\epsilon\norm{\bm{y}}$ should be used. Residual ratio thresholding \cite{kallummil-2019-generalized-rrt} is another $\sigma$-free rule, for nested support sequences; we do not use it here.
+
+\subsection{RESCUE-MAD with the $\sigma$-Free Stop}\label{sec:alg3}
+\Cref{alg:rescuemad} combines both variants. It differs from \cref{alg:rescue} only in how the threshold is computed and in the stopping test.
+
+\begin{algorithm}[!t]
+\caption{RESCUE-MAD with $\sigma$-free stop}\label{alg:rescuemad}
+\begin{algorithmic}[1]
+\Require $\bm{y}$, $\bm{G}$, $\bm{\Psi}$, $p$, $\lambda$, $\nu$, $n_{\mathrm{CG}}$, $\eta$ (default $1.1$); \emph{optional:} $K_{\max}\ge K$
+\Ensure $\hat{\bm{x}}$
+\State $\bm{x}_0\gets \bm{0}$, \quad $S_0\gets\emptyset$
+\For{$i=1,2,\dots$}
+  \State $\bm{r}\gets \bm{y}-\bm{G}\bm{x}_{i-1}$;\quad $\bm{g}\gets\bm{\Psi}^\hermition\bm{G}^\hermition\bm{r}$
+  \State $\hat s\gets\operatorname{median}\{|g_j|:j\notin S_{i-1}\}/0.6745$;\quad $\hat\sigma\gets\hat s/\sqrt p$
+  \State $T\gets\norm{\bm{r}}^2/\big(\max(m-|S_{i-1}|,1)\,\hat\sigma^2\big)$
+  \If{$T\le\eta^2$} \textbf{break} \Comment{$\sigma$-free stop}
+  \EndIf
+  \State $\tau_i\gets\nu\sqrt{2\ln N}\,\lambda\,\hat s$ \Comment{median scale}
+  \State $\bm{c}_i\gets\Hs_{\tau_i}\!\big(\bm{\Psi}^\hermition\bm{x}_{i-1}+\lambda\bm{g}\big)$;\quad apply the optional cap and the CG step of \cref{alg:rescue} to obtain $S_i$ and $\bm{x}_i$
+\EndFor
+\State \Return $\hat{\bm{x}}\gets\bm{x}_{i-1}$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{remark}[what is and is not claimed]
+\Cref{prop:madstat} is deterministic and holds for any data. The two regimes behind \cref{eq:Tstat} assume Gaussian-like off-support entries and a Bernoulli mask, and the rule is not a theorem. The median gives a typical value of the leakage, whereas the threshold has to exceed its maximum; the factor $\sqrt{2\ln N}$ and the parameter $\nu$ are therefore kept, and whether the same $\nu$ is appropriate for $\hat s$ and for $\norm{\bm{r}}$ can only be decided numerically.
+\end{remark}
+
+%=====================================================================
 \section{Conclusion}\label{sec:conclusion}
 %=====================================================================
 
-We proposed RESCUE, a thresholded iteration for sparse recovery from random samples with unknown sparsity. It replaces the open-loop threshold clock of IMAT by a threshold scaled by the residual, motivated by the universal threshold with the noise level estimated from the residual, and the Richardson iteration on a fixed support by conjugate gradients on it. Both replacements use one transform pair per step, so the cost per step is unchanged. The sparsity level is not required; an upper bound on it, when available, enters as an optional cap on the support size. The analysis showed that on a fixed support CG reduces the iteration count from $O(\kappa_S)$ to $O(\sqrt{\kappa_S})$, that a stationary point of the threshold rule cannot miss only a few coefficients, and that a Bernstein-type bound on the mask leakage gives a sufficient condition on the free parameter $\nu$. The main open problem is a proof of global convergence; a numerical evaluation of the finite-$N$ gap between the sufficient bound \cref{eq:nustar} and the empirical requirement on $\nu$ is the natural next step.
+We proposed RESCUE, a thresholded iteration for sparse recovery from random samples with unknown sparsity. It replaces the open-loop threshold clock of IMAT by a threshold scaled by the residual, motivated by the universal threshold with the noise level estimated from the residual, and the Richardson iteration on a fixed support by conjugate gradients on it. Both replacements use one transform pair per step, so the cost per step is unchanged. The sparsity level is not required; an upper bound on it, when available, enters as an optional cap on the support size. Two optional variants, a median-scale threshold and a $\sigma$-free stopping rule, were stated together with what can be proved about them: the stationary-point analysis carries over to the first with a looser constant, and the calibration of the second is heuristic. Their numerical evaluation is open. The analysis showed that on a fixed support CG reduces the iteration count from $O(\kappa_S)$ to $O(\sqrt{\kappa_S})$, that a stationary point of the threshold rule cannot miss only a few coefficients, and that a Bernstein-type bound on the mask leakage gives a sufficient condition on the free parameter $\nu$. The main open problem is a proof of global convergence; a numerical evaluation of the finite-$N$ gap between the sufficient bound \cref{eq:nustar} and the empirical requirement on $\nu$ is the natural next step.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}
