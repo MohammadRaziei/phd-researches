@@ -1,0 +1,9 @@
+m,n,classical_noiseless_support,classical_copies,classical_best,classical_flops,quantum_queries,quantum_best,copies_over_queries,breakeven_flops_per_query
+350,114,1.00,4.560e+04,OMP delta=0.05,7.980e+05,6.410e+04,QOMP abs eps=0.03,0.711,12.4
+700,142,1.00,5.680e+04,OMP delta=0.05,1.988e+06,2.655e+05,QOMP abs eps=0.01,0.214,7.49
+1400,170,1.00,1.700e+04,OMP delta=0.1,4.760e+06,1.216e+05,QOMP abs eps=0.03,0.14,39.1
+2800,198,1.00,7.920e+04,OMP delta=0.05,1.109e+07,5.073e+05,QOMP abs eps=0.01,0.156,21.9
+5600,225,1.00,2.250e+04,OMP delta=0.1,2.520e+07,2.320e+05,QOMP abs eps=0.03,0.097,109
+11200,253,1.00,2.530e+04,OMP delta=0.1,5.667e+07,3.274e+05,QOMP abs eps=0.03,0.0773,173
+22400,281,1.00,2.810e+04,OMP delta=0.1,1.259e+08,4.555e+05,QOMP abs eps=0.03,0.0617,276
+44800,309,1.00,3.090e+04,OMP delta=0.1,2.769e+08,6.437e+05,QOMP abs eps=0.03,0.048,430
