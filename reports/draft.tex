@@ -1,0 +1,522 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\title{Toward a Quantum NIHT for Sparse Recovery:\\ An Error-Model Simulation (Draft)}
+\author{Working draft --- not peer reviewed}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We sketch a hybrid classical--quantum version of Normalized Iterative Hard Thresholding
+(QNIHT) built from the subroutines of Quantum Orthogonal Matching Pursuit (QOMP), and
+test how much error in the quantum inner-product estimates the algorithm tolerates.
+Quantum subroutines are emulated classically with controlled errors. In a
+$200\times 700$, $s=40$ Gaussian test problem, QNIHT matches classical NIHT when the
+estimation error scales with the residual norm up to $\epsilon_i=0.1$, but shows an error
+floor proportional to $\epsilon_i$ when the error does not shrink with the residual.
+We also compare against an emulated QOMP in the same framework, charging every sweep with the
+precision it uses. Plain QNIHT recovers less support than QOMP. Adding an exact least-squares
+step on the support (a QHTP variant) closes the quality gap, but it needs the same projection
+QOMP needs and remains 1.3 to 6.3 times more expensive in an illustrative query model wherever it
+converges. We found no regime in which QNIHT or QHTP beats QOMP. We also record a perturbation bound for hard thresholding with inexact sweeps, which is a specialization of
+known results~\cite{bd2009,gd2017}, and which predicts the scaling of the tolerated oracle error. A literature
+search found no quantum version of IHT, NIHT, HTP or IMAT; we emulate a QIMAT, which is competitive with QOMP
+in some settings (equal cost at fixed precision and 200 measurements) but not better. In the state-input regime we find no advantage in samples and a break-even cost of 1.6 to 430 flops per
+query that grows with problem size. No circuit-level or hardware claim is made.
+\end{abstract}
+
+\section{Motivation}
+QOMP~\cite{bellante2025} is, to our knowledge, the first quantum analogue of OMP for
+sparse recovery in non-orthogonal dictionaries. It keeps a classical controller holding the
+support $\Lambda$ and uses quantum subroutines for inner-product estimation, maximum
+finding and block-encoded projections. Its ``error-resetting'' design recomputes the
+residual from the signal and the support at each step, so errors do not accumulate.
+
+Other sparse-recovery methods are not obviously covered. We asked which of them map most
+directly onto the QOMP toolbox. IMAT (iterative method with adaptive thresholding, as
+described in~\cite{esmaeili2016}) needs a threshold-marking step instead of an argmax;
+INPMAT needs a pseudo-inverse, i.e.\ QOMP's column-space projection. NIHT needs neither a
+pseudo-inverse nor a new primitive, which is why we start here.
+
+\section{Background}
+\paragraph{NIHT.} With measurements $y=\Phi x+e$ and $s$-sparse $x$, NIHT iterates
+\begin{equation}
+x_{k+1}=H_s\!\big(x_k+\mu_k\,g_k\big),\qquad g_k=\Phi^{\top}(y-\Phi x_k),\qquad
+\mu_k=\frac{\|g_{\Gamma_k}\|^2}{\|\Phi g_{\Gamma_k}\|^2},
+\end{equation}
+where $\Gamma_k=\operatorname{supp}(x_k)$ and $H_s$ keeps the $s$ largest-magnitude entries,
+with a backtracking rule when the support changes (Blumensath and
+Davies~\cite{blumensath2010}). (Formula written from memory of the original; see handoff.) IMAT was introduced
+in~\cite{marvasti2012}.
+
+\paragraph{QOMP primitives used.} Inner-product estimation with error $\epsilon_i$,
+maximum finding (cost $\tilde O(\sqrt m)$ oracle calls), norm estimation, and linear
+combinations of few atoms to prepare $\Phi x_k$. The QOMP cost per iteration is
+stated in~\cite{bellante2025}; we do not reproduce it.
+
+\section{Proposed QNIHT}
+The classical controller stores $x_k$ as an $s$-sparse list. Each iteration:
+\begin{enumerate}
+  \item Estimate $z_j\approx\langle\phi_j,\,y-\Phi x_k\rangle$ for all atoms (the oracle
+        $O_i$ of QOMP, built from $\langle\phi_j,y\rangle-\langle\phi_j,\Phi x_k\rangle$).
+  \item Estimate $\|g_{\Gamma_k}\|$ and $\|\Phi g_{\Gamma_k}\|$ to form $\mu_k$.
+  \item Select the $s$ largest $|x_k[j]+\mu_k z_j|$ by repeated maximum finding.
+  \item Estimate those $s$ values; update the classical list.
+\end{enumerate}
+Unlike QOMP there is no projection onto the span of the support, hence no dependence on
+the smallest singular value of $D_\Lambda$. Unlike QOMP there is also no error-resetting:
+$x_k$ and its errors are carried between iterations. Whether this accumulation is benign
+is the question the experiment addresses.
+
+\section{Emulation and error model}
+Quantum subroutines are replaced by exact values plus controlled noise (code in
+\texttt{codes/qsim.py}).
+\begin{itemize}
+  \item \textbf{Absolute mode (fixed precision).} Inner-product error $\|y\|\,U(-\epsilon_i,\epsilon_i)$
+        for every sweep.
+  \item \textbf{Relative mode (adaptive precision).} Error $\|r\|\,U(-\epsilon_i,\epsilon_i)$, i.e.\ the
+        oracle runs with effective precision $\epsilon_{\text{eff}}=\epsilon_i\|r\|/\|y\|$, which costs
+        about $1/\epsilon_{\text{eff}}$ queries and grows as the residual shrinks.
+  \item The effective precision of every sweep is recorded and each sweep is charged for it.
+  \item Norm estimates carry relative error $\epsilon_f=\epsilon_i/10$.
+\end{itemize}
+The residual, $\Phi g_\Gamma$ and $\Phi(x_{\text{new}}-x)$ are computed exactly; preparing
+them as quantum states is not emulated.
+
+\section{Experiment}
+Gaussian $\Phi\in\mathbb R^{200\times 700}$ with unit-norm columns, $s=40$ Gaussian
+nonzeros, noiseless measurements, at most 100 iterations, 20 random problems per setting.
+Table~\ref{tab:res} and Figure~\ref{fig:eps} show the output SNR.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lrrr}
+\toprule
+$\epsilon_i$ & relative model (dB) & absolute model (dB) & median iterations (rel.)\\
+\midrule
+classical NIHT & 157.2 & --- & 57\\
+$10^{-4}$ & 157.2 & 69.5 & 57\\
+$10^{-3}$ & 158.0 & 49.4 & 57\\
+$10^{-2}$ & 157.1 & 31.0 & 58\\
+$3\cdot 10^{-2}$ & 157.3 & 20.0 & 60\\
+$10^{-1}$ & 158.3 & 6.7 & 72\\
+$3\cdot 10^{-1}$ & $-36.5$ & $-3.4$ & 100\\
+\bottomrule
+\end{tabular}
+\caption{Median output SNR over 20 trials (from \texttt{results/eps\_sweep.csv}).}
+\label{tab:res}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.75\linewidth]{../results/eps_sweep.png}
+\caption{Output SNR versus inner-product error $\epsilon_i$.}
+\label{fig:eps}
+\end{figure}
+
+\paragraph{Reading.} Under the relative model, QNIHT is indistinguishable from classical
+NIHT up to $\epsilon_i=0.1$, needing more iterations as $\epsilon_i$ grows, and fails at
+$0.3$. Under the absolute model the output SNR falls roughly $20$~dB per decade of
+$\epsilon_i$, i.e.\ the error floor is proportional to $\epsilon_i$. These runs
+measure noise tolerance only; the cost of the adaptive-precision mode is charged in
+Section~6.
+
+
+\section{Comparison with QOMP and improved variants}
+\paragraph{Setup.} \texttt{codes/compare\_qomp.py} runs classical OMP, NIHT and HTP and four emulated
+quantum variants on the same problems ($m=700$, $s=40$, 200 or 150 measurements, 20 trials,
+$\epsilon_f=\epsilon_i/10$). The emulated QOMP follows the structure of~\cite{bellante2025}: the
+residual is recomputed exactly from $(y,\Lambda)$ at every iteration (error-resetting), only the sweep
+and the exit-test norm are noisy, and the argmax is taken over the complement of $\Lambda$. Its
+coefficients come from exact least squares on the selected support; estimating them on a quantum
+device costs extra and is not counted. Recovery is scored by the fraction of the true support found.
+
+\paragraph{Variants.}
+\begin{itemize}
+  \item \textbf{QNIHT (orig):} top-$s$ by $s$ rounds of maximum finding, no early stop (cap 300).
+  \item \textbf{QNIHT-G:} top-$s$ by Grover search with an unknown number of marked items (cost
+        $\sqrt{ms}$ instead of $s\sqrt m$) and a stop after three iterations with unchanged support.
+  \item \textbf{QHTP-G:} normalized Hard Thresholding Pursuit: NIHT step, top-$s$, then exact least
+        squares on the support at every iteration (a QSVT-style projection), with the same Grover
+        top-$s$ and stop.
+\end{itemize}
+
+\paragraph{Query model.} Per iteration, constants and polylog factors dropped.
+QOMP: $(\sqrt m/\epsilon_{\text{eff}}+1/\epsilon_f)(1+\sqrt{|\Lambda_k|})/\gamma_k$, from the per-iteration
+counts stated in~\cite{bellante2025}, with $\gamma_k$ the smallest singular value of the selected
+sub-dictionary. QNIHT: $\text{top}/\epsilon_{\text{eff}}$ plus the norm estimates, $\text{top}=s\sqrt m$ or
+$\sqrt{ms}$. QHTP-G: $(\sqrt{ms}/\epsilon_{\text{eff}}+3/\epsilon_f)(1+\sqrt{|S_k|})/\gamma_k$ (the factor 3
+for three norm estimates is our choice). The cost of preparing $\Phi x_k$ for QNIHT is not counted.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{llcccc}
+\toprule
+setting & $\epsilon_i$ & QOMP supp. & QOMP queries & QHTP-G supp. & QHTP-G queries\\
+\midrule
+200 meas., abs. & $10^{-3}$ & 0.989 & $1.1\cdot10^{7}$ & 1.000 & $1.4\cdot10^{7}$\\
+200 meas., abs. & $10^{-2}$ & 0.955 & $1.1\cdot10^{6}$ & 0.941 & $7.3\cdot10^{7}$ (cap)\\
+200 meas., rel. & $10^{-1}$ & 0.986 & $2.7\cdot10^{6}$ & 1.000 & $7.2\cdot10^{6}$\\
+150 meas., abs. & $10^{-3}$ & 0.930 & $1.2\cdot10^{7}$ & 0.944 & $2.4\cdot10^{7}$\\
+150 meas., rel. & $10^{-2}$ & 0.975 & $2.0\cdot10^{7}$ & 0.943 & $1.0\cdot10^{8}$\\
+150 meas., rel. & $10^{-1}$ & 0.934 & $1.3\cdot10^{6}$ & 1.000 & $8.3\cdot10^{6}$\\
+\bottomrule
+\end{tabular}
+\caption{Mean fraction of the true support recovered and median illustrative query count (20 trials);
+abs.\ = fixed precision, rel.\ = adaptive precision. Selected rows of
+\texttt{results/compare\_summary.csv}; ``cap'' = runs reach the 300-iteration limit.}
+\label{tab:cmp}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{../results/compare.png}
+\caption{Support recovery versus $\epsilon_i$ (dotted lines: classical OMP, NIHT, HTP).}
+\label{fig:cmp}
+\end{figure}
+
+\paragraph{Reading.}
+\begin{itemize}
+  \item Plain QNIHT recovers less support than QOMP at 150 measurements for every $\epsilon_i$ in both
+        modes. Adding the least-squares step (QHTP-G) recovers about as much support as QOMP wherever it
+        converges, in 6 to 11 iterations instead of 40.
+  \item The stagnation stop hurts plain NIHT: QNIHT-G stops on a wrong support and recovers 0.52--0.59
+        at 150 measurements against 0.84--0.92 for the original.
+  \item Where QHTP-G converges, QOMP is cheaper by a factor between 1.3 and 6.3 (ratios of medians).
+        Where it does not (fixed precision, $\epsilon_i\ge10^{-2}$) QHTP-G runs to the iteration cap
+        and is both worse and much more expensive.
+  \item Adaptive precision helps: at 200 measurements QOMP reaches 0.986 with $2.7\cdot10^{6}$ queries
+        under adaptive precision ($\epsilon_i=0.1$) against 0.989 with $1.1\cdot10^{7}$ under fixed
+        precision ($\epsilon_i=10^{-3}$), about four times fewer.
+  \item The original QNIHT run to $\|r\|\le10^{-8}\|y\|$ under adaptive precision needs sweeps with
+        effective precision near $10^{-10}$ and $10^{12}$--$10^{14}$ queries.
+  \item At 150 measurements classical HTP recovers 0.835 of the support whereas QHTP-G with adaptive
+        precision $\epsilon_i=0.1$ recovers 1.000 (and fails at $0.3$). We read this as noise knocking
+        HTP out of wrong fixed points, not as a quantum benefit; a fair classical baseline is OMP (0.968)
+        or HTP with random perturbations.
+\end{itemize}
+
+\paragraph{Which error mode applies.} An oracle built as in QOMP from the separate overlaps with $y$
+and with $\Phi x_k$ has an error that scales with $\|y\|$ and $\|\Phi x_k\|$. Fixed precision is then the
+default, and adaptive precision is a way of paying for more accuracy as the residual shrinks. This
+reading of the oracle has not been checked against the paper's equations.
+
+\section{Cost of the QNIHT sweep study}
+\texttt{results/cost\_model.csv} charges the adaptive-precision QNIHT run of Section~5 to
+$\|r\|\le10^{-8}\|y\|$: at $200\times700$ it needs about $3\cdot10^{13}$ queries against
+$8\cdot10^{6}$ classical multiply-adds, so there is no advantage, and the larger-size rows, which reuse
+the sweep statistics of the small problem, should not be read as scaling evidence. Classical NIHT with
+fast operators ($\Phi$ of FFT type) is cheaper per sweep still, so any advantage would have to come from
+quantum-state inputs or QRAM-type access, as in~\cite{bellante2025}.
+
+\section{Two cost-reduction ideas}
+We tested two ideas with \texttt{codes/compare\_cost\_ideas.py} (same setup, 20 trials).
+\paragraph{Fixed norm precision.} Using a fixed relative error $\epsilon_f=0.1$ in the norm estimates
+removes most of the $1/\epsilon_f$ term. Under fixed precision this saves 27\% for QOMP and 15--33\% for
+QHTP-G; under adaptive precision it saves almost nothing, because late sweeps with tiny
+$\epsilon_{\text{eff}}$ dominate. Support recovery is unchanged for QOMP and moves by about 0.03 for QHTP-G.
+\paragraph{Support growth.} Letting QHTP's target sparsity grow ($s/2\to s$ or $s/4\to s/2\to s$) gives no
+reliable cost saving: changes of up to 40\% in either direction lie within the trial-to-trial spread.
+It does improve support at 150 measurements (for example $0.934\to0.978$ or $1.000$ at adaptive
+$\epsilon_i=0.03$), but it also improves classical HTP ($0.795\to0.887$, 10 trials), so this is not a
+quantum effect.
+\paragraph{Remaining gap and statistics.} With both ideas applied QOMP is still cheaper: about
+$7.8\cdot10^{6}$ against $1.1$--$1.2\cdot10^{7}$ queries at 200 measurements, fixed precision,
+$\epsilon_i=10^{-3}$, and $1.3\cdot10^{6}$ against $9.3$--$11\cdot10^{6}$ at 150 measurements, adaptive
+precision, $\epsilon_i=0.1$, where QHTP-G has the higher support ($1.000$ against $0.934$). Under adaptive
+precision the cost is heavy-tailed (interquartile range about $1.1$--$2.2$ times the median), so ratios
+of medians in that mode, including the 1.3--6.3 range stated earlier, are rough.
+
+\section{Noisy measurements}
+\texttt{codes/compare\_noise.py} adds white Gaussian measurement noise at input SNR of 10, 20, 30 and 40~dB
+(200 and 150 measurements, $\epsilon_f=0.1$, 20 trials) at three oracle operating points: fixed precision
+$\epsilon_i=10^{-3}$ and $10^{-2}$, and adaptive precision $\epsilon_i=0.1$. QOMP runs exactly $s$ iterations;
+QHTP-G stops after three iterations with an unchanged support. ``Oracle LS'' is exact least squares on the
+true support, the noise-limited best case.
+\begin{itemize}
+  \item \textbf{Measurement noise dominates oracle noise.} At 200 measurements and 20~dB the support
+        recovered is 0.866 for classical OMP and 0.868, 0.857 and 0.859 for QOMP at the three operating
+        points. At 40~dB the output SNR is 44.7~dB for OMP and QOMP (fixed $10^{-3}$) but 40.3~dB at fixed
+        $10^{-2}$.
+  \item \textbf{Noise makes adaptive precision cheaper.} The residual cannot fall below the noise floor, so
+        late sweeps never need tiny $\epsilon_{\text{eff}}$: QOMP at adaptive $\epsilon_i=0.1$ and 200
+        measurements needs $2.7\cdot10^{6}$ queries noiseless against $2.3\cdot10^{5}$, $4.8\cdot10^{5}$,
+        $8.1\cdot10^{5}$ and $1.4\cdot10^{6}$ at 10, 20, 30 and 40~dB.
+  \item \textbf{QHTP-G's stopping rule fails with noise.} The unchanged-support rule often does not fire and
+        the run reaches the 300-iteration cap, for example $7.4\cdot10^{7}$ against $4.8\cdot10^{5}$ queries
+        for QOMP at 200 measurements, 20~dB, adaptive $0.1$. Where it does stop (fixed $10^{-3}$, 11--21
+        iterations) QOMP is cheaper by a factor 2.6 to 5.3. A noise-aware stop was not tried.
+  \item \textbf{Quality is on par.} At 150 measurements and 40~dB QHTP-G reaches support 0.956--0.978 and output
+        SNR 43.9--44.9~dB (oracle 44.9~dB) against 0.930 and 42.3~dB for QOMP (fixed $10^{-3}$) and 0.949 and
+        41.9~dB for classical OMP; at 20~dB the order flips (QOMP 0.835, QHTP-G 0.775--0.791). Classical HTP
+        and NIHT are much worse with noise at 150 measurements (support 0.677 and 0.487 at 20~dB). We expect
+        the QHTP-G advantage at 40~dB to share the cause of the noiseless HTP effect above, not to be a
+        quantum benefit.
+\end{itemize}
+The conclusion is unchanged: no regime was found in which the NIHT/HTP family is cheaper than QOMP.
+
+\section{A perturbation bound for inexact hard thresholding}
+\label{sec:bound}
+This section records the perturbation analysis of the simplest member of the family. The statement is a
+specialization of known results and we do not claim it is new: the proof structure is that of Blumensath and
+Davies for IHT~\cite{bd2009}, and Golbabaee and Davies~\cite{gd2017} analyse iterative projected gradient for
+arbitrary (possibly non-convex) sets with approximate gradient and projection oracles. Their fixed-precision
+oracles correspond to our fixed precision, and their progressive fixed precision oracles, whose error decays
+geometrically, to our adaptive precision. What we add is only the translation of the quantum inner-product
+error into their setting ($\ell_\infty$ error on the sweep, hence $\sqrt{2s}\,\|g\|_\infty$ on the relevant
+support) and the cost accounting. It covers iterative hard thresholding (IHT) with a fixed step only: NIHT's
+adaptive step, HTP's projection and QOMP are not covered.
+
+\paragraph{Setting.} Let $x^{*}$ be $s$-sparse, $y=\Phi x^{*}+e$, and let $\delta_t$ denote the restricted
+isometry constant of order $t$ of $\Phi$ (after rescaling so that the step is one). Consider
+\begin{equation}
+x_{k+1}=H_s\big(x_k+\Phi^{\top}(y-\Phi x_k)+g_k\big),
+\end{equation}
+where $g_k\in\mathbb R^m$ is the error of the estimated sweep.
+
+\begin{proposition}[one step of inexact IHT; cf.~\cite{bd2009,gd2017}]\label{prop:step}
+For every $k$,
+\[
+\|x^{*}-x_{k+1}\|\;\le\;2\delta_{3s}\,\|x^{*}-x_k\|+2\sqrt{1+\delta_{2s}}\,\|e\|+2\sqrt{2s}\,\|g_k\|_\infty .
+\]
+\end{proposition}
+
+\begin{proof}[Proof, following the argument of~\cite{bd2009}]
+Let $a=x_k+\Phi^{\top}(y-\Phi x_k)+g_k$, $T=\operatorname{supp}(x^{*})\cup\operatorname{supp}(x_{k+1})$ and
+$W=T\cup\operatorname{supp}(x_k)$, so $|T|\le2s$ and $|W|\le3s$. The indices selected by $H_s$ lie in $T$ and
+carry the $s$ largest entries of $a$, hence $x_{k+1}$ is a best $s$-term approximation of $a_T$. Since $x^{*}$
+is $s$-sparse, $\|a_T-x_{k+1}\|\le\|a_T-x^{*}\|$, and as $x^{*}-x_{k+1}$ is supported in $T$,
+\[
+\|x^{*}-x_{k+1}\|\le\|x^{*}-a_T\|+\|a_T-x_{k+1}\|\le2\|x^{*}-a_T\|.
+\]
+With $z=x^{*}-x_k$ (supported in $W$) and $y-\Phi x_k=\Phi z+e$,
+\[
+x^{*}-a_T=\big((I-\Phi_W^{\top}\Phi_W)z_W\big)_T-(\Phi^{\top}e)_T-g_T .
+\]
+The first term has norm at most $\|I-\Phi_W^{\top}\Phi_W\|\,\|z\|\le\delta_{3s}\|z\|$; the second is at most
+$\|\Phi_T\|\,\|e\|\le\sqrt{1+\delta_{2s}}\,\|e\|$; the third is at most $\sqrt{|T|}\,\|g\|_\infty\le\sqrt{2s}\,\|g\|_\infty$.
+Multiplying by two gives the claim.
+\end{proof}
+
+\begin{corollary}[fixed precision]\label{cor:fixed}
+If $\|g_k\|_\infty\le\epsilon\|y\|$ for all $k$ and $\rho=2\delta_{3s}<1$, then
+\[
+\|x^{*}-x_k\|\le\rho^k\|x^{*}-x_0\|+\frac{2\sqrt{1+\delta_{2s}}\,\|e\|+2\sqrt{2s}\,\epsilon\|y\|}{1-\rho}.
+\]
+The error floor caused by the oracle is of order $\sqrt s\,\epsilon\|y\|$: linear in $\epsilon$, as in the
+absolute-mode experiments, where the output SNR fell by about 20~dB per decade of $\epsilon_i$.
+\end{corollary}
+
+\begin{corollary}[adaptive precision]\label{cor:adaptive}
+If $\|g_k\|_\infty\le\epsilon\|r_k\|$ with $r_k=y-\Phi x_k$, then $\|r_k\|\le\sqrt{1+\delta_{2s}}\,\|x^{*}-x_k\|+\|e\|$
+because $x^{*}-x_k$ is $2s$-sparse, and Proposition~\ref{prop:step} gives
+\[
+\|x^{*}-x_{k+1}\|\le\rho_\epsilon\|x^{*}-x_k\|+\big(2\sqrt{1+\delta_{2s}}+2\sqrt{2s}\,\epsilon\big)\|e\|,\qquad
+\rho_\epsilon=2\delta_{3s}+2\sqrt{2s(1+\delta_{2s})}\,\epsilon .
+\]
+Hence if
+\[
+\epsilon<\frac{1-2\delta_{3s}}{2\sqrt{2s(1+\delta_{2s})}}
+\]
+the iteration converges linearly to a ball of radius proportional to $\|e\|$, and to $x^{*}$ exactly when $e=0$.
+The tolerated $\epsilon$ shrinks like $1/\sqrt s$, and beyond it the bound allows divergence, as seen in the
+experiments (no gradual degradation, a cliff).
+\end{corollary}
+
+\paragraph{Numerical consistency.} (i) \texttt{codes/check\_perturbation\_bound.py} evaluates the inequality of
+Proposition~\ref{prop:step}, with instance-specific constants $\|I-\Phi_W^{\top}\Phi_W\|$ and $\|\Phi_T\|$, on
+4500 steps from random instances: no violation, largest ratio of left to right side $0.57$. This checks the
+algebra, not the RIP assumption. (ii) \texttt{codes/check\_scaling.py} compares the scaling predictions with the
+emulated NIHT with $6s$ measurements, $s\in\{10,20,40,80\}$: the relative error floor at fixed precision
+$\epsilon_i=10^{-3}$ grows with log-log slope $0.35$ (bound: at most $0.5$) and the tolerated adaptive
+$\epsilon_i$ falls from $0.4$ to $0.2$ with slope $-0.36$ (sufficient condition: $-0.5$). The comparison is
+coarse (four values of $s$, 8--12 trials) and in a regime far from $\delta_{3s}<1/2$, so only the direction and
+rough exponent of the scaling agree; the constants of the bound do not apply.
+
+\paragraph{What this does and does not show.} It gives a robustness guarantee, under RIP, for hard
+thresholding with oracle error of the kind used here, and explains the shape of the noise-tolerance curves.
+It says nothing about cost, and therefore nothing about whether QNIHT is better or worse than QOMP. The condition $\delta_{3s}<1/2$ used here is weaker than the best known one for unit-step IHT, $\delta_{3s}<(\sqrt5-1)/2$~\cite{zhaoluo2022}, and the analysis of~\cite{gd2017} also gives a weaker embedding condition, in a local form.
+
+\section{QIMAT}
+\label{sec:qimat}
+\paragraph{Algorithm.} IMAT~\cite{marvasti2012} updates $x_{k+1}=T_{\tau_k}\big(x_k+\lambda\Phi^{\top}(y-\Phi x_k)\big)$ with
+hard thresholding at $\tau_k=\tau_0e^{-\beta k}$, which we implement in sparse-state form: $\tau_0$ is the largest
+entry of the first update, so the support starts with one atom and grows, and we cap the support at $s$
+(sparsity-aware variant). The iterate stays sparse, so a classical controller can store it. The quantum part is
+the sweep and a threshold-marking Grover search with an unknown number of marked entries, costing
+$\sqrt{m\cdot\text{marked}_k}$ oracle uses per sweep, where $\text{marked}_k$ grows from 1 to $s$. There is no
+projection and no norm-based step size, hence no QSVT and only the exit-test norms. We use $\lambda=0.5$,
+$\beta=0.1$, tuned on separate seeds, and $\epsilon_f=0.1$. We found no published quantum IMAT.
+The null-space-projection variant INPMAT~\cite{esmaeili2016} is not emulated: our reading is that its iterate
+$x_0+(I-\Phi^{+}\Phi)s_k$ is dense, so there is no sparse classical description for a hybrid scheme (unverified).
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{llccc}
+\toprule
+setting & $\epsilon_i$ & QOMP & QHTP-G & QIMAT\\
+\midrule
+200 meas., abs. & $10^{-3}$ & 0.989 / $7.8\cdot10^{6}$ & 1.000 / $1.2\cdot10^{7}$ & 0.997 / $7.8\cdot10^{6}$\\
+200 meas., rel. & $10^{-1}$ & 0.986 / $2.7\cdot10^{6}$ & 1.000 / $1.0\cdot10^{7}$ & 1.000 / $2.5\cdot10^{7}$\\
+150 meas., abs. & $10^{-3}$ & 0.930 / $8.4\cdot10^{6}$ & 0.955 / $1.9\cdot10^{7}$ & 0.897 / $5.6\cdot10^{6}$\\
+150 meas., rel. & $10^{-2}$ & 0.975 / $2.0\cdot10^{7}$ & 0.944 / $6.3\cdot10^{7}$ & 0.914 / $1.5\cdot10^{7}$\\
+150 meas., rel. & $10^{-1}$ & 0.934 / $1.3\cdot10^{6}$ & 1.000 / $9.4\cdot10^{6}$ & 0.785 / $3.7\cdot10^{5}$\\
+\bottomrule
+\end{tabular}
+\caption{Mean support recovered / median illustrative queries, noiseless, 20 trials. Selected rows of
+\texttt{results/imat\_summary.csv}.}
+\label{tab:imat}
+\end{table}
+
+\paragraph{Reading.}
+\begin{itemize}
+  \item Classical capped IMAT is strong: support 1.000 at 200 measurements and 0.944 at 150, against 0.968 for OMP
+        and 0.828 and 0.835 for NIHT and HTP, at the price of 115--150 iterations.
+  \item QIMAT is the cheapest member of the threshold family. At 200 measurements and fixed precision
+        $10^{-3}$ it ties QOMP on cost ($7.8\cdot10^{6}$ each) with slightly higher support (0.997 against 0.989).
+  \item Under adaptive precision QIMAT costs 3 to 10 times more than QOMP at 200 measurements for equal quality, because
+        its slow convergence means many sweeps, the last at tiny effective precision.
+  \item At 150 measurements QIMAT recovers less support than QOMP in every setting tested (0.785--0.914 against
+        0.93--0.975), even where it is cheaper; QOMP with adaptive precision dominates the cost--quality frontier.
+  \item Without a stopping rule QIMAT under adaptive precision needs $10^{11}$--$10^{13}$ queries; the stagnation stop
+        used here sometimes stops on a wrong support.
+  \item With measurement noise (20 and 40~dB) quality is on par with QOMP at 200 measurements and lower at 150.
+\end{itemize}
+\paragraph{Caveats.} The cap at $s$ uses the known sparsity (the uncapped variant was not tested); $\lambda$ and
+$\beta$ were tuned on noiseless data and reused for noisy; the cost of estimating the values of the marked entries
+(up to $s/\epsilon$ per sweep) and of preparing $\Phi x_k$ is not counted; a single problem family. With the cap,
+IMAT is essentially IHT with a fixed step and a decaying-threshold growth schedule, so the IMAT-specific part is the
+schedule.
+
+\section{State-input regime}
+\label{sec:state}
+A quantum algorithm is most meaningful when $y$ is available only as copies of a quantum state $|y\rangle$,
+because a classical algorithm cannot read $y$ directly. We compare, for $s\in\{10,20,40,80\}$, $n=6s$,
+$m=700$ (\texttt{codes/state\_input\_crossover.py}, 10 trials).
+\paragraph{Classical side.} Pure-state tomography of $y$ to relative error $\delta$ costs about $n/\delta^{2}$ copies
+(constant one, collective measurements, so optimistic for the classical side); the error acts as measurement noise at
+SNR $-20\log_{10}\delta$; then classical OMP or IMAT runs, with about $nms$ flops for OMP.
+\paragraph{Quantum side.} QOMP, QHTP-G and QIMAT with coherent access to $|y\rangle$, with the query model of the earlier
+sections and the support quality actually reached under oracle noise.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{llrrrrr}
+\toprule
+target & $s$ & copies & flops & queries (best) & break-even\\
+\midrule
+0.9 & 10 & $2.4\cdot10^{4}$ & $4.2\cdot10^{5}$ & $9.9\cdot10^{4}$ (QOMP) & 4.3\\
+0.9 & 40 & $9.6\cdot10^{4}$ & $6.7\cdot10^{6}$ & $2.5\cdot10^{5}$ (QOMP) & 27\\
+0.9 & 80 & $4.8\cdot10^{4}$ & $2.7\cdot10^{7}$ & $6.9\cdot10^{5}$ (QOMP) & 39\\
+0.95 & 10 & $2.4\cdot10^{4}$ & $4.2\cdot10^{5}$ & $2.6\cdot10^{5}$ (QHTP-G) & 1.6\\
+0.95 & 40 & $2.7\cdot10^{5}$ & $6.7\cdot10^{6}$ & $7.5\cdot10^{5}$ (QOMP) & 9.0\\
+0.95 & 80 & $1.9\cdot10^{5}$ & $2.7\cdot10^{7}$ & $2.1\cdot10^{6}$ (QOMP) & 13\\
+\bottomrule
+\end{tabular}
+\caption{Cheapest cost to reach a target mean support (classical copies and flops; quantum queries) and the break-even
+exchange rate flops/queries. From \texttt{results/state\_input\_summary.csv}.}
+\label{tab:state}
+\end{table}
+
+\paragraph{Reading.} (i) In sample count there is no quantum advantage: tomography needs fewer copies than the
+quantum algorithms need queries at all four sizes (ratio $0.07$--$0.49$), and the quantum cost grows roughly linearly
+in $s$ (log-log slope $0.99$--$1.03$), like the classical copy count. (ii) In total operations the quantum side wins
+only if one query costs less than $1.6$ to $39$ classical flops; this break-even grows about linearly with $s$ at fixed
+$m$. In our model flops scale with $m$ and queries with $\sqrt m$, so it should also grow with $m$ (not simulated).
+\paragraph{Varying $m$.} \texttt{codes/m\_scaling.py} fixes $s=20$, varies $m$ from 350 to 44800 and sets
+$n=\operatorname{round}(2s\ln(m/s))$ so that classical OMP and IMAT keep recovering the support (6 trials, target support
+$0.9$). The classical copy count stays about flat ($4.6\cdot10^{4}$ to $3.1\cdot10^{4}$, it follows $n\sim\log m$) while the
+quantum queries grow with $m$ (log-log slope $0.36$; QOMP is the cheapest quantum algorithm at every $m$), so the ratio
+copies/queries falls from $0.71$ to $0.05$: in sample count tomography wins at every $m$ and the gap widens. Classical flops
+grow with slope $1.2$, so the break-even number of flops per query rises from about 12 to 430 (slope $0.84$; the curve is
+jagged because of the coarse $\delta$ and $\epsilon$ grids). A rough extrapolation of the fitted slope, not a result, gives
+of the order of $10^{3}$--$10^{4}$ at $m\approx10^{6}$ and $10^{4}$--$10^{6}$ at $m\approx10^{9}$. The model includes no QRAM or
+state-loading cost for the $m$-atom dictionary and no fast classical operators.
+
+\paragraph{Caveats.} Four values of $s$ with $m$ fixed, a coarse $\delta$ grid, an optimistic classical copy bound,
+no compressed tomography or dequantized classical algorithms, and queries and flops are not comparable units.
+The honest claim is a break-even analysis, not a speedup.
+
+\section{Related work and literature search}
+\paragraph{Classical inexact thresholding.} IHT was analysed under RIP in~\cite{bd2009}; HTP, which adds an
+exact least-squares step on the support, was introduced by Foucart~\cite{foucart2011} and its number of
+iterations (proportional to $s$) studied in~\cite{bouchot2016}. Robustness of iterative projected gradient to
+inexact gradient and projection oracles, including progressive fixed precision, is analysed
+in~\cite{gd2017}; stochastic and zeroth-order errors in hard thresholding, under restricted strong
+convexity and smoothness rather than RIP, are treated in~\cite{yuan2024} and the work it builds on.
+
+\paragraph{Quantum sparse recovery.} QOMP~\cite{bellante2025} follows quantum matching
+pursuit~\cite{bellante2022}; QAOA has been used as a subroutine inside matching pursuit~\cite{chevalier2024};
+quantum algorithms for the pathwise Lasso are given in~\cite{doriguello2025}, and the QOMP paper lists quantum
+$\ell_1$-type methods as an open direction. ``Quantum compressed sensing'' is also used for a photonic
+protocol that reduces the number of measurements~\cite{hu2026}, a different setting from ours, and for a
+tensor-network protocol~\cite{sherbert2022} (we read only its abstract).
+
+\paragraph{What the search did and did not find.} Searches on alphaXiv (three queries), Consensus and
+SciSpace found no quantum version of IHT, NIHT, HTP, CGIHT or IMAT; an Elicit search could not be run (the
+account has no API access). This is an absence in a limited search, not proof that none exists.
+
+\section{Limitations}
+\begin{itemize}
+  \item The perturbation bound covers IHT with a fixed step under RIP only; NIHT's adaptive step, HTP's projection and QOMP are not covered, and the RIP condition does not hold in most experiments (e.g.\ $200\times700$, $s=40$).
+  \item Emulation only; no circuit for $O_i$, no QRAM, no resource estimate.
+  \item Single Gaussian problem family, $m=700$, $s=40$, two measurement counts; measurement noise only white Gaussian at four SNRs (most tables are noiseless).
+  \item QIMAT uses sparsity-capped IMAT with hyper-parameters tuned on noiseless data; its uncapped form and INPMAT are not emulated.
+  \item The QOMP comparison uses an emulation of our reading of the algorithm, not the authors' code; QOMP's coefficient-estimation cost and QNIHT's LCU overhead are not counted, and Grover top-$s$ with unknown count is assumed to cost $\sqrt{ms}$.
+  \item Qiskit demonstrators (swap test, Grover threshold marking) validate individual
+        primitives on 3--6 qubits only.
+\end{itemize}
+
+\section{Next steps}
+Confirm the oracle's error scaling against the QOMP paper, search for a regime where the NIHT/HTP
+family beats QOMP (ill-conditioned or coherent dictionaries, larger $s$), find a cheaper projection for
+QHTP, add a fair classical baseline for the noise effect on HTP, and add a noise-aware stopping rule for QHTP. Verify the NIHT,
+HTP and CGIHT references (CGIHT: citation to be added) and read the quantization-error analysis
+of~\cite{qniht2018} to see whether it gives a perturbation bound.
+
+\begin{thebibliography}{99}
+\bibitem{bellante2025} A.~Bellante, S.~Vanerio, S.~Zanero, \emph{Quantum Sparse Recovery and Quantum Orthogonal
+  Matching Pursuit}, arXiv:2510.06925, 2025.
+\bibitem{bellante2022} A.~Bellante, S.~Zanero, \emph{Quantum matching pursuit: A quantum algorithm for sparse
+  representations}, Phys.\ Rev.\ A \textbf{105}, 022414, 2022.
+\bibitem{esmaeili2016} A.~Esmaeili, E.~Asadi, F.~Marvasti, \emph{Iterative Null-space Projection Method of
+  Adaptive Thresholding in Sparse Signal Recovery and Matrix Completion}, arXiv:1610.00287, 2016.
+\bibitem{marvasti2012} F.~Marvasti et al., \emph{A unified approach to sparse signal processing}, EURASIP J.\
+  Adv.\ Signal Process., 2012 (introduces IMAT).
+\bibitem{bd2009} T.~Blumensath, M.~E.~Davies, \emph{Iterative hard thresholding for compressed sensing},
+  Appl.\ Comput.\ Harmon.\ Anal.\ \textbf{27}(3):265--274, 2009 (arXiv:0805.0510).
+\bibitem{blumensath2010} T.~Blumensath, M.~E.~Davies, \emph{Normalized iterative hard thresholding: guaranteed
+  stability and performance}, IEEE J.\ Sel.\ Topics Signal Process., 2010 (not re-read).
+\bibitem{gd2017} M.~Golbabaee, M.~E.~Davies, \emph{Inexact Gradient Projection and Fast Data Driven Compressed
+  Sensing}, arXiv:1706.00092, 2017.
+\bibitem{zhaoluo2022} Y.-B.~Zhao et al., \emph{Improved RIP-based bounds for guaranteed performance of two
+  compressed sensing algorithms}, Sci.\ China Math., 2022.
+\bibitem{foucart2011} S.~Foucart, \emph{Hard thresholding pursuit: an algorithm for compressive sensing},
+  SIAM J.\ Numer.\ Anal., 2011.
+\bibitem{bouchot2016} J.-L.~Bouchot et al., \emph{Hard thresholding pursuit algorithms: number of iterations},
+  Appl.\ Comput.\ Harmon.\ Anal., 2016.
+\bibitem{yuan2024} X.~Yuan, W.~de Vazelhes, B.~Gu, H.~Xiong, \emph{New insight of variance reduce in zero-order
+  hard-thresholding: mitigating gradient error and expansivity contradictions}, ICLR 2024 (arXiv:2605.18035).
+\bibitem{chevalier2024} B.~Chevalier, W.~Roga, M.~Takeoka, \emph{Compressed sensing enhanced by quantum
+  approximate optimization algorithm}, arXiv:2403.17399, 2024.
+\bibitem{doriguello2025} J.~F.~Doriguello, D.~Lim, C.~S.~Pun, P.~Rebentrost, T.~Vaidya, \emph{Quantum algorithms
+  for the pathwise lasso}, Quantum \textbf{9}, 1674, 2025.
+\bibitem{hu2026} J.~Hu et al., \emph{Quantum compressed sensing}, arXiv:2605.15784, 2026.
+\bibitem{sherbert2022} K.~Sherbert et al., \emph{Quantum compressive sensing: mathematical machinery, quantum
+  algorithms, and quantum circuitry}, Appl.\ Sci., 2022.
+\bibitem{qniht2018} \emph{Compressive Sensing Using Iterative Hard Thresholding with Low Precision Data
+  Representation: Theory and Applications}, arXiv:1802.04907, 2018 (quantization, not quantum computing).
+\end{thebibliography}
+
+\end{document}
