@@ -72,5 +72,22 @@ def t_mad():
         R = run(pr, "cg", sch, nu=1.0, lam=1.8, stop_mad=1.1, rec_t=True, maxit=150)
         print(f"  {sch:8s} + MAD stop (30 dB noise): stopped={R.info['stopped']} after {R.info['stop_pairs']:.1f} pairs, final SNR {R.hist[-1][1]:.1f} dB, last T {R.info['T'][-1]:.2f}")
 
+def t_auto():
+    """stall escape / churn feedback: off by default (identical iterates), the escape removes a stall at nu = 2, the feedback acts under burst losses."""
+    pr = make_problem(seed=4); kw = dict(method="cg", schedule="residual", lam=1.8, nu=1.0, maxit=60)
+    pr2 = make_problem(seed=4); a = run(pr, **kw); b = run(pr2, esc=False, nu_up=None, nu0clip=None, **kw)
+    assert np.allclose(a.c, b.c) and pr.pairs == pr2.pairs, "options off must not change the iteration"
+    ok_plain = ok_esc = 0
+    for sd in range(6):
+        for esc in (False, True):
+            R = run(make_problem(seed=sd), method="cg", schedule="residual", lam=1.8, nu=2.0, esc=esc, maxit=300, target_db=40)
+            if np.isfinite(R.pairs_to(40)): ok_esc += esc; ok_plain += (not esc)
+    assert ok_esc >= 5 and ok_plain <= 2, (ok_plain, ok_esc)
+    up = [run(make_problem(seed=sd, K=30, p=0.4, mask_kind="burst", burst=16), method="cg", schedule="residual", lam=1.8, nu=1.0, esc=True, nu_up=1.2, maxit=80).info.get("up", 0) for sd in range(6)]
+    assert max(up) >= 1, up
+    R = run(make_problem(seed=1), method="cg", schedule="residual", lam=1.8, nu0clip=(0.7, 1.0, 1.4), esc=True, maxit=5); assert 1.0 <= 1.4 and "nu0" in R.info
+    print(f"auto nu test            OK  nu=2 stall: {ok_plain}/6 without, {ok_esc}/6 with escape; churn increases on burst 16: {up}")
+
+
 if __name__ == "__main__":
-    t_adjoint(); t_fixed_support(); t_baselines(); t_mad(); print("end-to-end (N=1024,K=30,p=0.3, noise-free, target 40 dB):"); t_end_to_end()
+    t_adjoint(); t_fixed_support(); t_baselines(); t_mad(); t_auto(); print("end-to-end (N=1024,K=30,p=0.3, noise-free, target 40 dB):"); t_end_to_end()

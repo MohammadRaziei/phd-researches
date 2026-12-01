@@ -188,7 +188,8 @@ def _lam(rule, prob, s):
 
 def run(prob, method="plain", schedule="exp", lam=1.8, alpha=0.1, t0frac=0.9, nu=1.0, delta=2,
         maxit=300, pre=None, ncg=30, xi=1e-3, stable_k=1, est=None, target_db=None, grad_restart=True,
-        keep_on_change=False, stop_sigma=None, eta=1.2, stop_dof=False, track=True, stop_rel=None, stall_decay=None, stall_k=2, kcap=None, stop_mad=None, rec_t=False):
+        keep_on_change=False, stop_sigma=None, eta=1.2, stop_dof=False, track=True, stop_rel=None, stall_decay=None, stall_k=2, kcap=None, stop_mad=None, rec_t=False,
+        esc=False, esc_theta=0.9, nu_up=None, nu_cap=1.6, nu0clip=None):
     """IMAT with optional support-aware acceleration.
     method  : 'plain' M0 | 'cheb' M1 (restarted Chebyshev, V1 heavy ball) | 'cg' M2 (CG on stable support)
     schedule: 'exp' T1: tau_k=T0 e^{-alpha(k-1)} | 'residual' T2: eq.(17) | 'growth' T3: top-s_k, s_k=s_{k-1}+delta | 'mad' T5
@@ -205,6 +206,13 @@ def run(prob, method="plain", schedule="exp", lam=1.8, alpha=0.1, t0frac=0.9, nu
               i.e. when T = ||r||^2 / ((m-|S|) sigma_hat^2) <= stop_mad^2. Same rule as stop_sigma with the degrees-of-freedom correction, no extra transforms.
               Untested guidance: T ~ 1 once only noise is left and T ~ m/((1-p)(m-|S|)) while signal still leaks; so stop_mad lies between 1 and about 1/sqrt(1-p).
     rec_t   : record the statistic T of every iteration in info['T'] (also set when stop_mad is used).
+    esc     : stall escape for T2 (off by default). When the support did not change (the CG phase has just solved on it), the residual is not
+              negligible and no coefficient passes the T2 threshold, tau is lowered to esc_theta * max_{j not in S}|u_j|, which admits the best
+              excluded coefficient. It never acts while T2 itself still changes the support. info['esc'] counts the escapes.
+    nu_up   : churn feedback for T2 (off if None): every time a coefficient that was in the support is pruned, nu <- min(nu_up*nu, nu_cap).
+              Meant to be combined with nu=1 and esc=True (automatic nu, Sec. 11.14). info['up'] counts the increases.
+    nu0clip : (beta, lo, hi): nu = clip(beta * nu0, lo, hi) with nu0 = max|A^T y| / (kappa_1 ||y||) from the first gradient (smallest nu that makes c=0
+              stationary). Alternative to nu_up (needs no feedback but costs ~10% more pairs).
     target_db: oracle early stop for benchmarking only."""
     N = prob.N; prob.pairs = 0.0
     c = np.zeros(N); c_prev = c.copy(); S = np.zeros(N, bool)
@@ -226,6 +234,9 @@ def run(prob, method="plain", schedule="exp", lam=1.8, alpha=0.1, t0frac=0.9, nu
                 T = float(np.linalg.norm(r) ** 2 / (dof * sig ** 2)); info.setdefault("T", []).append(T)
                 if stop_mad is not None and T <= stop_mad ** 2:
                     info["stopped"] = True; break
+        if k == 1 and nu0clip:
+            kap1 = np.sqrt(2 * (1 - prob.p) * np.log(N) / N); info['nu0'] = np.abs(g).max() / (kap1 * np.linalg.norm(r))
+            nu_cur = float(np.clip(nu0clip[0] * info['nu0'], nu0clip[1], nu0clip[2]))
         idx = np.flatnonzero(S)
         lamE = _lam(lam, prob, len(idx) / N)
         pg = np.where(S, P, 1.0) * g                                  # P acts on the support only (P_S); entry test is plain
@@ -247,6 +258,9 @@ def run(prob, method="plain", schedule="exp", lam=1.8, alpha=0.1, t0frac=0.9, nu
             c_new = np.where(np.abs(u) > T0 * np.exp(-alpha * (k - 1)), u, 0.0)
         elif schedule == "residual":
             tau = nu_cur * np.sqrt(2 * np.log(N)) * lamE * np.sqrt((1 - prob.p) / N) * np.linalg.norm(r)
+            if esc and stable >= 1 and (~S).any() and np.linalg.norm(r) > 1e-8 * np.linalg.norm(prob.y):
+                top = np.abs(u[~S]).max()
+                if esc_theta * top < tau: tau = esc_theta * top; info['esc'] = info.get('esc', 0) + 1
             c_new = np.where(np.abs(u) > tau, u, 0.0)
         elif schedule == "mad":                                       # T5, RESCUE-MAD
             sd = mad_scale(prob, g, S)
@@ -261,6 +275,7 @@ def run(prob, method="plain", schedule="exp", lam=1.8, alpha=0.1, t0frac=0.9, nu
         if not np.isfinite(u).all():                                   # diverged -> declare failure
             res.hist.append((prob.pairs, -np.inf)); break
         S_new = c_new != 0
+        if nu_up and (S & ~S_new).any(): nu_cur = min(nu_cur * nu_up, nu_cap); info['up'] = info.get('up', 0) + 1   # churn feedback
         if (S_new != S).any():                                        # support change -> restart
             info["phases"].append(plen); plen = 0
             if keep_on_change and mode == "A":                        # keep parameters, momentum continues

@@ -47,6 +47,7 @@ STEPS = [
     ("stop_table",    ["make_stop_table.py"], [], R("bench_stop_tuned.json", "noise_stop.json"), R("stop_table.tex", "noise_stop_table.tex"), "core", ""),
     ("nu_sensitivity", ["nu_sensitivity.py"], [], [], R("nu_sens.json", "nu_sens_table.tex"), "core", "nu sweep over N, p, K and burst masks"),
     ("stall_guard",   ["stall_guard.py"], [], [], R("stall_guard.json", "stall_guard_table.tex"), "core", ""),
+    ("nu_auto",       ["nu_auto.py"], [], [], R("nu_auto.json", "nu_auto_table.tex", "nu_auto_summary_table.tex", "nu_auto_sens_table.tex", "nu_auto_noise_table.tex"), "core", "automatic nu: stall escape + churn feedback vs fixed / tuned nu and the nu0 rule; tune/test protocol, hold-out, noise"),
     ("speed_methods", ["speed_methods.py"], ["bench.py"], R("bench.json"), R("speed_methods.json", "speed_methods_table.tex"), "core", "[timing] all methods incl. P0, interleaved"),
     ("theory_checks", ["theory_checks.py"], [], [], R("theory_checks.json", "theory_propb_table.tex", "theory_thma_table.tex"), "core", "numerical checks of Theorem A / Proposition B"),
     # ---- optional: not part of the default chain (see handoff: not rerun after the grid refinement)

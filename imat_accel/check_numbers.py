@@ -151,6 +151,29 @@ big = SCL[str(max(int(k) for k in SCL))]; tpp = [v["ms"] / v["pairs"] for m, v i
 claim("speed_baselines: time per pair vs bare DCT at largest N", f"${min(tpp) / (big['DCT pair (us)'] / 1e3):.1f}$--${max(tpp) / (big['DCT pair (us)'] / 1e3):.1f}$ times that of a bare DCT pair", True)
 claim("speed_baselines: S1b time", f"$0.54$--$0.55$~ms against ${SBS[S[1]]['T2+M2']['ms']:.2f}$~ms for T2+M2", True)
 
+# ---- Sec. 11 "Automatic nu": numbers of the paragraph, abstract and consequences (results/nu_auto.json)
+NA = J("nu_auto"); _sc, _ho, _se = NA["scenarios"], NA["hold"], NA["sens"]
+def _st(res, c):
+    s = [res[n][c][0] for n in res]; return float(np.mean(s)), int(sum(x >= 0.9 for x in s)), int(sum(x < 0.5 for x in s))
+_S = {c: _st(_sc, c) for c in ("fixed", "tuned", "esc", "auto", "nu0")}; _H = {c: _st(_ho, c) for c in ("fixed", "esc", "auto", "nu0")}
+_U = NA["chosen"]["nu_up"]
+claim("abstract: automatic nu, success 13 scenarios and hold-out", f"from ${_S['fixed'][0]:.2f}$ to ${_S['auto'][0]:.2f}$ on thirteen scenarios and from ${_H['fixed'][0]:.2f}$ to ${_H['auto'][0]:.2f}$ on $52$ hold-out cases")
+claim("abstract: growth factor", f"a growth of $\\nu$ by the factor ${_U:g}$")
+claim("nu_auto (ii): scenarios", f"The mean success is ${_S['auto'][0]:.3f}$ on the thirteen scenarios (${_S['auto'][1]}$ of 13 cells at $\\ge90\\,\\%$; $\\nu=1$: ${_S['fixed'][0]:.3f}$ and ${_S['fixed'][1]}$)")
+claim("nu_auto (ii): hold-out", f"and ${_H['auto'][0]:.3f}$ on the hold-out cases (${_H['auto'][1]}$ of 52; $\\nu=1$: ${_H['fixed'][0]:.3f}$ and ${_H['fixed'][1]}$)")
+claim("nu_auto (ii): cells below 50 percent", f"where $\\nu=1$ has ${_S['fixed'][2]}$ and ${_H['fixed'][2]}$")
+claim("nu_auto (i): esc alone", f"leaves the mean success at ${_S['esc'][0]:.3f}$ on the thirteen scenarios (${_S['fixed'][0]:.3f}$ without it) and at ${_H['esc'][0]:.3f}$ on the hold-out cases (${_H['fixed'][0]:.3f}$)")
+claim("nu_auto (iii): nu0 rule", f"It reaches ${_S['nu0'][0]:.3f}$ and ${_H['nu0'][0]:.3f}$ (13/13 and {_H['nu0'][1]}/52 cells)")
+_gc = lambda res, c: float(np.exp(np.mean(np.log([res[n][c][1] / res[n]["fixed"][1] for n in res if res[n][c][0] >= 0.9 and res[n]["fixed"][0] >= 0.9]))))
+claim("nu_auto (iii): nu0 cost", f"but costs ${_gc(_sc, 'nu0'):.2f}\\times$ the pairs of $\\nu=1$ over the thirteen scenarios and ${_gc(_ho, 'nu0'):.2f}\\times$ over the hold-out cases")
+claim("nu_auto (ii): cost of auto", f"the cost relative to $\\nu=1$ is ${_gc(_sc, 'auto'):.2f}$ and ${_gc(_ho, 'auto'):.2f}$")
+_hs = [float(np.mean([v[0] for v in _se[str(u)]["hold"].values()])) for u in (1.2, 1.3, 1.5)]; _ss = [float(np.mean([v[0] for v in _se[str(u)]["scen"].values()])) for u in (1.2, 1.3, 1.5)]
+claim("nu_auto (iv): sensitivity", f"give ${max(_ss):.3f}$ on the thirteen scenarios and ${min(_hs):.3f}$--${max(_hs):.3f}$ on the hold-out cases")
+_nz = NA["noise"]["S1b sparse K=60"]; _b = [int(round(_nz[L]["fixed"][0] * 100)) for L in ("40", "30", "20")]; _e = [int(round(_nz[L]["auto"][0] * 100)) for L in ("40", "30", "20")]
+claim("nu_auto (vi): noise S1b", f"they raise S1b from ${_b[0]}$, ${_b[1]}$, ${_b[2]}\\,\\%$ to ${_e[0]}$, ${_e[1]}$, ${_e[2]}\\,\\%$")
+_nb = [n for n, v in _ho.items() if v["auto"][0] < 0.9]
+claim("nu_auto (v): remaining failures", f"The {['zero', 'one', 'two', 'three', 'four', 'five', 'six'][len(_nb)]} hold-out cases where the automatic rule is below $90\\,\\%$ are all burst masks" if all(n.startswith("burst") for n in _nb) else "remaining failures are no longer all burst masks")
+
 bad = []
 for label, snip, timing in claims:
     ok = snip in TEX

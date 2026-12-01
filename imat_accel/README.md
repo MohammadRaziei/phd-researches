@@ -17,7 +17,7 @@ Experiment scripts (one job each; each writes only to `results/` and `figures/`)
 | benchmark | `bench.py`, `bench_p0.py`, `ablation_t2.py`, `bench_stop.py`, `stop_more.py` |
 | literature baselines | `baselines.py` (NIHT, HTP, CGIHT, CGIHT restarted, AMP; library), `bench_baselines.py`, `bench_baselines_k.py` (wrong K), `make_baselines_table.py`, `speed_baselines.py` (wall clock, cost per iteration, scaling in N), `bench_kcap.py` + `make_kcap_table.py` (known K used as a cap in T2: `run(..., kcap=K)`), `noise_baselines.py` + `make_noise_baselines_table.py` (baselines under noise, discrepancy stop) |
 | noise / speed | `noise_study.py`, `speed_compare.py`, `speed_methods.py` |
-| T2 safety factor | `nu_sensitivity.py`, `stall_guard.py`, `theory_checks.py` |
+| T2 safety factor | `nu_sensitivity.py`, `stall_guard.py`, `theory_checks.py`, `nu_auto.py` (automatic nu: options `esc`, `nu_up`, `nu0clip` of `run`, all off by default; tune/test protocol, 52 hold-out cases, noise) |
 | figures + bench tables | `experiments.py` |
 | tables from json | `make_ablation_table.py`, `make_p0_report.py`, `make_speed_table.py`, `make_stop_table.py` |
 | optional (not in the default chain) | `leakage_check.py`, `lena_p0.py`, `lena_q2.py`, `noise_study.py naive`, `noise_mad.py` (T5 = RESCUE-MAD and the sigma-free MAD stop) |
