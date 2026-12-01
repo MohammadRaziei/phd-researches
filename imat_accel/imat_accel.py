@@ -136,7 +136,11 @@ MAD_C = 0.6744897501960817            # median |Z| of a standard normal Z
 
 
 def mad_scale(prob, g, S):
-    """Robust scale of the OFF-support entries of the data direction g = At(w r):  median(|g_j| / d_j) / 0.6745  over j not in S.
+    """Robust scale  median(|g_j| / d_j) / 0.6745  over the OFF-support entries j not in S of the data direction g = At(w r).
+    g lives in the COEFFICIENT (transform) domain, where the signal is sparse; for c_j = 0 the coefficient before thresholding is lam * g_j.
+    Donoho-Johnstone apply median|.|/0.6745 to the finest-scale wavelet coefficients (nearly signal-free); here the signal has an arbitrary
+    support, so the index set is the complement of the current support instead.  No centring (the leakage has mean zero), i.e. this is the
+    median of absolute values, not a full MAD.
     Noise-free leakage: this estimates the standard deviation of g_j, which T2 takes as sqrt((1-p)/N) ||r||.
     White noise only in r: it estimates sigma*sqrt(p), so sigma_hat = mad_scale / sqrt(p).
     The median ignores the few large entries of coefficients that are still missing.  Returns nan if the weights are not 1
