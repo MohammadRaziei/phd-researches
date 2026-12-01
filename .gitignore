@@ -24,7 +24,7 @@ __pycache__/
 *.fdb_latexmk
 *.vlog
 */*.pdf
-/reports/old_v1/*.pdf
+/report/old_v1/*.pdf
 
 # VS Code and other IDE files
 .vscode/
