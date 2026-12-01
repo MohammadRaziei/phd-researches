@@ -1,0 +1,97 @@
+n_meas,mode,eps_i,algorithm,support_frac_mean,iters_median,queries_median
+200,absolute,0.001,QOMP,0.989,40,1.078e+07
+200,absolute,0.001,QOMP ef=fixed,0.989,40,7.829e+06
+200,absolute,0.001,QHTP-G,1.000,6,1.437e+07
+200,absolute,0.001,QHTP-G ef=fixed,1.000,6,1.219e+07
+200,absolute,0.001,QHTP-G ef=fixed grow s/2,1.000,7,1.227e+07
+200,absolute,0.001,QHTP-G ef=fixed grow s/4,1.000,7,1.073e+07
+200,absolute,0.01,QOMP,0.955,40,1.078e+06
+200,absolute,0.01,QOMP ef=fixed,0.955,40,7.856e+05
+200,absolute,0.01,QHTP-G,0.941,300,7.330e+07
+200,absolute,0.01,QHTP-G ef=fixed,0.943,300,6.234e+07
+200,absolute,0.01,QHTP-G ef=fixed grow s/2,0.943,300,6.222e+07
+200,absolute,0.01,QHTP-G ef=fixed grow s/4,0.943,300,6.206e+07
+200,absolute,0.03,QOMP,0.909,40,3.606e+05
+200,absolute,0.03,QOMP ef=fixed,0.909,40,2.646e+05
+200,absolute,0.03,QHTP-G,0.800,300,2.500e+07
+200,absolute,0.03,QHTP-G ef=fixed,0.788,300,2.132e+07
+200,absolute,0.03,QHTP-G ef=fixed grow s/2,0.788,300,2.129e+07
+200,absolute,0.03,QHTP-G ef=fixed grow s/4,0.788,300,2.123e+07
+200,absolute,0.1,QOMP,0.761,40,1.080e+05
+200,absolute,0.1,QOMP ef=fixed,0.761,40,8.132e+04
+200,absolute,0.1,QHTP-G,0.417,300,7.495e+06
+200,absolute,0.1,QHTP-G ef=fixed,0.405,300,6.477e+06
+200,absolute,0.1,QHTP-G ef=fixed grow s/2,0.394,300,6.467e+06
+200,absolute,0.1,QHTP-G ef=fixed grow s/4,0.395,300,6.447e+06
+200,relative,0.001,QOMP,0.999,40,3.282e+08
+200,relative,0.001,QOMP ef=fixed,0.999,40,3.254e+08
+200,relative,0.001,QHTP-G,1.000,6,1.054e+09
+200,relative,0.001,QHTP-G ef=fixed,1.000,6,1.215e+09
+200,relative,0.001,QHTP-G ef=fixed grow s/2,1.000,6,1.012e+09
+200,relative,0.001,QHTP-G ef=fixed grow s/4,1.000,7,1.041e+09
+200,relative,0.01,QOMP,1.000,40,4.195e+07
+200,relative,0.01,QOMP ef=fixed,1.000,40,4.166e+07
+200,relative,0.01,QHTP-G,1.000,6,1.028e+08
+200,relative,0.01,QHTP-G ef=fixed,1.000,6,1.063e+08
+200,relative,0.01,QHTP-G ef=fixed grow s/2,1.000,6,6.629e+07
+200,relative,0.01,QHTP-G ef=fixed grow s/4,1.000,7,1.170e+08
+200,relative,0.03,QOMP,0.997,40,1.030e+07
+200,relative,0.03,QOMP ef=fixed,0.997,40,1.020e+07
+200,relative,0.03,QHTP-G,1.000,6,4.122e+07
+200,relative,0.03,QHTP-G ef=fixed,1.000,6,3.887e+07
+200,relative,0.03,QHTP-G ef=fixed grow s/2,1.000,7,5.066e+07
+200,relative,0.03,QHTP-G ef=fixed grow s/4,1.000,7,3.949e+07
+200,relative,0.1,QOMP,0.986,40,2.675e+06
+200,relative,0.1,QOMP ef=fixed,0.986,40,2.650e+06
+200,relative,0.1,QHTP-G,1.000,8,7.186e+06
+200,relative,0.1,QHTP-G ef=fixed,1.000,8,1.021e+07
+200,relative,0.1,QHTP-G ef=fixed grow s/2,1.000,8,7.777e+06
+200,relative,0.1,QHTP-G ef=fixed grow s/4,1.000,9,1.047e+07
+150,absolute,0.001,QOMP,0.930,40,1.158e+07
+150,absolute,0.001,QOMP ef=fixed,0.930,40,8.406e+06
+150,absolute,0.001,QHTP-G,0.944,9,2.389e+07
+150,absolute,0.001,QHTP-G ef=fixed,0.955,8,1.882e+07
+150,absolute,0.001,QHTP-G ef=fixed grow s/2,0.980,9,1.941e+07
+150,absolute,0.001,QHTP-G ef=fixed grow s/4,0.979,9,1.871e+07
+150,absolute,0.01,QOMP,0.911,40,1.149e+06
+150,absolute,0.01,QOMP ef=fixed,0.911,40,8.367e+05
+150,absolute,0.01,QHTP-G,0.919,221,6.094e+07
+150,absolute,0.01,QHTP-G ef=fixed,0.915,175,4.074e+07
+150,absolute,0.01,QHTP-G ef=fixed grow s/2,0.929,175,4.068e+07
+150,absolute,0.01,QHTP-G ef=fixed grow s/4,0.943,275,6.305e+07
+150,absolute,0.03,QOMP,0.829,40,3.855e+05
+150,absolute,0.03,QOMP ef=fixed,0.829,40,2.830e+05
+150,absolute,0.03,QHTP-G,0.786,300,2.813e+07
+150,absolute,0.03,QHTP-G ef=fixed,0.771,300,2.400e+07
+150,absolute,0.03,QHTP-G ef=fixed grow s/2,0.771,300,2.397e+07
+150,absolute,0.03,QHTP-G ef=fixed grow s/4,0.771,300,2.390e+07
+150,absolute,0.1,QOMP,0.627,40,1.175e+05
+150,absolute,0.1,QOMP ef=fixed,0.627,40,8.852e+04
+150,absolute,0.1,QHTP-G,0.351,300,8.481e+06
+150,absolute,0.1,QHTP-G ef=fixed,0.330,300,7.327e+06
+150,absolute,0.1,QHTP-G ef=fixed grow s/2,0.349,300,7.310e+06
+150,absolute,0.1,QHTP-G ef=fixed grow s/4,0.344,300,7.283e+06
+150,relative,0.001,QOMP,0.941,40,1.787e+08
+150,relative,0.001,QOMP ef=fixed,0.941,40,1.756e+08
+150,relative,0.001,QHTP-G,0.944,9,8.316e+08
+150,relative,0.001,QHTP-G ef=fixed,0.936,8,1.105e+09
+150,relative,0.001,QHTP-G ef=fixed grow s/2,0.981,8,7.664e+08
+150,relative,0.001,QHTP-G ef=fixed grow s/4,0.982,9,9.888e+08
+150,relative,0.01,QOMP,0.975,40,2.013e+07
+150,relative,0.01,QOMP ef=fixed,0.975,40,1.981e+07
+150,relative,0.01,QHTP-G,0.943,9,1.040e+08
+150,relative,0.01,QHTP-G ef=fixed,0.944,9,6.268e+07
+150,relative,0.01,QHTP-G ef=fixed grow s/2,0.982,9,8.105e+07
+150,relative,0.01,QHTP-G ef=fixed grow s/4,1.000,9,8.922e+07
+150,relative,0.03,QOMP,0.966,40,6.720e+06
+150,relative,0.03,QOMP ef=fixed,0.966,40,6.615e+06
+150,relative,0.03,QHTP-G,0.960,9,2.146e+07
+150,relative,0.03,QHTP-G ef=fixed,0.934,9,2.093e+07
+150,relative,0.03,QHTP-G ef=fixed grow s/2,0.978,8,2.630e+07
+150,relative,0.03,QHTP-G ef=fixed grow s/4,1.000,9,2.564e+07
+150,relative,0.1,QOMP,0.934,40,1.317e+06
+150,relative,0.1,QOMP ef=fixed,0.934,40,1.288e+06
+150,relative,0.1,QHTP-G,1.000,11,8.267e+06
+150,relative,0.1,QHTP-G ef=fixed,1.000,11,9.442e+06
+150,relative,0.1,QHTP-G ef=fixed grow s/2,1.000,11,9.301e+06
+150,relative,0.1,QHTP-G ef=fixed grow s/4,1.000,12,1.078e+07
