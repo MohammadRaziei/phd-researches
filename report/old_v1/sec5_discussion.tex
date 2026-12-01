@@ -1,0 +1,22 @@
+\section{Discussion}\label{sec:disc}
+
+\paragraph{What the evidence supports.}
+(i) The EMA recipe transfers to \kgraphs{} without loss of accuracy in our synthetic settings. (ii) The speed-up over a convergence-stopped batch baseline is $1.9$--$3.1\times$ at the default and $3.3\times$ at $N{=}10^6$ with count-based graph updates, and is limited by graph learning, not by data passes. (iii) Hard assignment beat a simple soft surrogate. (iv) The refresh period of the graph is the knob that matters.
+
+\paragraph{What it does not support.}
+(i) ``Better'': accuracy is at the ceiling or tied. (ii) ``Ten times faster'': e-means' factor is measured against 25 fixed Lloyd epochs, whereas \kgraphs{} already converges in about 8--20. (iii) Robustness: both methods fail on 5--20\% of initialisations. (iv) The new components (cost-based revival, last-epoch mean) were never exercised. (v) Any theory.
+
+\paragraph{Positioning against prior work.}
+The closest relative is He and Wai~\cite{hewai2022}: online EM on sufficient statistics for a mixture of graphs, including a convergence analysis. \egraphs{} differs by using hard assignments, learning full Laplacians, and being engineered for large mini-batches, but the underlying principle (stochastic approximation of per-cluster statistics) is shared, so the contribution would have to be \emph{empirical and systems-level}, and it must be measured against that method.
+
+\paragraph{Road to a contribution.}
+\begin{enumerate}[leftmargin=1.5em,itemsep=1pt]
+\item \textbf{Scale where batch \kgraphs{} is impractical:} $N\ge10^7$, $m$ in the hundreds to thousands, GPU, sparse Laplacians. Only there is the data-pass term dominant enough to matter.
+\item \textbf{Cheaper graph learning:} inexact or linearly convergent solvers~\cite{wang2023}, sparse supports, or the online proximal steps of~\cite{chahuara2024} in place of repeated truncated solves.
+\item \textbf{Head-to-head comparison} with He--Wai, GLMM and KMGL on shared data, including their real-data sets (fMRI, stocks).
+\item \textbf{Theory:} either an analysis in the style of He--Wai or the online-$k$-means literature, or a worst-case study in the spirit of~\cite{assylbekov2026}.
+\item \textbf{A revival rule that actually fires,} tested in a regime where clusters genuinely die (large $K$, imbalanced clusters).
+\item \textbf{Initialisation:} test a $k$-means++-style seeding over $\bS_k$, since failures were initialisation-driven.
+\end{enumerate}
+\paragraph{Conclusion.}
+Transplanting e-means to \kgraphs{} is straightforward and safe in our tests, but on its own it is a modest engineering gain rather than a new method. Its value depends on the scale-up and comparison experiments listed above.

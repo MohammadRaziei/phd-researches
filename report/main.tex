@@ -1,0 +1,404 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,array,graphicx,xcolor,enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepgfplotslibrary{groupplots}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+\crefname{figure}{Fig.}{Figs.}\Crefname{figure}{Fig.}{Figs.}
+\crefname{table}{Table}{Tables}\Crefname{table}{Table}{Tables}
+\crefname{algorithm}{Algorithm}{Algorithms}\Crefname{algorithm}{Algorithm}{Algorithms}
+\crefformat{equation}{(#2#1#3)}
+\newtheorem{proposition}{Proposition}
+
+\newcommand{\bx}{\mathbf{x}}\newcommand{\bL}{\mathbf{L}}\newcommand{\bW}{\mathbf{W}}
+\newcommand{\bS}{\mathbf{S}}\newcommand{\bX}{\mathbf{X}}\newcommand{\bZ}{\mathbf{Z}}
+\newcommand{\bs}{\mathbf{s}}\newcommand{\bn}{\mathbf{n}}\newcommand{\bw}{\mathbf{w}}
+\newcommand{\tr}{\operatorname{tr}}\newcommand{\GL}{\mathrm{GL}}\newcommand{\R}{\mathbb{R}}
+\newcommand{\egraphs}{\textit{e-graphs}}\newcommand{\kgraphs}{\textit{K-graphs}}
+\newcommand{\emeans}{\textit{e-means}}
+
+\begin{document}
+
+\title{e-graphs: Mini-Batch EMA Optimization for\\Multiple-Graph Learning and Graph-Signal Clustering}
+
+\author{\IEEEauthorblockN{Mohammad Raziei and Arash Amini}
+\thanks{Working draft, not peer reviewed. Affiliations to be added.}}
+
+\maketitle
+
+\begin{abstract}
+Graph-signal clustering with one graph per cluster (K-graphs) alternates between assigning signals to clusters by smoothness and re-learning one Laplacian per cluster, in the manner of Lloyd's $k$-means. Every iteration therefore passes over the whole data set. The recent e-means algorithm showed that $k$-means can be optimized with mini-batches and exponential moving averages (EMA) in roughly one tenth of the epochs. We study whether this recipe transfers to K-graphs. Our starting point is that the graph-learning subproblem depends on the data only through the per-cluster second-moment matrix, which an EMA can maintain. The resulting method, e-graphs, keeps hard assignments and full Laplacians. On synthetic data ($m{=}30$ nodes, up to $10^6$ signals), e-graphs matches the clustering accuracy of batch K-graphs (no significant difference over 6--10 seeds per setting) and is $1.9$--$3.1\times$ faster; scheduling graph updates by count raises the speed-up to $3.3\times$ at $N{=}10^6$. It does not improve accuracy or robustness to initialization, and its dead-cluster revival was never triggered. The closest prior online method targets a different model (known excitation, eigen-centralities) and is not directly comparable on our data. We therefore present a feasibility study and outline what a full contribution would require.
+\end{abstract}
+
+\begin{IEEEkeywords}
+graph signal processing, graph learning, graph-signal clustering, K-graphs, mini-batch optimization, exponential moving average
+\end{IEEEkeywords}
+
+%=====================================================================
+\section{Introduction}\label{sec:intro}
+Graph signal processing (GSP) models data as signals on the nodes of a graph~\cite{shuman2013}. When the graph is unknown it can be learned from the signals, typically by requiring them to be smooth on it~\cite{dong2016,kalofolias2016}. A single graph is often insufficient. Brain recordings, for example, mix signals produced by several functional networks. The data then come from \emph{several} unknown graphs, and one must partition the signals into clusters and learn one graph per cluster at the same time.
+
+\Cref{fig:story} summarizes the lineage of this problem. The Graph Laplacian Mixture Model (GLMM)~\cite{maretic2020} fits a Gaussian mixture with EM and soft assignments. K-graphs~\cite{araghi2019} replaced it with an idea borrowed from $k$-means: use \emph{one Laplacian per cluster instead of one centroid} and assign each signal \emph{hard} to the graph on which it is smoothest. Dynamic~\cite{araghi2021}, statistically analyzed~\cite{yuan2022}, spectral~\cite{karaaslanli2022} and kernel-based~\cite{alizade2023} variants followed.
+
+K-graphs is a \emph{batch} method. Each iteration re-assigns all $N$ signals and recomputes the cluster statistics from all of them, as Lloyd's algorithm does~\cite{lloyd1982}. Online relatives exist, but they either treat a single graph~\cite{shafipour2020,saboksayr2021,chahuara2024}, assume pre-clustered data~\cite{saboksayr2021b}, or, in the one online mixture method we are aware of, use soft EM under a different signal model and return node centralities rather than Laplacians~\cite{hewai2022}.
+
+For ordinary $k$-means, the same bottleneck was recently attacked by e-means~\cite{bessa2026}, which replaces full passes by mini-batch updates of exponential moving averages (EMA) of per-cluster counts and sums, together with a cosine-decayed step, dead-cluster revival and a last-epoch average. It reaches Lloyd's 25-epoch error in 1.4--2.6 epochs. A follow-up note~\cite{assylbekov2026} builds small worst-case instances in which its revival and forgetting rules fail.
+
+\textbf{Idea.} In K-graphs the data enter the graph-update step \emph{only} through the second-moment matrix of each cluster (\cref{prop:suff}). An EMA over this matrix is the exact analogue of the EMA over centroid sums in e-means. The resulting method, e-graphs, keeps the hard-assignment and full-Laplacian structure of K-graphs and makes every update cost independent of $N$.
+
+\textbf{Contributions and scope.}
+\begin{enumerate}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
+\item We state the sufficient-statistic observation and a cost anatomy that shows where a mini-batch scheme can and cannot save time (\cref{sec:method}).
+\item We transplant the e-means recipe to K-graphs, adding two components that e-means does not need: graph updates scheduled by count, and cost-based revival (\cref{sec:method}).
+\item We test the result against a re-implemented batch K-graphs on controlled synthetic data and report what held up and what did not (\cref{sec:exp}).
+\end{enumerate}
+We claim feasibility with a moderate speed-up. We do \emph{not} claim higher accuracy, convergence guarantees, results on real data, or superiority over He and Wai~\cite{hewai2022}.
+
+\begin{figure*}[t]
+\centering
+\resizebox{0.86\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\footnotesize,
+  paper/.style={draw, rounded corners=2pt, align=center, text width=3.3cm, inner sep=3pt, fill=#1},
+  lane/.style={font=\footnotesize\bfseries, align=center, text width=3.6cm},
+  year/.style={font=\footnotesize\itshape, text=black!60},
+  arr/.style={->, thick, black!65}]
+\node[lane] at (0,1.1) {Graph learning\\(single graph)};
+\node[lane] at (3.9,1.1) {Multiple graphs\\(batch)};
+\node[lane] at (7.8,1.1) {Multiple graphs\\(online)};
+\node[lane] at (11.7,1.1) {Optimizing $k$-means\\at scale};
+\foreach \y/\t in {0/2016,-1.7/2018,-3.4/2019,-5.1/2021--22,-6.8/2023--24,-8.5/2026}
+  \node[year] at (-2.9,\y) {\t};
+\node[paper=gray!12] (kal) at (0,0) {Kalofolias:\\log-degree graph\\learning, smooth signals};
+\node[paper=gray!12] (glmm) at (3.9,-1.7) {GLMM:\\Gaussian mixture, EM,\\\emph{soft} assignment};
+\node[paper=blue!14] (kg) at (3.9,-3.4) {\textbf{K-graphs}:\\one Laplacian per cluster,\\\emph{hard} assignment};
+\node[paper=gray!12] (dyn) at (3.9,-5.1) {Dynamic K-graphs,\\GRACGE,\\Karaaslanli--Aviyente};
+\node[paper=gray!12] (kmgl) at (3.9,-6.8) {KMGL: kernel side\\information, signal\\denoising};
+\node[paper=orange!18] (hw) at (7.8,-5.1) {He--Wai:\\online EM on sufficient\\statistics (centralities)};
+\node[paper=gray!12] (onl) at (0,-6.8) {Online single graph:\\Saboksayr, Shafipour,\\Chahuara--Mateos};
+\node[paper=green!16] (em) at (11.7,-8.5) {\textbf{e-means}:\\mini-batch + EMA,\\revival, last-epoch mean};
+\node[paper=red!15, text width=5.0cm] (us) at (5.85,-10.4) {\textbf{e-graphs} (this work):\\hard assignment, full Laplacians,\\EMA over second moments};
+\draw[arr] (kal.south) |- (kg.west) node[pos=0.78, above, font=\scriptsize\itshape] {solver};
+\draw[arr] (glmm.south) -- (kg.north);
+\draw[arr, black!35] (kg.south) -- (dyn.north);
+\draw[arr, black!35] (dyn.south) -- (kmgl.north);
+\draw[arr] ([yshift=-0.3cm]kg.west) -- ++(-0.35,0) |- (us.west);
+\draw[arr, dashed] (hw.south) -- (hw.south |- us.north) node[midway, right, font=\scriptsize\itshape] {closest prior};
+\draw[arr] (em.south) |- (us.east) node[pos=0.78, above, font=\scriptsize\itshape] {optimizer};
+\end{tikzpicture}}
+\caption{Lineage of the idea. Blue: the batch method we start from. Green: the optimization recipe we transplant. Orange: the closest existing online method, not yet compared.}
+\label{fig:story}
+\end{figure*}
+
+%=====================================================================
+\section{Related Work}\label{sec:related}
+\textbf{Single graphs from smooth signals.} Dong \emph{et al.}~\cite{dong2016} and Kalofolias~\cite{kalofolias2016} learn a Laplacian $\bL$ such that the signals are smooth, i.e., $\sum_n\bx_n^\top\bL\bx_n$ is small, with a log barrier on the degrees to exclude the trivial solution and a quadratic or $\ell_1$ term to control sparsity. Solvers with linear convergence exist~\cite{wang2023}. We use Kalofolias' primal--dual formulation (Appendix~\ref{app:gl}).
+
+\textbf{Several graphs at once.} GLMM~\cite{maretic2020} assumes Gaussian mixtures whose precision matrices are Laplacians. K-graphs~\cite{araghi2019} drops the probabilistic model in favor of hard assignment by smoothness; its authors attribute its advantage over GLMM to the hard clustering, without a dedicated ablation. Extensions add time variation~\cite{araghi2021}, regularization with error bounds~\cite{yuan2022}, spectral relaxations~\cite{karaaslanli2022}, and node covariates with denoising~\cite{alizade2023}. All are batch methods.
+
+\textbf{Online graph learning.} For a single graph, streaming solvers update the empirical covariance recursively and take proximal steps~\cite{shafipour2020,saboksayr2021,chahuara2024}; an online discriminative variant learns one graph per class but assumes the signals are already clustered~\cite{saboksayr2021b}. For mixtures, He and Wai~\cite{hewai2022} give the only online method we are aware of that clusters and infers graphs simultaneously. Their model differs from ours: signals are low-pass filtered outputs driven by \emph{known} excitation parameters, and the quantity inferred per graph is an eigen-centrality vector, obtained from a low-rank-plus-sparse MAP problem rather than a Laplacian. Their batch EM provably reaches a stationary point at a sublinear rate. Their online EM tracks the sufficient statistics by stochastic approximation in the manner of Capp\'e and Moulines~\cite{cappe2009}, with soft responsibilities, a decaying step, and a convex M-step solved at every sample; its fixed points are shown to be stationary, without a proof that the recursion converges. They compare against GLMM, spectral clustering, SpecTemp and Kalofolias' method on core--periphery graphs ($n{=}100$) and on stock and fMRI data; K-graphs is cited but not benchmarked.
+
+\textbf{Optimizing $k$-means at scale.} Mini-batch $k$-means~\cite{sculley2010} and online convergence analyses~\cite{bottou1995} are classical. e-means~\cite{bessa2026} combines EMA of counts and sums, a decayed step, scaling laws for batch size and decay, revival of dead clusters by splitting a donor, and a last-epoch average. The note~\cite{assylbekov2026} gives one-dimensional worst cases for mass-based revival and for forgetting, without claiming they are typical on embeddings.
+
+\Cref{tab:gap} lists what was missing, who addressed what, what we propose, and how much of it our experiments support.
+
+\begin{table*}[t]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.12}
+\caption{The gap, prior answers, our answer, and the strength of our evidence.}
+\label{tab:gap}
+\begin{tabular}{p{3.3cm}p{4.2cm}p{4.2cm}p{4.6cm}}
+\toprule
+Problem & Previous work & Our answer & Evidence in this paper\\\midrule
+Cost per iteration grows with $N$ & K-graphs, GLMM, KMGL: full passes & EMA over $\bS_k$ with mini-batches & supported: $1.9$--$3.1\times$ (\cref{tab:e1})\\
+Graph learning dominates once data passes are cheap & all: re-solved every iteration & warm start, update \emph{by count} & supported at $N{=}10^6$ (\cref{tab:e3})\\
+Soft or hard assignment & GLMM, He--Wai: soft; K-graphs: hard & keep hard & soft surrogate worse (\cref{tab:e2})\\
+Output and model & He--Wai: eigen-centralities, needs known excitation; online single-graph: one graph & full Laplacian per cluster, smoothness only & by construction\\
+Dead clusters, forgetting & e-means: mass-based revival & cost-based revival & \textbf{not exercised} (never triggered)\\
+Guarantees & K-graphs: finite termination; He--Wai: batch EM $\to$ stationary point, online fixed points stationary & none & \textbf{open}\\
+Real data & K-graphs: none & none & \textbf{open}\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+%=====================================================================
+\section{Method}\label{sec:method}
+\subsection{Setting and the Batch Baseline}
+Let $\{\bx_n\}_{n=1}^N\subset\R^m$ be signals on $m$ nodes, each drawn from one of $K$ unknown graphs. Valid Laplacians form $\mathcal L=\{\bL=\bL^\top:\,L_{ij}\le0\ (i\ne j),\ \bL\mathbf 1=\mathbf 0\}$, and the smoothness of $\bx$ on $\bL=\mathrm{diag}(\bW\mathbf 1)-\bW$ is $\bx^\top\bL\bx=\sum_{i<j}W_{ij}(x_i-x_j)^2$. K-graphs solves
+\begin{equation}
+\min_{\{\bL_k\in\mathcal L\},\{\mathcal X_k\}}\ \sum_{k=1}^K\sum_{\bx\in\mathcal X_k}\bx^\top\bL_k\bx+\sum_{k=1}^K f(\bL_k)
+\label{eq:kgraphs}
+\end{equation}
+by alternating a graph-learning step per cluster and a hard assignment with the scale-free cost
+\begin{equation}
+c_k(\bx)=\frac{\bx^\top\bL_k\bx}{\tr(\bL_k)}.
+\label{eq:cost}
+\end{equation}
+Following the original letter we take $f$ from Kalofolias' model. In matrix form the per-cluster solver is
+\begin{equation}
+\GL(\bS)=\arg\min_{\bW\ge0}\ \langle\bW,\bZ(\bS)\rangle-\alpha\,\mathbf 1^\top\!\log(\bW\mathbf 1)+\tfrac\beta2\|\bW\|_F^2,
+\label{eq:gl}
+\end{equation}
+over symmetric $\bW$ with zero diagonal, where $Z_{ij}(\bS)=S_{ii}+S_{jj}-2S_{ij}$.
+
+\begin{algorithm}[t]
+\caption{K-graphs (batch)~\cite{araghi2019}}\label{alg:kg}
+\footnotesize
+\begin{algorithmic}[1]
+\Require signals $\{\bx_n\}_{n=1}^N$, $K$, initial assignment $\{i_n\}$
+\Ensure Laplacians $\{\bL_k\}$, assignments $\{i_n\}$
+\Repeat
+  \For{$k=1,\dots,K$}\Comment{pass 1 over the data}
+    \State $\bS_k\gets\frac1{N_k}\sum_{n:\,i_n=k}\bx_n\bx_n^\top$;\ \ $\bL_k\gets\GL(\bS_k)$
+  \EndFor
+  \For{$n=1,\dots,N$}\Comment{pass 2 over the data}
+    \State $i_n\gets\arg\min_k c_k(\bx_n)$
+  \EndFor
+\Until{no assignment changes}
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Sufficient Statistics}
+\begin{proposition}\label{prop:suff}
+Let $\mathcal X_k$ contain $N_k$ signals and let $\bS_k=\frac1{N_k}\sum_{\bx\in\mathcal X_k}\bx\bx^\top$. Then
+\begin{align*}
+\sum_{\bx\in\mathcal X_k}\bx^\top\bL\bx&=N_k\tr(\bL\bS_k),\\
+\sum_{\bx\in\mathcal X_k}(x_i-x_j)^2&=N_kZ_{ij}(\bS_k).
+\end{align*}
+Hence the graph-update step of \cref{eq:kgraphs} depends on $\mathcal X_k$ only through $(N_k,\bS_k)$, up to a rescaling of $(\alpha,\beta)$ by $N_k$, which we absorb into the normalized problem \cref{eq:gl}. The assignment cost is linear in $\bx\bx^\top$: $c_k(\bx)=\tr(\bL_k\bx\bx^\top)/\tr(\bL_k)$.
+\end{proposition}
+\begin{IEEEproof}
+Use $\bx^\top\bL\bx=\tr(\bL\bx\bx^\top)$, linearity of the trace, and expand the square.
+\end{IEEEproof}
+This parallels the fact that a $k$-means centroid depends on its cluster only through a count and a vector sum, which is what e-means averages. Online single-graph methods maintain the same statistic~\cite{shafipour2020}, so we do not claim the observation itself is new.
+
+\subsection{Cost Anatomy}
+\Cref{fig:anatomy} separates the cost of one iteration. Forming $\bS_k$ and assigning signals scale with the amount of data touched; graph learning does not depend on $N$. A mini-batch scheme removes data passes, but graph learning becomes the bottleneck as soon as passes are cheap (\cref{tab:e1,tab:e3}).
+
+\begin{figure*}[t]
+\centering
+\resizebox{0.78\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\footnotesize,
+  stepbox/.style={draw, rounded corners=2pt, align=center, text width=5.3cm, minimum height=0.95cm, inner sep=3pt},
+  nn/.style={stepbox, fill=red!12},
+  ni/.style={stepbox, fill=blue!10},
+  io/.style={stepbox, fill=gray!10},
+  arr/.style={->, thick, black!65},
+  ttl/.style={font=\small\bfseries}]
+\node[ttl] at (0,1.0) {(a) Batch K-graphs};
+\node[io] (a1) at (0,0) {all $N$ signals $\bX\in\R^{N\times m}$};
+\node[nn] (a2) at (0,-1.6) {assign every signal by \cref{eq:cost}\\ $O(NKm^2)$};
+\node[nn] (a3) at (0,-3.2) {second moments $\bS_k$ of each cluster\\ $O(Nm^2)$};
+\node[ni] (a4) at (0,-4.8) {graph learning $\bL_k\gets\GL(\bS_k)$\\ $O(m^2)$ per solver step, no $N$};
+\draw[arr] (a1) -- (a2); \draw[arr] (a2) -- (a3); \draw[arr] (a3) -- (a4);
+\draw[arr] (a4.east) -- ++(0.55,0) |- (a2.east) node[pos=0.25, right, align=left, font=\scriptsize\itshape] {repeat\\8--20\\epochs};
+\node[ttl] at (8.6,1.0) {(b) e-graphs};
+\node[io] (b1) at (8.6,0) {random mini-batch of $B$ signals};
+\node[nn] (b2) at (8.6,-1.6) {assign the batch by \cref{eq:cost}\\ $O(BKm^2)$};
+\node[nn] (b3) at (8.6,-3.2) {EMA: $N_k\!\leftarrow\!(1{-}\alpha_t)N_k{+}\alpha_t n_k$\\ $\bS_k\!\leftarrow\!(1{-}\alpha_t)\bS_k{+}\alpha_t\bs_k$};
+\node[ni] (b4) at (8.6,-4.8) {every $R$ batches: warm-started\\ $\bL_k\gets\GL(\bS_k/N_k)$, no $N$};
+\draw[arr] (b1) -- (b2); \draw[arr] (b2) -- (b3); \draw[arr] (b3) -- (b4);
+\draw[arr] (b4.east) -- ++(0.55,0) |- (b2.east) node[pos=0.25, right, align=left, font=\scriptsize\itshape] {$T{=}3$\\epochs};
+\node[nn, text width=2.6cm, minimum height=0.55cm, font=\scriptsize] at (-2.4,-6.1) {cost grows with $N$};
+\node[ni, text width=2.6cm, minimum height=0.55cm, font=\scriptsize] at (0.6,-6.1) {independent of $N$};
+\end{tikzpicture}}
+\caption{Cost anatomy of one iteration. Red boxes scale with the data touched; blue boxes do not. The mini-batch scheme shrinks the red part; the blue part remains.}
+\label{fig:anatomy}
+\end{figure*}
+
+\subsection{The e-graphs Algorithm}
+\Cref{alg:eg} keeps running statistics $(N_k,\bS_k)$ per cluster and reads the graphs off them. It ports the e-means components as follows.
+\begin{enumerate}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
+\item \emph{EMA of $(N_k,\bS_k)$} with step $\alpha_t$; $\bS_k/N_k$ is the second-moment estimate.
+\item \emph{Cosine-decayed step} from $\alpha_0$ to $0.1\,\alpha_0$.
+\item \emph{Graph updates by count} (new). The graphs are refreshed every $R$ batches by a warm-started, truncated solver. e-means has no expensive inner solve; here the refresh period turns out to be the critical hyper-parameter (\cref{sec:ablation}).
+\item \emph{Cost-based revival} (new, untested). A cluster whose mass falls below $10\%$ of the mean is reseeded from the worst-fit signals of the batch (largest $\min_kc_k$), in the spirit of $D^2$ seeding~\cite{arthur2007}. e-means splits a donor, which has no direct analogue for a Laplacian, and~\cite{assylbekov2026} warns against mass-based rules.
+\item \emph{Last-epoch mean.} In the final epoch we accumulate the exact assigned sums and use them for the final graphs.
+\end{enumerate}
+
+\begin{algorithm}[t]
+\caption{e-graphs}\label{alg:eg}
+\footnotesize
+\begin{algorithmic}[1]
+\Require signals, $K$, batch size $B$, epochs $T$, step $\alpha_0$, floor $\epsilon$, period $R$, initial $(N_k,\bS_k)$
+\Ensure Laplacians $\{\bL_k\}$
+\State $\bL_k\gets\GL(\bS_k/N_k)\ \forall k$;\ \ $t\gets0$;\ \ $M\gets T\lfloor N/B\rfloor$
+\For{epoch $=1,\dots,T$}
+  \For{each random mini-batch $\mathcal B$}
+    \State $\alpha_t\gets\alpha_0\bigl(\epsilon+(1-\epsilon)\tfrac12(1+\cos\tfrac{\pi t}{M})\bigr)$
+    \State $i_n\gets\arg\min_kc_k(\bx_n)$ for $n\in\mathcal B$
+    \For{$k=1,\dots,K$}
+      \State $n_k\gets|\{n\in\mathcal B:i_n=k\}|$;\ \ $\bs_k\gets\sum_{n\in\mathcal B,\,i_n=k}\bx_n\bx_n^\top$
+      \State $N_k\gets(1-\alpha_t)N_k+\alpha_tn_k$
+      \State $\bS_k\gets(1-\alpha_t)\bS_k+\alpha_t\bs_k$
+    \EndFor
+    \If{epoch $=T$}\ add $(n_k,\bs_k)$ to $(\hat N_k,\hat\bS_k)$\EndIf
+    \State $t\gets t+1$
+    \If{$t\bmod5=0$ and $\exists k:N_k<0.1\,\overline N$}\ revive such $k$\EndIf
+    \If{$t\bmod R=0$}\ $\bL_k\gets\GL(\bS_k/N_k)$, warm start, $G$ steps\EndIf
+  \EndFor
+\EndFor
+\State $\bL_k\gets\GL(\hat\bS_k/\hat N_k)$ \Comment{finalization}
+\end{algorithmic}
+\end{algorithm}
+
+\textbf{What is lost.} Theorem~1 of~\cite{araghi2019} (finite termination) rests on monotone descent over a finite set of partitions. An EMA with decaying step is not monotone, so e-graphs has no such guarantee. Our update is the stochastic-approximation scheme of Capp\'e and Moulines~\cite{cappe2009} applied to second moments with hard assignments. The analysis of He and Wai~\cite{hewai2022} for the soft case relies on a decaying step and a Lipschitz mean field. Our cosine schedule has a non-zero floor and a hard assignment makes the mean field discontinuous, so neither condition holds here. Results on online $k$-means~\cite{bottou1995} might transfer, but we have not checked their assumptions.
+
+%=====================================================================
+\section{Experiments}\label{sec:exp}
+\subsection{Setup}
+\textbf{Data.} Each graph is a random geometric graph on $m{=}30$ nodes (5-nearest-neighbor, Gaussian weights, trace-normalized to $\tr\bL=m$). Signals are $\bx=\bL_k^{\dagger1/2}\bw+\bn$ with $\bw\sim\mathcal N(\mathbf 0,\mathbf I)$ and white noise set to a prescribed SNR, as defined in~\cite{araghi2019}. This differs from the GSPBOX sensor graphs of that letter, and, as there, the signals follow the model the method assumes. We use three settings: A1 ($N{=}10^5$, $K{=}5$, 15\,dB), B ($N{=}2{\cdot}10^5$, $K{=}8$, 10\,dB, harder), and A2 ($N{=}10^6$, $K{=}5$, 15\,dB).
+
+\textbf{Methods.} Both methods are our own NumPy implementations on one CPU core and share the graph solver (Appendix~\ref{app:gl}, $\alpha{=}\beta{=}5$), the initial statistics (each $\bS_k$ from a disjoint random subset of 100 signals) and the evaluation code. Batch K-graphs warm-starts the solver with 60 steps per epoch, stops when fewer than $10^{-4}$ of the assignments change, and is capped at 60 epochs. e-graphs uses $\alpha_0{=}0.15$, $\epsilon{=}0.1$, $B{=}4096$, $T{=}3$, $G{=}30$, $R{=}2$ unless stated. These values were chosen on one separate data set (setting A1, a seed not reused) over a small grid and never re-tuned; all reported seeds are fresh.
+
+\textbf{Metrics.} CAR is the clustering accuracy under the best label matching. APS is the average precision with which learned edge weights recover the true edge set, averaged over matched clusters. A run \emph{fails} if its CAR is below $0.95\times$ the oracle CAR of its setting. Time is wall-clock including graph learning and excluding the final evaluation.
+
+\subsection{Attainable Accuracy}
+\Cref{tab:oracle} gives CAR obtained with the \emph{true} Laplacians or with graphs learned from the \emph{true} labels. Because noise overlaps the clusters, the ceiling is well below one. Several apparent ties below are ceiling effects.
+
+\begin{table}[t]\centering\footnotesize
+\caption{Oracle CAR (mean of 5 data sets): assignment with the true Laplacians, or with graphs learned from the true labels.}\label{tab:oracle}
+\input{generated/tab_oracle}
+\end{table}
+
+\subsection{Main Comparison}
+\begin{table*}[t]\centering\footnotesize
+\caption{Batch K-graphs versus e-graphs ($R{=}2$). Time: median over seeds; speed-up: per-seed ratio. A1 and B: 10 seeds; A2: 6 seeds. Batch K-graphs needed 8--20 epochs.}\label{tab:e1}
+\input{generated/tab_e1}
+\end{table*}
+
+\Cref{tab:e1} shows parity in accuracy within noise. Mean CAR differences are $-0.018$ (A1), $+0.006$ (B) and $+0.043$ (A2); a paired Wilcoxon test is not significant in any setting ($p=1.00,\,0.63,\,0.44$), and the A2 difference stems from one failed batch run out of six. Failures are equally frequent for both methods (A1: 1/10 versus 0/10; B: 2/10 versus 2/10; A2: 0/6 versus 1/6), so mini-batch optimization is \emph{not} more robust to initialization. The speed-up ($1.9$--$3.1\times$ median) comes from fewer data passes. It is modest because batch K-graphs converges in 8--20 epochs, not the 25 fixed epochs against which e-means is measured. \Cref{fig:a2} shows the per-seed times at $N{=}10^6$.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[ybar, bar width=6pt, width=\columnwidth, height=4.2cm,
+  ylabel={time [s]}, xlabel={seed (A2, $N{=}10^6$)},
+  symbolic x coords={100,101,102,103,104,105}, xtick=data, enlarge x limits=0.12, ymin=0,
+  legend style={at={(0.5,1.04)}, anchor=south, legend columns=-1, draw=none, font=\scriptsize},
+  tick label style={font=\scriptsize}, label style={font=\footnotesize}]
+\addplot[fill=red!35, draw=red!60!black] table[x=seed,y=batch] {generated/data_a2.dat};
+\addplot[fill=blue!35, draw=blue!60!black] table[x=seed,y=online] {generated/data_a2.dat};
+\legend{batch K-graphs, e-graphs ($R{=}2$)}
+\end{axis}
+\end{tikzpicture}
+\caption{Per-seed wall-clock time at $N{=}10^6$. Batch time varies with the epochs to convergence (8--19); mini-batch time is nearly constant.}
+\label{fig:a2}
+\end{figure}
+
+\subsection{Where the Time Goes}\label{sec:where}
+With $R{=}2$, graph learning takes about half of the e-graphs time ($55\%$, $57\%$, $50\%$ in A1, B, A2). Because it does not depend on $N$, updates can be scheduled by count. At $N{=}10^6$ we increased $R$ so that graph updates fell from 366 to 30 (\cref{tab:e3,fig:r}). Accuracy is unchanged, graph learning drops from $49\%$ to $9\%$ of the time, and the speed-up over batch K-graphs on the same seeds becomes $3.3\times$ (median; range $2.9$--$7.0\times$, the top value being the seed on which batch needed 19 epochs).
+
+\begin{table}[t]\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\caption{A2 ($N{=}10^6$, 6 seeds): graph-update period $R$. CAR is identical to three decimals for all $R$; APS differs by at most $0.001$.}\label{tab:e3}
+\input{generated/tab_e3}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.5cm}, width=0.47\columnwidth, height=3.8cm,
+  xmode=log, log basis x=2, xtick={2,6,12,24}, xticklabels={2,6,12,24}, xminorticks=false,
+  xlabel={period $R$}, tick label style={font=\scriptsize}, label style={font=\scriptsize}]
+\nextgroupplot[ylabel={median time [s]}, ymin=0]
+\addplot[mark=*, thick, blue!70!black] table[x=R,y=time] {generated/data_e3.dat};
+\nextgroupplot[ylabel={GL share [\%]}, ymin=0]
+\addplot[mark=square*, thick, red!70!black] table[x=R,y=glshare] {generated/data_e3.dat};
+\end{groupplot}
+\end{tikzpicture}
+\caption{Graph-update period at $N{=}10^6$ (A2): time and graph-learning (GL) share.}
+\label{fig:r}
+\end{figure}
+
+\subsection{Ablations}\label{sec:ablation}
+\begin{table}[t]\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\caption{Ablations of e-graphs on setting B (10 fresh seeds). Failure: CAR below $0.95\times0.888$. The default $R{=}2$ means 72 graph updates; $R{=}8$ means 18; $R{=}32$ means 4.}\label{tab:e2}
+\input{generated/tab_e2}
+\end{table}
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=2pt]
+\item \textbf{Refresh period is the sensitive hyper-parameter.} Updating every 8 or 32 batches degrades accuracy and raises failures to $4/10$ and $7/10$. In the easier A2 setting, 30 updates sufficed (\cref{tab:e3}), so ``enough updates'' is setting-dependent and we offer no rule.
+\item \textbf{Revival changed nothing.} Results with and without it are identical: no cluster ever fell below the threshold, so the rule is untested, neither validated nor refuted. The e-means authors themselves disable revival in a low-dimensional demonstration.
+\item \textbf{Last-epoch mean} made no measurable difference ($0.847$ versus $0.846$).
+\item \textbf{Smaller batches} ($B{=}1024$) help slightly (CAR $0.858$, one failure) but are $2.8\times$ slower, since with $R{=}2$ they perform four times as many graph updates.
+\item \textbf{Soft assignments were worse.} A softmax over the normalized cost with temperature $\tau{=}5$ or $20$ lowers mean CAR to $0.731$ and $0.830$ (failures $10/10$ and $3/10$). This agrees with the explanation in~\cite{araghi2019}, but our variant is a quick surrogate with an untuned $\tau$, not GLMM and not the model of~\cite{hewai2022}.
+\end{itemize}
+
+\subsection{Threats to Validity}
+The data are synthetic and generated from the assumed model; $m$ is tiny and everything runs on one CPU core; each cell has 2--10 seeds; the baseline is our own implementation (its CAR of about $0.93$ at 15\,dB is below the near-one curve of~\cite{araghi2019}, which used a different graph generator, so absolute numbers are not comparable across papers); hyper-parameters were tuned on one data set; the initialization differs from the random partition of~\cite{araghi2019} (in an informal preliminary run with random-partition initialization at $N{=}10^5$, batch K-graphs behaved normally); and there is no comparison with GLMM, KMGL or He--Wai.
+
+%=====================================================================
+\section{Discussion and Conclusion}\label{sec:disc}
+\textbf{Supported.} The EMA recipe transfers to K-graphs without loss of accuracy in our synthetic settings. The speed-up over a convergence-stopped batch baseline is $1.9$--$3.1\times$ at the default and $3.3\times$ at $N{=}10^6$ with count-based graph updates, and it is limited by graph learning rather than by data passes. Hard assignment beat a simple soft surrogate. The refresh period of the graphs is the knob that matters.
+
+\textbf{Not supported.} Higher accuracy (the results are at the ceiling or tied); a ten-fold speed-up (the e-means factor is measured against 25 fixed Lloyd epochs, whereas K-graphs converges in about 8--20); robustness (both methods fail on 5--20\% of initializations); the value of the new components (revival never fired, last-epoch mean did nothing); and any theory.
+
+\textbf{Relation to He and Wai.} The closest relative is the online EM of~\cite{hewai2022}. Both track per-cluster sufficient statistics by stochastic approximation, but the model and the output differ: theirs needs observed excitation parameters and returns eigen-centralities under a low-pass assumption, ours needs only smoothness and returns one Laplacian per cluster with hard assignments. A head-to-head comparison on our synthetic data is therefore not possible, and on their data (stocks, fMRI) our method would have to be adapted. A more informative baseline is an online soft-EM version of GLMM built with the same Capp\'e--Moulines scheme, which would isolate hard versus soft assignment at equal cost; we are not aware of one.
+
+\textbf{Path to a full contribution.} (i) Scale to $N\ge10^7$ and $m$ in the hundreds or thousands on a GPU, where data passes dominate. (ii) Reduce graph-learning cost with linearly convergent solvers~\cite{wang2023}, sparse supports, or online proximal steps~\cite{chahuara2024}. (iii) Compare with an online soft-EM GLMM baseline, with KMGL, and, on their data, with He--Wai, including real fMRI and financial data. (iv) Provide an analysis in the style of He--Wai or the online-$k$-means literature, or a worst-case study as in~\cite{assylbekov2026}. (v) Test a revival rule in a regime where clusters actually die (large $K$, imbalanced clusters). (vi) Study $k$-means++-style seeding over $\bS_k$, since failures were initialization-driven.
+
+On its own, transplanting e-means to K-graphs is straightforward and safe in our tests, but it is a modest engineering gain rather than a new method. Its value depends on the scale-up and comparison experiments above.
+
+%=====================================================================
+\appendices
+\section{Graph-Learning Solver}\label{app:gl}
+We solve \cref{eq:gl} with the primal--dual scheme of Kalofolias~\cite{kalofolias2016} (our re-implementation). In vector form $\mathbf w\in\R^{m(m-1)/2}$ holds the upper-triangular weights, $\mathbf z$ the matching entries of $\bZ(\bS)$, $(\mathcal S\mathbf w)_i=\sum_jW_{ij}$ the degrees, and $(\mathcal S^\top\mathbf v)_{ij}=v_i+v_j$.
+
+\begin{algorithm}[h]
+\caption{Primal--dual solver for $\GL(\bS)$}\label{alg:gl}
+\footnotesize
+\begin{algorithmic}[1]
+\Require $\mathbf z,\alpha,\beta$, state $(\mathbf w,\mathbf v)$ (zero if cold), steps $G$
+\State $\gamma\gets0.999/(2\beta+\sqrt{2(m-1)})$
+\For{$g=1,\dots,G$}
+  \State $\mathbf y\gets\mathbf w-\gamma(2\beta\mathbf w+\mathcal S^\top\mathbf v)$
+  \State $\bar{\mathbf y}\gets\mathbf v+\gamma\mathcal S\mathbf w$
+  \State $\mathbf p\gets\max(0,\mathbf y-2\gamma\mathbf z)$
+  \State $\bar{\mathbf p}\gets\tfrac12(\bar{\mathbf y}-\sqrt{\bar{\mathbf y}^{2}+4\alpha\gamma})$
+  \State $\mathbf q\gets\mathbf p-\gamma(2\beta\mathbf p+\mathcal S^\top\bar{\mathbf p})$
+  \State $\bar{\mathbf q}\gets\bar{\mathbf p}+\gamma\mathcal S\mathbf p$
+  \State $\mathbf w\gets\mathbf w-\mathbf y+\mathbf q$;\ \ $\mathbf v\gets\mathbf v-\bar{\mathbf y}+\bar{\mathbf q}$
+\EndFor
+\State \Return $\bW$ from $\mathbf w$, and the state $(\mathbf w,\mathbf v)$
+\end{algorithmic}
+\end{algorithm}
+On a single graph ($m{=}30$, 5000 signals, 15\,dB), $\alpha{=}\beta{=}5$ gives an edge-recovery APS of $0.957$ and the solver is near its fixed point after about 100 iterations, which is why warm starts with 30--60 steps suffice.
+
+\section{Reproducibility}
+Code, logs and generation scripts are in the accompanying \texttt{codes/} directory. Seeds: A1 and B 100--109, A2 100--105, ablations 300--309, oracles 500--504, tuning 999. A preliminary 3-seed run preceded the reported experiments (see \texttt{notes/03\_experiment\_log.md}).
+
+%=====================================================================
+\begin{thebibliography}{99}
+\bibitem{shuman2013} D.~I. Shuman, S.~K. Narang, P.~Frossard, A.~Ortega, and P.~Vandergheynst, ``The emerging field of signal processing on graphs,'' \emph{IEEE Signal Process. Mag.}, vol.~30, no.~3, pp. 83--98, May 2013.
+\bibitem{dong2016} X.~Dong, D.~Thanou, P.~Frossard, and P.~Vandergheynst, ``Learning Laplacian matrix in smooth graph signal representations,'' \emph{IEEE Trans. Signal Process.}, vol.~64, no.~23, pp. 6160--6173, Dec. 2016.
+\bibitem{kalofolias2016} V.~Kalofolias, ``How to learn a graph from smooth signals,'' in \emph{Proc. Int. Conf. Artif. Intell. Statist. (AISTATS)}, 2016, pp. 920--929.
+\bibitem{maretic2020} H.~P. Maretic and P.~Frossard, ``Graph Laplacian mixture model,'' \emph{IEEE Trans. Signal Inf. Process. Netw.}, vol.~6, pp. 261--270, 2020.
+\bibitem{araghi2019} H.~Araghi, M.~Sabbaqi, and M.~Babaie-Zadeh, ``K-graphs: An algorithm for graph signal clustering and multiple graph learning,'' \emph{IEEE Signal Process. Lett.}, vol.~26, no.~10, pp. 1486--1490, Oct. 2019.
+\bibitem{araghi2021} H.~Araghi, M.~Babaie-Zadeh, and S.~Achard, ``Dynamic K-graphs: An algorithm for dynamic graph learning and temporal graph signal clustering,'' in \emph{Proc. Eur. Signal Process. Conf. (EUSIPCO)}, 2021.
+\bibitem{yuan2022} Y.~Yuan, X.~Yang, K.~Guo, T.~Q. Quek, \emph{et al.}, ``GRACGE: Graph signal clustering and multiple graph estimation,'' \emph{IEEE Trans. Signal Process.}, vol.~70, pp. 2015--2030, 2022.
+\bibitem{karaaslanli2022} A.~Karaaslanli and S.~Aviyente, ``Simultaneous graph signal clustering and graph learning,'' in \emph{Proc. Int. Conf. Mach. Learn. (ICML)}, 2022, pp. 10762--10772.
+\bibitem{hewai2022} Y.~He and H.-T. Wai, ``Online inference for mixture model of streaming graph signals with non-white excitation,'' arXiv:2207.14019, Jul. 2022 (preliminary version at ICASSP 2022).
+\bibitem{alizade2023} M.~H. Alizade, A.~Einizade, \emph{et al.}, ``Kernel-based joint multiple graph learning and clustering of graph signals,'' arXiv:2310.19005, 2023.
+\bibitem{shafipour2020} R.~Shafipour and G.~Mateos, ``Online topology inference from streaming stationary graph signals with partial connectivity information,'' \emph{Algorithms}, vol.~13, no.~9, p. 228, 2020.
+\bibitem{saboksayr2021} S.~S. Saboksayr, G.~Mateos, and M.~Cetin, ``Online graph learning under smoothness priors,'' in \emph{Proc. Eur. Signal Process. Conf. (EUSIPCO)}, 2021, pp. 1820--1824.
+\bibitem{saboksayr2021b} S.~S. Saboksayr, G.~Mateos, and M.~Cetin, ``Online discriminative graph learning from multi-class smooth signals,'' \emph{Signal Process.}, vol.~186, p. 108101, 2021.
+\bibitem{cappe2009} O.~Capp{\'e} and E.~Moulines, ``On-line expectation--maximization algorithm for latent data models,'' \emph{J. Roy. Statist. Soc. Ser. B}, vol.~71, no.~3, pp. 593--613, 2009.
+\bibitem{chahuara2024} H.~Chahuara and G.~Mateos, ``Online proximal ADMM for graph learning from streaming smooth signals,'' arXiv:2409.12916, Sep. 2024.
+\bibitem{wang2023} X.~Wang, C.~Yao, and A.~M.-C. So, ``A linearly convergent optimization framework for learning graphs from smooth signals,'' \emph{IEEE Trans. Signal Inf. Process. Netw.}, vol.~9, pp. 490--504, 2023.
+\bibitem{bessa2026} S.~Bessa, P.-E. Mazar{\'e}, G.~Szilvasy, H.~Touvron, D.~Picard, M.~Douze, and H.~J{\'e}gou, ``e-means: Outperforming k-means (in one-tenth the epochs),'' arXiv:2611.09501, Nov. 2026.
+\bibitem{assylbekov2026} Z.~Assylbekov, ``[Title to be verified],'' arXiv:2611.22065, Nov. 2026.
+\bibitem{lloyd1982} S.~P. Lloyd, ``Least squares quantization in PCM,'' \emph{IEEE Trans. Inf. Theory}, vol.~28, no.~2, pp. 129--137, Mar. 1982.
+\bibitem{bottou1995} L.~Bottou and Y.~Bengio, ``Convergence properties of the $k$-means algorithms,'' in \emph{Proc. Adv. Neural Inf. Process. Syst. (NIPS)}, 1995.
+\bibitem{sculley2010} D.~Sculley, ``Web-scale $k$-means clustering,'' in \emph{Proc. Int. Conf. World Wide Web (WWW)}, 2010.
+\bibitem{arthur2007} D.~Arthur and S.~Vassilvitskii, ``$k$-means++: The advantages of careful seeding,'' in \emph{Proc. ACM-SIAM Symp. Discrete Algorithms (SODA)}, 2007.
+\end{thebibliography}
+\end{document}

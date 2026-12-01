@@ -1,0 +1,89 @@
+\section{Experiments}\label{sec:exp}
+
+\subsection{Setup}
+\paragraph{Data.}
+Each graph is a random geometric graph on $m{=}30$ nodes (5-nearest-neighbour, Gaussian weights, trace-normalised to $\tr\bL=m$). Signals are $\bx=\bL_k^{\dagger1/2}\mathbf w+\mathbf n$ with $\mathbf w\sim\mathcal N(0,\mathbf I)$ and white noise set to a prescribed SNR with the definition of the \kgraphs{} letter. This differs from the GSPBOX sensor graphs of that letter, and, as there, the signals follow exactly the model that the method assumes. Three settings:
+A1: $N{=}10^5$, $K{=}5$, 15\,dB; B: $N{=}2{\cdot}10^5$, $K{=}8$, 10\,dB (harder); A2: $N{=}10^6$, $K{=}5$, 15\,dB.
+
+\paragraph{Methods and fairness.}
+Both methods are our own NumPy implementations on one CPU core and share the graph-learning solver (\cref{app:gl}, $\alpha{=}\beta{=}5$), the random initial statistics (each $\bS_k$ from a disjoint random subset of 100 signals) and the evaluation code. Batch \kgraphs{} warm-starts the solver with 60 steps per epoch, stops when fewer than $10^{-4}$ of the assignments change, and is capped at 60 epochs. \egraphs{} uses $\alpha_0{=}0.15$, $\epsilon{=}0.1$, $B{=}4096$, $T{=}3$, $G{=}30$ and $R{=}2$ unless stated. These values were chosen on one separate data set (seed 999, setting A1) over a small grid ($\alpha_0\in\{0.02,\dots,0.4\}$, $B\in\{2048,8192\}$) and never re-tuned. The reported seeds are fresh.
+
+\paragraph{Metrics.}
+CAR is the clustering accuracy under the best matching of labels (Hungarian). APS is the average precision with which learned edge weights recover the true edge set, averaged over matched clusters. We call a run a \emph{failure} if its CAR is below $0.95\times$ the oracle CAR of its setting. Time is wall-clock including graph learning, excluding the final evaluation pass.
+
+\subsection{What accuracy is attainable at all}
+\Cref{tab:oracle} gives CAR obtained with the \emph{true} labels or Laplacians. Because the noise overlaps the clusters, the ceiling is far below $1$: roughly $0.94$ for A1 and $0.89$ for B. Everything that follows should be read against this ceiling; several results that look like ties are simply ceiling effects.
+
+\begin{table}[t]\centering
+\input{generated/tab_oracle}
+\caption{Oracle ceilings (mean of 5 data sets per setting): clustering with the true Laplacians, and with graphs learned from the true labels.}
+\label{tab:oracle}
+\end{table}
+
+\subsection{Main comparison}
+\begin{table}[t]\centering\small
+\input{generated/tab_e1}
+\caption{Batch \kgraphs{} against \egraphs{} ($R{=}2$). Time is the median over seeds, speed-up the per-seed ratio. A1 and B: 10 seeds; A2: 6 seeds. Batch \kgraphs{} needed 8--20 epochs.}
+\label{tab:e1}
+\end{table}
+
+\Cref{tab:e1} shows parity in accuracy within noise. The mean CAR differences are $-0.018$ (A1), $+0.006$ (B) and $+0.043$ (A2); a paired Wilcoxon test finds no significant difference in any setting ($p=1.00,\ 0.63,\ 0.44$). The A2 difference is driven by one failed batch run out of six. Failures are as frequent for \egraphs{} as for batch \kgraphs{} (A1: 1/10 against 0/10; B: 2/10 against 2/10; A2: 0/6 against 1/6): the mini-batch method is \emph{not} more robust to initialisation. The speed-up ($1.9$--$3.1\times$ median) is real but modest, and it comes from fewer data passes: batch \kgraphs{} needs 8--20 epochs, not the 25 fixed epochs that e-means is measured against.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[ybar, bar width=8pt, width=0.92\linewidth, height=5.0cm,
+  ylabel={wall-clock time [s]}, xlabel={seed (setting A2, $N{=}10^6$)},
+  symbolic x coords={100,101,102,103,104,105}, xtick=data, enlarge x limits=0.12, ymin=0,
+  legend style={at={(0.5,1.03)}, anchor=south, legend columns=-1, draw=none, font=\footnotesize},
+  tick label style={font=\footnotesize}, label style={font=\footnotesize}]
+\addplot[fill=red!35, draw=red!60!black] table[x=seed,y=batch] {generated/data_a2.dat};
+\addplot[fill=blue!35, draw=blue!60!black] table[x=seed,y=online] {generated/data_a2.dat};
+\legend{batch \kgraphs{}, \egraphs{} ($R{=}2$)}
+\end{axis}
+\end{tikzpicture}
+\caption{Per-seed wall-clock time at $N{=}10^6$. The batch time varies with the number of epochs to convergence (8--19); the mini-batch time is nearly constant.}
+\label{fig:a2}
+\end{figure}
+
+\subsection{Where the time goes}\label{sec:where}
+With $R{=}2$ about half of the \egraphs{} time is graph learning ($55\%$, $57\%$, $50\%$ in A1, B, A2). As anticipated in \cref{fig:anatomy}, the data passes are no longer the bottleneck. Because graph learning does not depend on $N$, we can schedule updates by \emph{count}. At $N{=}10^6$ we increased $R$ so that the number of graph updates fell from 366 to 30 (\cref{tab:e3}): accuracy is unchanged, graph learning drops from $49\%$ to $9\%$ of the time, and the speed-up over batch \kgraphs{} on the same seeds becomes $3.3\times$ (median; range $2.9$--$7.0\times$, the top value being the seed on which batch needed 19 epochs).
+
+\begin{table}[t]\centering\small
+\input{generated/tab_e3}
+\caption{Setting A2 ($N{=}10^6$, 6 seeds): graph-update period $R$. CAR is identical to three decimals for all $R$; APS differs by at most $0.001$.}
+\label{tab:e3}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.8cm}, width=0.46\linewidth, height=4.6cm,
+  xmode=log, log basis x=2, xtick={2,6,12,24}, xticklabels={2,6,12,24}, xminorticks=false,
+  xlabel={graph-update period $R$ (batches)}, tick label style={font=\footnotesize}, label style={font=\footnotesize}]
+\nextgroupplot[ylabel={median time [s]}, ymin=0]
+\addplot[mark=*, thick, blue!70!black] table[x=R,y=time] {generated/data_e3.dat};
+\nextgroupplot[ylabel={graph learning share [\%]}, ymin=0]
+\addplot[mark=square*, thick, red!70!black] table[x=R,y=glshare] {generated/data_e3.dat};
+\end{groupplot}
+\end{tikzpicture}
+\caption{Effect of the graph-update period at $N{=}10^6$ (A2). Less frequent updates cut graph-learning time while leaving accuracy unchanged here (\cref{tab:e3}).}
+\label{fig:r}
+\end{figure}
+
+\subsection{Ablations in the hard setting}\label{sec:ablation}
+\begin{table}[t]\centering\small
+\input{generated/tab_e2}
+\caption{Ablations of \egraphs{} on setting B ($N{=}2{\cdot}10^5$, $K{=}8$, 10\,dB; 10 fresh seeds). A failure is CAR below $0.95\times0.888$. In B the default $R{=}2$ means 72 graph updates, $R{=}8$ means 18 and $R{=}32$ means 4.}
+\label{tab:e2}
+\end{table}
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+\item \textbf{Graph-update period is the sensitive hyper-parameter.} Updating every 8 or 32 batches (18 or 4 updates in total) degrades accuracy and raises failures to $4/10$ and $7/10$. At $N{=}10^6$ in the easier setting A2, 30 updates sufficed (\cref{tab:e3}), so ``enough updates'' is setting-dependent and we offer no rule.
+\item \textbf{Revival changed nothing.} The results with and without revival are identical to all digits: no cluster ever fell below the mass threshold, so the revival rule is \emph{untested}, neither validated nor refuted. The e-means authors themselves disable revival in low dimensions in a demonstration, and the follow-up note argues against mass-based rules.
+\item \textbf{The last-epoch mean made no measurable difference} here ($0.847$ against $0.846$).
+\item \textbf{Smaller batches helped slightly and cost a lot}: $B{=}1024$ gives mean CAR $0.858$ and one failure but is $2.8\times$ slower, because with $R{=}2$ it performs four times as many graph updates.
+\item \textbf{Soft assignments were worse.} Replacing the hard assignment by softmax responsibilities of the normalised cost, with temperature $\tau{=}5$ or $20$, lowers mean CAR to $0.731$ and $0.830$ (failures $10/10$ and $3/10$). This agrees with the \kgraphs{} letter's explanation for beating GLMM, but our soft variant is a quick surrogate with an untuned $\tau$, not GLMM and not He--Wai's model.
+\end{itemize}
+
+\subsection{Threats to validity}
+Synthetic data generated from the assumed model; one CPU core and tiny $m$; $2$--$10$ seeds per cell; our own baseline implementation (its CAR of about $0.93$ at 15\,dB is below the near-1 curve in the original letter, which used a different graph generator, so absolute numbers are not comparable across papers); hyper-parameters tuned on one data set; initialisation differs from the letter's random partition (in an informal preliminary run with random-partition initialisation at $N{=}10^5$ batch \kgraphs{} worked normally); and no comparison with GLMM, KMGL or He--Wai.

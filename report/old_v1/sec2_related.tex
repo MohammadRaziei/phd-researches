@@ -1,0 +1,32 @@
+\section{Related work and the gap}\label{sec:related}
+
+\paragraph{Single graphs from smooth signals.}
+Dong et al.~\cite{dong2016} and Kalofolias~\cite{kalofolias2016} learn a Laplacian $\bL$ (or weights $\bW$) such that the observed signals are smooth, $\sum_n \bx_n^\top\bL\bx_n$ small, with a log-barrier on the degrees to avoid the trivial solution and a quadratic or $\ell_1$ term to control sparsity. Faster solvers exist, e.g.\ with linear convergence~\cite{wang2023}. We use Kalofolias' primal--dual formulation (\cref{app:gl}).
+
+\paragraph{Several graphs at once.}
+GLMM~\cite{maretic2020} assumes a Gaussian mixture whose precision matrices are Laplacians and fits it by EM. \kgraphs{}~\cite{araghi2019} drops the probabilistic model: hard assignment by smoothness and one Laplacian per cluster, which the authors found more accurate than GLMM on synthetic data and attribute to the hard clustering (their explanation, not tested by an ablation in that letter). Extensions add time variation~\cite{araghi2021}, statistical guarantees via regularisation~\cite{yuan2022}, spectral relaxations~\cite{karaaslanli2022}, and node-side covariates with signal denoising~\cite{alizade2023}. All of them are batch methods.
+
+\paragraph{Online graph learning.}
+For a \emph{single} graph, streaming solvers update the empirical covariance recursively and take proximal steps~\cite{shafipour2020,saboksayr2021,chahuara2024}. For a \emph{mixture}, He and Wai~\cite{hewai2022} propose an online EM that tracks sufficient statistics by stochastic approximation and clusters signals while inferring graphs. As we read it (we inspected only the relevant pages), it infers node centralities rather than full Laplacians, and it uses soft assignments. This is the closest prior work to ours.
+
+\paragraph{Optimising $k$-means at scale.}
+Mini-batch $k$-means~\cite{sculley2010} and online $k$-means convergence analyses~\cite{bottou1995} are classical. \textsc{e-means}~\cite{bessa2026} is a recent recipe built from five ingredients: EMA of counts and sums, a cosine-decayed step, scaling laws for batch size and decay, dead-cluster revival by splitting a donor, and a last-epoch average. It reports reaching Lloyd's 25-epoch error in 1.4--2.6 epochs. A separate note~\cite{assylbekov2026} shows one-dimensional worst cases for its mass-based revival and for forgetting, without claiming they are typical on embeddings.
+
+\begin{table}[t]
+\centering\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{p{3.0cm}p{3.6cm}p{3.7cm}p{3.3cm}}
+\toprule
+Problem & Previous work & Our answer & Evidence in this note\\\midrule
+Cost per iteration grows with $N$ & \kgraphs{}, GLMM, KMGL: full passes & EMA over $\bS_k$ with mini-batches & supported: $1.9$--$3.1\times$, \cref{tab:e1}\\
+Graph learning dominates once data passes are cheap & all: re-solved every iteration & warm start, update \emph{by count} & supported at $N{=}10^6$, \cref{tab:e3}\\
+Soft or hard assignment & GLMM, He--Wai: soft; \kgraphs{}: hard & keep hard & soft variant worse, \cref{tab:e2}\\
+Output & He--Wai: centralities; online single-graph: one graph & full Laplacian per cluster & by construction\\
+Dead clusters, forgetting & e-means: mass-based revival & cost-based revival & \textbf{not exercised} (never triggered)\\
+Guarantees & \kgraphs{}: finite termination; He--Wai: stationary points & none & \textbf{open}\\
+Real data & \kgraphs{}: none & none & \textbf{open}\\
+\bottomrule
+\end{tabular}
+\caption{The narrative in one table: what was missing, who addressed what, what we propose, and how much of it our experiments support.}
+\label{tab:gap}
+\end{table}

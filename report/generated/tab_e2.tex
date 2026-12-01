@@ -1,0 +1,11 @@
+\begin{tabular}{lrrrr}\toprule
+Variant & CAR mean & CAR med. & fail & time [s]\\\midrule
+full (reference) & 0.847 & 0.867 & 2/10 & 0.98\\
+no revival & 0.847 & 0.867 & 2/10 & 0.96\\
+final = EMA & 0.846 & 0.867 & 2/10 & 0.94\\
+update every 8 batches & 0.818 & 0.860 & 4/10 & 0.64\\
+update every 32 batches & 0.736 & 0.733 & 7/10 & 0.52\\
+$B{=}1024$ & 0.858 & 0.867 & 1/10 & 2.74\\
+soft, $\tau{=}5$ & 0.731 & 0.729 & 10/10 & 1.57\\
+soft, $\tau{=}20$ & 0.830 & 0.863 & 3/10 & 1.59\\
+\bottomrule\end{tabular}

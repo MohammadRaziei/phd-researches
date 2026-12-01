@@ -1,0 +1,55 @@
+\section{Introduction}\label{sec:intro}
+
+\paragraph{The problem.}
+Graph signal processing (GSP) models data as signals living on the nodes of a graph~\cite{shuman2013}. When the graph is not given, it can be \emph{learned} from the signals themselves, typically by assuming that the signals vary smoothly over it~\cite{dong2016,kalofolias2016}. A single graph is often not enough: brain recordings, for example, mix signals produced by several different functional networks. The data then come from \emph{several} unknown graphs, and one must \emph{simultaneously} partition the signals into clusters and learn one graph per cluster.
+
+\paragraph{The storyline of the literature.}
+\Cref{fig:story} summarises the lineage on which this note builds. Single-graph learning from smooth signals~\cite{kalofolias2016} was extended to mixtures of graphs by the Graph Laplacian Mixture Model (GLMM)~\cite{maretic2020}, a Gaussian mixture fitted by EM with \emph{soft} assignments. \kgraphs{}~\cite{araghi2019} replaced this by a much simpler idea inspired by $k$-means: use \emph{one Laplacian per cluster instead of one centroid}, and assign each signal \emph{hard} to the graph on which it is smoothest. This was followed by dynamic~\cite{araghi2021}, statistically analysed~\cite{yuan2022}, spectral~\cite{karaaslanli2022} and kernel-based~\cite{alizade2023} variants.
+
+\paragraph{The problem with the previous idea.}
+\kgraphs{} is a \emph{batch} algorithm. Each iteration re-assigns \emph{all} $N$ signals and recomputes the cluster statistics from all of them, exactly like Lloyd's algorithm~\cite{lloyd1982}. For large $N$ this is the dominant cost. Online relatives exist, but they either handle a single graph~\cite{shafipour2020,saboksayr2021,chahuara2024} or use soft EM and return only node centralities rather than full Laplacians~\cite{hewai2022}.
+
+\paragraph{What changed.}
+For ordinary $k$-means the same bottleneck was recently attacked by \textsc{e-means}~\cite{bessa2026}, which replaces Lloyd's full passes by mini-batch updates with exponential moving averages (EMA) of per-cluster counts and sums, a cosine-decayed step, dead-cluster revival, and a final last-epoch average. It reaches Lloyd's 25-epoch loss in 1.4--2.6 epochs. A follow-up note~\cite{assylbekov2026} constructs small worst-case instances where its revival and ``forgetting'' rules fail, which tells us where to be careful.
+
+\paragraph{Our idea.}
+We observe (\cref{prop:suff}) that in \kgraphs{} the data enter the graph-update step \emph{only} through the second-moment matrix of each cluster. An EMA over this matrix is therefore the exact analogue of e-means' EMA over centroid sums. The resulting method, \egraphs{}, keeps the interpretable hard-assignment/full-Laplacian structure of \kgraphs{} and makes every update cost independent of $N$.
+
+\paragraph{What this note does and does not claim.}
+We state the idea, test it on controlled synthetic data against a re-implemented batch \kgraphs{}, and report honestly what held up. We claim feasibility with a moderate speed-up. We do \emph{not} claim better accuracy, theoretical guarantees, results on real data, or superiority over He \& Wai~\cite{hewai2022}.
+
+\begin{figure}[t]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  font=\footnotesize,
+  paper/.style={draw, rounded corners=2pt, align=center, text width=3.3cm, inner sep=3pt, fill=#1},
+  lane/.style={font=\footnotesize\bfseries, align=center, text width=3.6cm},
+  year/.style={font=\footnotesize\itshape, text=black!60},
+  arr/.style={->, thick, black!65}]
+\node[lane] at (0,1.1) {Graph learning\\(single graph)};
+\node[lane] at (3.9,1.1) {Multiple graphs\\(batch)};
+\node[lane] at (7.8,1.1) {Multiple graphs\\(online)};
+\node[lane] at (11.7,1.1) {Optimising $k$-means\\at scale};
+\foreach \y/\t in {0/2016,-1.7/2018,-3.4/2019,-5.1/2021--22,-6.8/2023--24,-8.5/2026}
+  \node[year] at (-2.9,\y) {\t};
+\node[paper=gray!12] (kal) at (0,0) {Kalofolias:\\log-degree graph\\learning, smooth signals};
+\node[paper=gray!12] (glmm) at (3.9,-1.7) {GLMM:\\Gaussian mixture, EM,\\\emph{soft} assignment};
+\node[paper=blue!14] (kg) at (3.9,-3.4) {\textbf{K-graphs}:\\one Laplacian per cluster,\\\emph{hard} assignment};
+\node[paper=gray!12] (dyn) at (3.9,-5.1) {Dynamic K-graphs,\\GRACGE,\\Karaaslanli--Aviyente};
+\node[paper=gray!12] (kmgl) at (3.9,-6.8) {KMGL: kernel side\\information, signal\\denoising};
+\node[paper=orange!18] (hw) at (7.8,-5.1) {He--Wai:\\online EM on sufficient\\statistics (centralities)};
+\node[paper=gray!12] (onl) at (0,-6.8) {Online single graph:\\Saboksayr, Shafipour,\\Chahuara--Mateos};
+\node[paper=green!16] (em) at (11.7,-8.5) {\textbf{e-means}:\\mini-batch + EMA,\\revival, last-epoch mean};
+\node[paper=red!15, text width=5.0cm] (us) at (5.85,-10.4) {\textbf{e-graphs} (this work):\\hard assignment, full Laplacians,\\EMA over second moments};
+\draw[arr] (kal.south) |- (kg.west) node[pos=0.78, above, font=\scriptsize\itshape] {solver};
+\draw[arr] (glmm.south) -- (kg.north);
+\draw[arr, black!35] (kg.south) -- (dyn.north);
+\draw[arr, black!35] (dyn.south) -- (kmgl.north);
+\draw[arr] ([yshift=-0.3cm]kg.west) -- ++(-0.35,0) |- (us.west);
+\draw[arr, dashed] (hw.south) -- (hw.south |- us.north) node[midway, right, font=\scriptsize\itshape] {closest prior};
+\draw[arr] (em.south) |- (us.east) node[pos=0.78, above, font=\scriptsize\itshape] {optimiser};
+\end{tikzpicture}}
+\caption{Lineage of the idea. Blue: the batch method we start from. Green: the optimisation recipe we transplant. Orange: the closest existing online method, not yet compared.}
+\label{fig:story}
+\end{figure}

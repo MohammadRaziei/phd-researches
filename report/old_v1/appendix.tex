@@ -1,0 +1,21 @@
+\section{Graph-learning solver}\label{app:gl}
+We solve \cref{eq:gl} with the primal--dual scheme of Kalofolias~\cite{kalofolias2016}, our re-implementation. In vector form $\mathbf w\in\R^{m(m-1)/2}$ holds the upper-triangular weights, $\mathbf z$ the matching entries of $\bZ(\bS)$, $(\mathcal S\mathbf w)_i=\sum_jW_{ij}$ the degrees, and $(\mathcal S^\top\mathbf v)_{ij}=v_i+v_j$.
+
+\begin{algorithm}[h]
+\caption{Primal--dual solver for $\GL(\bS;\alpha,\beta)$}\label{alg:gl}
+\begin{algorithmic}[1]
+\Require $\mathbf z$, $\alpha$, $\beta$, state $(\mathbf w,\mathbf v)$ (zero for a cold start), steps $G$
+\State $\gamma\gets 0.999/(2\beta+\sqrt{2(m-1)})$
+\For{$g=1,\dots,G$}
+  \State $\mathbf y\gets\mathbf w-\gamma(2\beta\mathbf w+\mathcal S^\top\mathbf v)$;\quad $\bar{\mathbf y}\gets\mathbf v+\gamma\mathcal S\mathbf w$
+  \State $\mathbf p\gets\max(0,\mathbf y-2\gamma\mathbf z)$;\quad $\bar{\mathbf p}\gets\tfrac12\bigl(\bar{\mathbf y}-\sqrt{\bar{\mathbf y}^{2}+4\alpha\gamma}\bigr)$
+  \State $\mathbf q\gets\mathbf p-\gamma(2\beta\mathbf p+\mathcal S^\top\bar{\mathbf p})$;\quad $\bar{\mathbf q}\gets\bar{\mathbf p}+\gamma\mathcal S\mathbf p$
+  \State $\mathbf w\gets\mathbf w-\mathbf y+\mathbf q$;\quad $\mathbf v\gets\mathbf v-\bar{\mathbf y}+\bar{\mathbf q}$
+\EndFor
+\State \Return $\bW$ from $\mathbf w$, and the state $(\mathbf w,\mathbf v)$
+\end{algorithmic}
+\end{algorithm}
+Sanity check on a single graph ($m{=}30$, 5000 signals, 15\,dB): with $\alpha{=}\beta{=}5$ the edge-recovery APS is $0.957$ and the solver is near its fixed point after about 100 iterations, which is why warm starts with 30--60 steps suffice.
+
+\section{Reproducibility}
+All code and raw results are in \texttt{codes/}: \texttt{kg.py} (data, solver, batch \kgraphs{}, \egraphs{}, metrics), \texttt{exp2.py} (oracle, main comparison, ablations), \texttt{exp3.py} (graph-update period at $N{=}10^6$), \texttt{summarize.py} (builds the tables in \texttt{report/generated/}), and the logs \texttt{*.log}. Seeds: A1 and B 100--109, A2 100--105, ablations 300--309, oracles 500--504, tuning 999. A preliminary 3-seed run (seeds 0--2) preceded the reported experiments and is described in \texttt{notes/03\_experiment\_log.md}.

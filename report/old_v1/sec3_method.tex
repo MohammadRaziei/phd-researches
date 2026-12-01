@@ -1,0 +1,127 @@
+\section{Method}\label{sec:method}
+
+\subsection{Setting and the batch baseline}
+Let $\{\bx_n\}_{n=1}^N\subset\R^m$ be graph signals on $m$ nodes, each drawn from one of $K$ unknown graphs. The set of valid Laplacians is $\mathcal L=\{\bL=\bL^\top:\ L_{ij}\le 0\ (i\ne j),\ \bL\mathbf 1=\mathbf 0\}$. The smoothness of $\bx$ on $\bL$ is $\bx^\top\bL\bx=\sum_{i<j}W_{ij}(x_i-x_j)^2$, with $\bL=\mathrm{diag}(\bW\mathbf 1)-\bW$. \kgraphs{} solves
+\begin{equation}
+\min_{\{\bL_k\in\mathcal L\},\ \{\mathcal X_k\}}\ \sum_{k=1}^K\sum_{\bx\in\mathcal X_k}\bx^\top\bL_k\bx+\sum_{k=1}^K f(\bL_k),
+\label{eq:kgraphs}
+\end{equation}
+by alternating (\cref{alg:kg}) a graph-learning step per cluster and a hard assignment by the scale-free cost
+\begin{equation}
+c_k(\bx)=\frac{\bx^\top\bL_k\bx}{\tr(\bL_k)}.
+\label{eq:cost}
+\end{equation}
+As in the original letter we take $f$ from Kalofolias' model; in matrix form the per-cluster solver is
+\begin{equation}
+\GL(\bS;\alpha,\beta)=\arg\min_{\bW\ge 0,\ \bW=\bW^\top,\ \mathrm{diag}(\bW)=0}\ \langle \bW,\bZ(\bS)\rangle-\alpha\,\mathbf 1^\top\log(\bW\mathbf 1)+\tfrac{\beta}{2}\|\bW\|_F^2,
+\label{eq:gl}
+\end{equation}
+with $Z_{ij}(\bS)=S_{ii}+S_{jj}-2S_{ij}$.
+
+\begin{algorithm}[t]
+\caption{\kgraphs{} (batch)~\cite{araghi2019}}\label{alg:kg}
+\begin{algorithmic}[1]
+\Require signals $\{\bx_n\}_{n=1}^N$, number of clusters $K$, initial assignment $i_n$
+\Ensure Laplacians $\{\bL_k\}_{k=1}^K$, assignments $\{i_n\}$
+\Repeat
+  \For{$k=1,\dots,K$}\Comment{first pass over the data}
+    \State $\bS_k\gets\frac{1}{N_k}\sum_{n:\,i_n=k}\bx_n\bx_n^\top$
+    \State $\bL_k\gets\GL(\bS_k)$
+  \EndFor
+  \For{$n=1,\dots,N$}\Comment{second pass over the data}
+    \State $i_n\gets\arg\min_k\,c_k(\bx_n)$
+  \EndFor
+\Until{no assignment changes}
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{The key observation}
+\begin{proposition}[sufficient statistics]\label{prop:suff}
+Let $\mathcal X_k$ contain $N_k$ signals and put $\bS_k=\frac1{N_k}\sum_{\bx\in\mathcal X_k}\bx\bx^\top$. Then
+\[
+\sum_{\bx\in\mathcal X_k}\bx^\top\bL\bx=N_k\,\tr(\bL\bS_k),\qquad
+\sum_{\bx\in\mathcal X_k}(x_i-x_j)^2=N_k\,Z_{ij}(\bS_k).
+\]
+Hence the graph-update step of \cref{eq:kgraphs} depends on $\mathcal X_k$ only through $(N_k,\bS_k)$, up to a rescaling of $(\alpha,\beta)$ by $N_k$ that we absorb into the normalised problem \cref{eq:gl}. Moreover, the assignment cost is linear in $\bx\bx^\top$: $c_k(\bx)=\tr(\bL_k\bx\bx^\top)/\tr(\bL_k)$.
+\end{proposition}
+\begin{proof}
+$\bx^\top\bL\bx=\tr(\bL\bx\bx^\top)$ and linearity of the trace; the second identity expands the square. \qedhere
+\end{proof}
+This is the exact analogue of the fact that a $k$-means centroid depends on its cluster only through the count and the vector sum, which is what e-means averages. It is also the statistic that online single-graph methods maintain~\cite{shafipour2020}; we do not claim the observation itself is new.
+
+\subsection{Where the time goes}
+\Cref{fig:anatomy} separates the cost of one batch iteration. Forming $\bS_k$ and assigning signals scale with $N$, graph learning does not. This dictates what a mini-batch scheme can and cannot save: it removes data passes, but the graph-learning step becomes the bottleneck as soon as passes are cheap. \Cref{tab:e1,tab:e3} quantify that.
+
+\begin{figure}[t]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  font=\footnotesize,
+  stepbox/.style={draw, rounded corners=2pt, align=center, text width=5.3cm, minimum height=0.95cm, inner sep=3pt},
+  nn/.style={stepbox, fill=red!12},
+  ni/.style={stepbox, fill=blue!10},
+  io/.style={stepbox, fill=gray!10},
+  arr/.style={->, thick, black!65},
+  ttl/.style={font=\small\bfseries}]
+\node[ttl] at (0,1.0) {(a) Batch \kgraphs{}};
+\node[io] (a1) at (0,0) {all $N$ signals $\bX\in\R^{N\times m}$};
+\node[nn] (a2) at (0,-1.6) {assign every signal by \cref{eq:cost}\\ $O(NKm^2)$};
+\node[nn] (a3) at (0,-3.2) {second moments $\bS_k$ of each cluster\\ $O(Nm^2)$};
+\node[ni] (a4) at (0,-4.8) {graph learning $\bL_k\gets\GL(\bS_k)$\\ $O(m^2)$ per solver step, no $N$};
+\draw[arr] (a1) -- (a2); \draw[arr] (a2) -- (a3); \draw[arr] (a3) -- (a4);
+\draw[arr] (a4.east) -- ++(0.55,0) |- (a2.east) node[pos=0.25, right, align=left, font=\scriptsize\itshape] {repeat\\8--20\\epochs};
+\node[ttl] at (8.6,1.0) {(b) \egraphs{}};
+\node[io] (b1) at (8.6,0) {random mini-batch of $B$ signals};
+\node[nn] (b2) at (8.6,-1.6) {assign the batch by \cref{eq:cost}\\ $O(BKm^2)$};
+\node[nn] (b3) at (8.6,-3.2) {EMA: $N_k\!\leftarrow\!(1{-}\alpha_t)N_k{+}\alpha_t n_k$\\ $\bS_k\!\leftarrow\!(1{-}\alpha_t)\bS_k{+}\alpha_t\bs_k$};
+\node[ni] (b4) at (8.6,-4.8) {every $R$ batches: warm-started\\ $\bL_k\gets\GL(\bS_k/N_k)$, no $N$};
+\draw[arr] (b1) -- (b2); \draw[arr] (b2) -- (b3); \draw[arr] (b3) -- (b4);
+\draw[arr] (b4.east) -- ++(0.55,0) |- (b2.east) node[pos=0.25, right, align=left, font=\scriptsize\itshape] {$T{=}3$\\epochs};
+\node[nn, text width=2.6cm, minimum height=0.55cm, font=\scriptsize] at (-2.4,-6.1) {cost grows with $N$};
+\node[ni, text width=2.6cm, minimum height=0.55cm, font=\scriptsize] at (0.6,-6.1) {independent of $N$};
+\end{tikzpicture}}
+\caption{Cost anatomy of one iteration. Red boxes scale with the amount of data touched, blue boxes do not. The mini-batch scheme shrinks the red part; the blue part is what remains.}
+\label{fig:anatomy}
+\end{figure}
+
+\subsection{\egraphs{}}
+\Cref{alg:eg} keeps per-cluster running statistics $(N_k,\bS_k)$ and reads the graph off them. We port the ingredients of e-means one by one and mark what is new:
+\begin{enumerate}[leftmargin=1.5em,itemsep=1pt]
+\item \textbf{EMA of $(N_k,\bS_k)$} with step $\alpha_t$ and $\bS_k/N_k$ as the second-moment estimate (e-means: counts and vector sums).
+\item \textbf{Cosine-decayed step} from $\alpha_0$ down to $0.1\alpha_0$.
+\item \textbf{Graph update by count.} The graph is refreshed every $R$ batches with a warm-started, truncated solver. \emph{New:} e-means has no such expensive inner solve. We found $R$ to be the critical knob (\cref{sec:ablation}).
+\item \textbf{Cost-based revival.} A cluster whose mass falls below $10\%$ of the mean is reseeded from the worst-fit signals of the current batch (those with the largest $\min_kc_k$), in the spirit of $D^2$-seeding~\cite{arthur2007}. \emph{New and untested:} e-means splits a donor, which has no direct analogue for a Laplacian, and the note~\cite{assylbekov2026} warns against mass-based rules.
+\item \textbf{Last-epoch mean.} In the final epoch we accumulate the exact assigned sums and use them for the final graphs.
+\end{enumerate}
+
+\begin{algorithm}[t]
+\caption{\egraphs{} (this work)}\label{alg:eg}
+\begin{algorithmic}[1]
+\Require signals, $K$, batch size $B$, epochs $T$, base step $\alpha_0$, floor $\epsilon$, graph period $R$, initial statistics $\{(N_k,\bS_k)\}$
+\Ensure Laplacians $\{\bL_k\}$
+\State $\bL_k\gets\GL(\bS_k/N_k)$ for all $k$ \Comment{cold start}
+\State $t\gets0,\quad M\gets T\lfloor N/B\rfloor$
+\For{epoch $=1,\dots,T$}
+  \For{each mini-batch $\mathcal B$ in random order}
+    \State $\alpha_t\gets\alpha_0\bigl(\epsilon+(1-\epsilon)\tfrac12(1+\cos\frac{\pi t}{M})\bigr)$
+    \State $i_n\gets\arg\min_kc_k(\bx_n)$ for $n\in\mathcal B$
+    \For{$k=1,\dots,K$}
+      \State $n_k\gets|\{n\in\mathcal B:i_n=k\}|$,\quad $\bs_k\gets\sum_{n\in\mathcal B,\,i_n=k}\bx_n\bx_n^\top$
+      \State $N_k\gets(1-\alpha_t)N_k+\alpha_t n_k$,\quad $\bS_k\gets(1-\alpha_t)\bS_k+\alpha_t\bs_k$
+    \EndFor
+    \If{epoch $=T$} \State add $(n_k,\bs_k)$ to the last-epoch sums $(\bar N_k,\bar\bS_k)$ \EndIf
+    \State $t\gets t+1$
+    \If{$t\bmod5=0$ and $\exists k:\,N_k<0.1\,\overline N$}\Comment{cost-based revival}
+      \State reseed such clusters from the worst-fit signals of $\mathcal B$ and cold-start their graphs
+    \EndIf
+    \If{$t\bmod R=0$}
+      \State $\bL_k\gets\GL(\bS_k/N_k)$ with warm start and $G$ solver steps, for all $k$
+    \EndIf
+  \EndFor
+\EndFor
+\State $\bL_k\gets\GL(\bar\bS_k/\bar N_k)$ \Comment{finalisation}
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{What is lost.}
+Theorem~1 of the \kgraphs{} letter (termination in finitely many iterations) rests on monotone descent over a finite set of partitions. An EMA with decaying step is not monotone, so \egraphs{} has \emph{no} such guarantee. The online-$k$-means convergence literature~\cite{bottou1995} might transfer, but we have not checked its assumptions here.

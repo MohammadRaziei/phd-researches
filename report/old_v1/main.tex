@@ -1,0 +1,82 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,graphicx,xcolor,enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepgfplotslibrary{groupplots}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+\theoremstyle{definition}
+\newtheorem{claim}{Claim}
+
+\newcommand{\bx}{\mathbf{x}}
+\newcommand{\bL}{\mathbf{L}}
+\newcommand{\bW}{\mathbf{W}}
+\newcommand{\bS}{\mathbf{S}}
+\newcommand{\bX}{\mathbf{X}}
+\newcommand{\bZ}{\mathbf{Z}}
+\newcommand{\bs}{\mathbf{s}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\GL}{\mathrm{GL}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\egraphs}{\textsc{e-graphs}}
+\newcommand{\kgraphs}{\textsc{K-graphs}}
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\title{\egraphs: Mini-Batch EMA Optimisation for\\ Multiple-Graph Learning and Graph-Signal Clustering\\[2pt]
+\large A feasibility study (working draft)}
+\author{Working draft --- not peer reviewed}
+\date{1 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Graph-signal clustering with one graph per cluster (\kgraphs{}, Araghi et al., 2019) alternates between assigning signals to clusters by smoothness and re-learning one Laplacian per cluster, in the manner of Lloyd's $k$-means. Every iteration passes over the entire data set. The recent \textsc{e-means} algorithm (Bessa et al., 2026) showed that $k$-means can be optimised with mini-batches and exponential moving averages (EMA) in about one tenth of the epochs.
+We ask whether the same recipe transfers to \kgraphs{}. The key observation is that the graph-learning subproblem depends on the data only through the second-moment matrix $\bS_k=\sum_{\bx\in\mathcal X_k}\bx\bx^\top$, which can be maintained by an EMA. We call the resulting method \egraphs{}.
+On synthetic data ($m{=}30$ nodes, up to $10^6$ signals) \egraphs{} matched the clustering accuracy of batch \kgraphs{} (no significant difference over 6--10 seeds per setting) and was $1.9$--$3.1\times$ faster at the default setting, and $3.3\times$ faster (median) at $N{=}10^6$ once graph updates are scheduled by count rather than by batch. It did \emph{not} improve accuracy, it did not escape poor initialisations more reliably, and its dead-cluster revival was never triggered. A closely related online EM method (He \& Wai, 2022) exists and has not yet been compared. We therefore present this as a feasibility result and list what would be required to make it a contribution.
+\end{abstract}
+
+\input{sec1_intro}
+\input{sec2_related}
+\input{sec3_method}
+\input{sec4_experiments}
+\input{sec5_discussion}
+
+\appendix
+\input{appendix}
+
+\begin{thebibliography}{99}\small
+\bibitem{kalofolias2016} V.~Kalofolias. How to learn a graph from smooth signals. In \emph{Proc.\ AISTATS}, 2016, pp.~920--929.
+\bibitem{dong2016} X.~Dong, D.~Thanou, P.~Frossard, and P.~Vandergheynst. Learning Laplacian matrix in smooth graph signal representations. \emph{IEEE Trans.\ Signal Process.}, 64(23):6160--6173, 2016.
+\bibitem{shuman2013} D.~I.~Shuman, S.~K.~Narang, P.~Frossard, A.~Ortega, and P.~Vandergheynst. The emerging field of signal processing on graphs. \emph{IEEE Signal Process.\ Mag.}, 30(3):83--98, 2013.
+\bibitem{maretic2020} H.~P.~Maretic and P.~Frossard. Graph Laplacian mixture model. arXiv:1810.10053 (GLMM).
+\bibitem{araghi2019} H.~Araghi, M.~Sabbaqi, and M.~Babaie-Zadeh. K-graphs: an algorithm for graph signal clustering and multiple graph learning. \emph{IEEE Signal Process.\ Lett.}, 26(10):1486--1490, 2019.
+\bibitem{araghi2021} H.~Araghi, M.~Babaie-Zadeh, and S.~Achard. Dynamic K-graphs: an algorithm for dynamic graph learning and temporal graph signal clustering. In \emph{Proc.\ EUSIPCO}, 2021.
+\bibitem{yuan2022} Y.~Yuan, D.~W.~Soh, and X.~Yang. GRACGE: graph signal clustering and multiple graph estimation. \emph{IEEE Trans.\ Signal Process.}, 2022.
+\bibitem{karaaslanli2022} A.~Karaaslanli and S.~Aviyente. Simultaneous graph signal clustering and graph learning. In \emph{Proc.\ ICML}, 2022.
+\bibitem{hewai2022} (He and Wai) Online inference for mixture model of streaming graph signals. \emph{IEEE Trans.\ Signal Process.}, 2022; arXiv:2207.14019.
+\bibitem{alizade2023} M.~H.~Alizade, A.~Einizade, et al. Kernel-based joint multiple graph learning and clustering of graph signals. arXiv:2310.19005, 2023 (KMGL).
+\bibitem{shafipour2020} R.~Shafipour and G.~Mateos. Online topology inference from streaming stationary graph signals with partial connectivity information. \emph{Algorithms}, 13(9), 2020.
+\bibitem{saboksayr2021} S.~S.~Saboksayr, G.~Mateos, and M.~Cetin. Online graph learning under smoothness priors. In \emph{Proc.\ EUSIPCO}, 2021, pp.~1820--1824.
+\bibitem{chahuara2024} H.~Chahuara and G.~Mateos. Online proximal ADMM for graph learning from streaming smooth signals. arXiv:2409.12916, 2024.
+\bibitem{wang2023} X.~Wang, C.~Yao, and A.~M.-C.~So. A linearly convergent optimization framework for learning graphs from smooth signals. \emph{IEEE Trans.\ Signal Inf.\ Process.\ Netw.}, 9:490--504, 2023.
+\bibitem{bessa2026} S.~Bessa, P.-E.~Mazar\'e, G.~Szilvasy, H.~Touvron, D.~Picard, M.~Douze, and H.~J\'egou. e-means: outperforming k-means (in one-tenth the epochs). arXiv:2611.09501, 2026.
+\bibitem{assylbekov2026} Z.~Assylbekov. Worst-case counterexamples for e-means (title not verified). arXiv:2611.22065, 2026.
+\bibitem{lloyd1982} S.~P.~Lloyd. Least squares quantization in PCM. \emph{IEEE Trans.\ Inf.\ Theory}, 28(2):129--137, 1982.
+\bibitem{bottou1995} L.~Bottou and Y.~Bengio. Convergence properties of the $k$-means algorithms. In \emph{Proc.\ NIPS}, 1995.
+\bibitem{sculley2010} D.~Sculley. Web-scale $k$-means clustering. In \emph{Proc.\ WWW}, 2010.
+\bibitem{arthur2007} D.~Arthur and S.~Vassilvitskii. $k$-means++: the advantages of careful seeding. In \emph{Proc.\ SODA}, 2007.
+\end{thebibliography}
+\end{document}
