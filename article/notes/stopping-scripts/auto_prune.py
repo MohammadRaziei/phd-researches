@@ -18,7 +18,9 @@ LEVELS = [40, 30, 20, 10]
 THR = [3, 4, 6, 9, 14, 20, 30, 45]
 CFG = {"C1 nu=1": dict(nu=1.0),
        "C2 nu_up": dict(nu=1.0, esc=True, nu_up=1.1),
-       "C3 nu0clip": dict(nu0clip=(0.7, 1.0, 1.4), esc=True)}      # C0 (nu tuned per cell, sigma known) is added per cell
+       "C3 nu0clip": dict(nu0clip=(0.7, 1.0, 1.4), esc=True),
+       "C4 nu_up, no esc": dict(nu=1.0, nu_up=1.1),
+       "C5 nu0clip, no esc": dict(nu0clip=(0.7, 1.0, 1.4))}      # C0 (nu tuned per cell, sigma known) is added per cell
 
 
 def one(pr, orc, kw):
