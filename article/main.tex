@@ -1,6 +1,7 @@
 \documentclass[journal,draftcls,onecolumn,12pt]{IEEEtran}
 
 \usepackage{amsmath,amssymb,amsthm,mathtools,bm}
+\usepackage{booktabs}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,calc}
 \usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=green!40!black,urlcolor=blue!50!black]{hyperref}
@@ -53,6 +54,15 @@
 
 \maketitle
 
+\begin{abstract}
+Reconstructing a signal from randomly missing samples when it is sparse in a transform such as the DCT is commonly done with IMAT, an iterative method whose threshold decays on a fixed exponential schedule. That schedule is an open-loop clock whose parameters must be tuned. We propose RESCUE, in which the threshold is scaled by the norm of the residual, so that it has a single dimensionless parameter, and in which conjugate gradients are run on the support once it repeats; the sparsity level is not needed. We show that a stationary point of the threshold rule cannot miss only a few coefficients, give the exact condition under which the zero vector is stationary, and obtain from a Bernstein bound on the leakage of the random mask a sufficient condition on the parameter. In simulations with $N=1024$, RESCUE needs 1.2 to 2.4 times fewer transform pairs than IMAT with its published step. It is within 1.5 pairs of CGIHT-R, which is given the exact sparsity, in four of seven scenarios, equal in one and ahead in two; when the sparsity input of CGIHT-R is 25\% too large its cost grows by about 1.5 to 2.5 times. Against IMAT with the Richardson step the results are mixed. With noise of 20 to 40\,dB and a known noise level, RESCUE succeeds in 85 to 100\% of the runs, while the same iteration without conjugate gradients succeeds in at most 55\%. Two rules that set the parameter from the iteration raise the mean success rate over 13 scenarios from 0.92 to about 0.98, and for $N$ from 256 to 8192 they keep 95 to 100\% success in the scenario in which a fixed parameter drops to 5\%. Global convergence is not proved.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Sparse recovery, missing samples, iterative thresholding, IMAT, conjugate gradient, unknown sparsity.
+\end{IEEEkeywords}
+
+
 %=====================================================================
 \section{Introduction}\label{sec:intro}
 %=====================================================================
@@ -76,8 +86,9 @@ To the best of our knowledge, a threshold closed through the residual, derived f
   \item \emph{Conjugate gradients on the identified support,} triggered when the support repeats, at the same cost per step as an IMAT step.
   \item \emph{An analysis} of the closed loop: the stationary points of the threshold rule (a stall needs many comparable missing coefficients), the exact condition under which the zero vector is stationary, and a Bernstein-type bound on the leakage caused by the mask, which yields a sufficient condition on $\nu$.
   \item \emph{Two optional variants} that measure the noise scale with a median rule instead of the residual norm: a median-scale threshold (RESCUE-MAD) and a stopping rule that needs neither $\sigma$ nor $K$.
+  \item \emph{A simulation study} on seven one-dimensional scenarios: the contribution of each ingredient, a comparison with IMAT, NIHT, HTP, CGIHT-R and AMP, the cost of a wrong sparsity input, noisy data, the optional variants, and the dependence on $N$.
 \end{enumerate}
-\Cref{sec:background} fixes the model and recalls IMAT. \Cref{sec:method} develops the method in four steps (the threshold, the conjugate-gradient refinement, the combined iteration, and the fixed points it targets). \Cref{sec:analysis} analyses the closed loop, \Cref{sec:variants} describes the two optional variants, and \Cref{sec:conclusion} concludes.
+\Cref{sec:background} fixes the model and recalls IMAT. \Cref{sec:method} develops the method in four steps (the threshold, the conjugate-gradient refinement, the combined iteration, and the fixed points it targets). \Cref{sec:analysis} analyses the closed loop, \Cref{sec:variants} describes the two optional variants, \Cref{sec:experiments} reports the simulations, and \Cref{sec:conclusion} concludes.
 
 \subsection{Notation}\label{sec:notation}
 Bold symbols denote vectors and matrices ($\bm{x}$, $\bm{A}$), and plain symbols denote scalars, entries, and index sets ($\alpha$, $x_j$, $S$). The iteration index is $i$; $j$ and $t$ index coefficients and samples respectively. $N$ is the ambient dimension, $K$ the (unknown) sparsity level, $p$ the sampling probability, and $m=pN$ the expected number of kept samples. $\supp(\cdot)$, $\diag(\cdot)$ and $\norm{\cdot}$ denote support, diagonal matrix and Euclidean norm, $(\cdot)^\hermition$ is the conjugate transpose (it coincides with the transpose $(\cdot)^\transpose$ for real data; we write $(\cdot)^\transpose$ only where a pure transposition is meant), $\langle\bm{u},\bm{v}\rangle=\bm{u}^\hermition\bm{v}$ is the inner product, $\bm{v}_S$ is the restriction of $\bm{v}$ to the index set $S$, and $\bm{\Psi}_S$ collects the columns of $\bm{\Psi}$ indexed by $S$.
@@ -364,6 +375,7 @@ We state the problem for the Bernoulli mask and an orthonormal $\bm{\Psi}$. The 
 The usable range of $\nu$ has two ends: above it the iteration can stop at a stationary point that misses coefficients (\cref{thm:stat}), below it false coefficients enter (\cref{prop:leak}). Both leave traces that the iteration can observe, and two optional rules use them. Neither comes with a proof.
 (a)~\emph{Stall escape.} Write $\bm{u}_i=\bm{\Psi}^\hermition\bm{x}_{i-1}+\lambda\bm{A}^\hermition\bm{r}_{i-1}$. If $S_i=S_{i-1}$, the conjugate-gradient step has been run on this support, $\bm{r}_{i-1}\neq\bm{0}$, and no coefficient outside the support exceeds $\tau_i$, the iterate is a stationary point with missing coefficients in the sense of \cref{eq:stat1,eq:stat2}. The escape then replaces $\tau_i$, for this iteration only, by $0.9\max_{j\notin S_i}|u_{i,j}|$, which admits the best excluded coefficient. It acts only at such points, so the iteration elsewhere, and the analysis of its steps, are unchanged, and it costs no transform because $\bm{u}_i$ is already available.
 (b)~\emph{Churn feedback.} Start from $\nu_1=1$ and set $\nu_{i+1}=\min(\nu_\uparrow\nu_i,\nu_{\max})$ whenever a coefficient of $S_{i-1}$ is missing from $S_i$, that is, whenever a coefficient that had entered is pruned again; this is the observable form of a false inclusion, the effect that sets the lower end. The constants $\nu_\uparrow>1$ (a value near $1.1$ to $1.2$) and $\nu_{\max}$ (we use $1.6$) are fixed, so no search over $\nu$ is needed.
+(c)~\emph{Initial value.} A third option sets $\nu$ once, from the first gradient: $\nu=\min\{\max(\beta\,\nu_0(\bm{y}),1),1.4\}$ with $\nu_0$ of \cref{eq:nu0}, $\beta=0.7$, together with the stall escape. It needs no feedback during the run, but it costs 8 to 14\% more transform pairs than $\nu=1$ in the experiments of \cref{sec:exp-nu}, and $\beta$ and the two bounds were chosen on the scenario family used there.
 With noisy data the escape must be combined with a stopping rule that detects the noise level, for example a discrepancy rule; without one it would admit coefficients that only fit noise.
 \end{remark}
 
@@ -522,14 +534,197 @@ The rule is to stop as soon as $T\le\eta^2$ with $1<\eta^2<1/(1-p)$; we use $\et
 \end{algorithm}
 
 \begin{remark}[what is and is not claimed]
-\Cref{prop:madstat} is deterministic and holds for any data. The two regimes behind \cref{eq:Tstat} assume Gaussian-like off-support entries and a Bernoulli mask, and the rule is not a theorem. The median gives a typical value of the leakage, whereas the threshold has to exceed its maximum; the factor $\sqrt{2\ln N}$ and the parameter $\nu$ are therefore kept, and whether the same $\nu$ is appropriate for $\hat s$ and for $\norm{\bm{r}}$ can only be decided numerically.
+\Cref{prop:madstat} is deterministic and holds for any data. The two regimes behind \cref{eq:Tstat} assume Gaussian-like off-support entries and a Bernoulli mask, and the rule is not a theorem. The median gives a typical value of the leakage, whereas the threshold has to exceed its maximum; the factor $\sqrt{2\ln N}$ and the parameter $\nu$ are therefore kept, and whether the same $\nu$ is appropriate for $\hat s$ and for $\norm{\bm{r}}$ can only be decided numerically (\cref{sec:exp-noise} reports a first evaluation).
 \end{remark}
+
+%=====================================================================
+\section{Numerical Evaluation}\label{sec:experiments}
+%=====================================================================
+
+This section checks the claims of the previous sections on one-dimensional signals. It is a simulation study, not a proof, and its scope is stated in \cref{sec:limits}. Every table entry is produced by one script from fixed seeds.
+
+\subsection{Setup}\label{sec:setup}
+Unless stated otherwise, $N=1024$, $\bm{\Psi}$ is the orthonormal inverse DCT-II, and a sample is kept with probability $p$. The $K$ nonzero coefficients have random signs and magnitudes uniform in $[1,2]$ unless the scenario says otherwise. Seven scenarios are used.
+\emph{S1a}: $K=30$, $p=0.3$. \emph{S1b}: $K=60$, $p=0.3$. \emph{S1c}: $K=40$, $p=0.3$, separated magnitudes $0.85^{i}$. \emph{S1d}: compressible coefficients $|c_{(i)}|\propto i^{-1.2}$, $p=0.4$ (target 20\,dB). \emph{S3a}: $K=40$, $p=0.3$, support in the $K$ lowest frequencies. \emph{S3b}: $K=30$, $p=0.4$, burst losses of 8 consecutive samples. \emph{S4}: $K=30$, $p=0.4$, filter $\bm{H}$ with $d_j=1/(1+(j/0.35N)^{8})$ and the support inside the passband. The target is a reconstruction SNR of 40\,dB.
+
+The cost of a run is the number of transform pairs until the iterate first reaches the target (an oracle stop, used to compare iterations independently of a stopping rule; the noise experiments use a real stopping rule). Tables give the median over 20 test seeds; a percentage in parentheses is the success rate when it is below 100\%. Free parameters are tuned per scenario on 8 separate seeds: $\nu\in\{0.7,\dots,1.6\}$ for the residual-scaled threshold and nine decay rates $\alpha$ for IMAT. RESCUE uses $\lambda=1.8$ and at most 30 CG steps per support, stopped at a relative tolerance of $10^{-3}$, unless the text says otherwise. The comparison methods are two tuned versions of IMAT, both with the decay rate $\alpha$ tuned on the same seeds (IMAT-1.8 with the published step $\lambda=1.8$, and IMAT-R with the Richardson step of \cref{prop:rich}), and four methods from the literature: NIHT \cite{blumensath-2010-niht}, HTP \cite{foucart-2011-htp} and restarted CGIHT \cite{blanchard-2015-cgiht}, which are \emph{given the exact $K$}, and AMP \cite{donoho-2009-message-passing}, which is not.
+
+\subsection{Cost without noise}\label{sec:exp-cost}
+\begin{table}[!t]
+\caption{Median transform pairs to reach the target. HTP, NIHT and CGIHT-R are given the exact $K$; the IMAT versions, RESCUE and AMP are not. IMAT-1.8: published step, tuned decay; IMAT-R: Richardson step, tuned decay.}\label{tab:cost}
+\centering\small
+\begin{tabular}{lrrrrrrr}
+\toprule
+ & IMAT-1.8 & IMAT-R & RESCUE & CGIHT-R & HTP & NIHT & AMP \\
+\midrule
+S1a & 14.0 & 7.0 (95\%) & 7.5 & \textbf{6.5} & 13.5 & 8.0 & 9.5 \\
+S1b & 29.0 (95\%) & 18.0 (85\%) & 14.0 & \textbf{12.5} & 30.0 & 15.5 & 25.0 \\
+S1c & 14.0 & 8.0 & 11.0 & 20.0 & 24.5 & 20.0 & \textbf{9.0} \\
+S1d & 6.0 & 6.0 & 4.0 & 6.5 & 11.0 & 6.5 & \textbf{3.0} \\
+S3a & 19.0 (80\%) & 12.0 (85\%) & \textbf{9.5} & \textbf{9.5} & 16.5 & 11.0 & 15.0 \\
+S3b & 8.0 & 6.0 & 6.5 & \textbf{5.0} & 7.0 & 6.5 & 8.0 \\
+S4 & 20.0 & 14.5 & \textbf{8.5} & \textbf{8.0} & 14.5 & 12.5 & 11.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\Cref{tab:cost} shows that RESCUE needs 1.2 to 2.4 times fewer transform pairs than IMAT-1.8 in all seven scenarios. Against IMAT-R the picture is mixed: RESCUE is ahead in S1b, S1d, S3a and S4 (by factors of 1.3, 1.5, 1.3 and 1.7, and IMAT-R reaches the target in only 85\% of the runs in S1b and S3a), and IMAT-R needs 7 to 27\% fewer pairs in S1a, S1c and S3b. A large part of the gain over IMAT-1.8 is therefore the step size and not the threshold. With the exact $K$ given to its competitors, CGIHT-R needs 0.5 to 1.5 fewer pairs than RESCUE in S1a, S1b, S3b and S4, the two are equal in S3a, and RESCUE is ahead in S1c and S1d (11.0 against 20.0, and 4.0 against 6.5). RESCUE is ahead of HTP in all seven scenarios and ahead of or equal to NIHT in all seven. AMP is faster in S1c and S1d and slower in the other five.
+
+\subsection{What the two ingredients contribute}\label{sec:exp-abl}
+\begin{table}[!t]
+\caption{Median transform pairs with the residual-scaled threshold, without and with CG on the support, for the fixed step $\lambda=1.8$ and for the Richardson step of \cref{prop:rich}.}\label{tab:abl}
+\centering\small
+\begin{tabular}{lrrrr}
+\toprule
+ & \multicolumn{2}{c}{$\lambda=1.8$} & \multicolumn{2}{c}{Richardson step} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & no CG & CG & no CG & CG \\
+\midrule
+S1a & 12.0 & 7.5 & 7.0 & 7.0 \\
+S1b & 32.0 (95\%) & 14.0 & 17.0 (85\%) & 17.0 (85\%) \\
+S1c & 10.5 & 11.0 & 6.0 & 6.0 \\
+S1d & 4.0 & 4.0 & 3.0 & 3.0 \\
+S3a & 24.0 (95\%) & 9.5 & 14.0 (90\%) & 14.0 (90\%) \\
+S3b & 8.0 & 6.5 & 6.0 & 7.0 \\
+S4 & 16.0 & 8.5 & 11.5 & 8.5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\Cref{tab:abl} separates the two ingredients. With the conservative step $\lambda=1.8$, CG lowers the cost by up to a factor of 2.5 (S3a, S1b, S4) and makes S1b and S3a reliable (100\%), and in S1c and S1d it changes nothing. With the Richardson step of \cref{prop:rich}, the optimal plain step for the support at hand, the cost with CG is identical in five scenarios, one pair higher in S3b and three pairs lower in S4. Without noise, a large part of the apparent gain of CG is therefore a gain over a poor step, and the claim that CG reduces the iteration count (\cref{eq:cgbound}) concerns the phase with a fixed support only. The role of CG in the presence of noise is different and is shown in \cref{sec:exp-noise}.
+
+\subsection{The sparsity level is not needed}\label{sec:exp-k}
+\begin{table}[!t]
+\caption{Median transform pairs of RESCUE (no $K$) and of CGIHT-R when its sparsity input $\hat K$ is the true $K$ times the factor in the header. A dash means that the target is not reached.}\label{tab:kmis}
+\centering\small
+\begin{tabular}{lrrrrr}
+\toprule
+ & RESCUE & \multicolumn{4}{c}{CGIHT-R, $\hat K/K=$} \\
+\cmidrule(lr){3-6}
+ &  & 0.75 & 1.0 & 1.25 & 1.5 \\
+\midrule
+S1a & 7.5 & -- & 6.5 & 13.2 & 17.8 \\
+S1b & 14.0 & -- & 12.5 & 29.8 & 50.0 \\
+S1c & 11.0 & 14.0 & 20.0 & 29.0 & 40.2 \\
+S3a & 9.5 & -- & 9.5 & 18.5 & 27.5 \\
+S3b & 6.5 & -- & 5.0 & 12.5 & 18.5 \\
+S4 & 8.5 & -- & 8.0 & 16.2 & 18.5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\Cref{tab:kmis} makes the point of the method concrete. CGIHT-R is slightly faster than RESCUE when $K$ is exact, but an overestimate of 25\% multiplies its cost by about 1.5 to 2.5, and an underestimate of 25\% prevents it from reaching the target in all scenarios except S1c. RESCUE needs no such input. When a good bound is known, it can be used as the cap of \cref{rem:cap}. With the exact $K$ as cap, the best of the three capped RESCUE variants we tried matches or beats CGIHT-R in every scenario (in S1b and S3a only at 85\% and 95\% success), but which variant is best depends on the scenario, so we do not report a systematic gain and treat the cap as an option, not as part of the method.
+
+\subsection{Noisy data}\label{sec:exp-noise}
+White Gaussian noise is added to the observed samples at the SNR in the header. Every method stops by the discrepancy principle $\norm{\bm{y}-\bm{G}\hat{\bm{x}}}\le\eta\,\sigma\sqrt{m}$ with $\eta=1.1$ and a degrees-of-freedom correction, and $\sigma$ is known here. A run counts as successful if it stops and its SNR is within 3\,dB of that of least squares on the true support. The parameter $\nu$ is tuned for each cell on 8 seeds.
+
+\begin{table}[!t]
+\caption{Success rate (\%) with noise, 20 test seeds, shown as ``without CG / RESCUE''. The iteration without CG uses the Richardson step; RESCUE uses $\lambda=1.8$.}\label{tab:noise}
+\centering\small
+\begin{tabular}{lrrrr}
+\toprule
+ & 40\,dB & 30\,dB & 20\,dB & 10\,dB \\
+\midrule
+S1a & 50 / \textbf{100} & 55 / \textbf{100} & 35 / \textbf{90} & 30 / \textbf{50} \\
+S1b & 15 / \textbf{95} & 5 / \textbf{95} & 5 / \textbf{85} & 0 / 0 \\
+S3a & 20 / \textbf{95} & 20 / \textbf{100} & 5 / \textbf{100} & 20 / 20 \\
+S4 & 5 / \textbf{100} & 5 / \textbf{100} & 5 / \textbf{95} & 0 / \textbf{30} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\Cref{tab:noise} shows that with noise CG is decisive. Between 20 and 40\,dB RESCUE succeeds in 85 to 100\% of the runs, while the same iteration without CG succeeds in at most 55\%. In S1a (40 and 30\,dB) and in S4 the best iterate along the trajectory of the iteration without CG is at the oracle level, so there the failure is that of the stopping rule applied to a biased iterate; in S1b the best iterate is 3.0 to 4.1\,dB and in S3a up to 4.0\,dB away from the oracle level even with an oracle stop (20 to 40\,dB). At 10\,dB both variants fail in most scenarios. The two iterations differ in the step as well as in CG, so \cref{tab:noise} does not isolate CG completely; a run of RESCUE with the Richardson step under noise is not part of this study.
+
+\paragraph*{Without the noise level}
+\Cref{tab:mad} evaluates the optional variants of \cref{sec:variants}. The median-scale threshold (RESCUE-MAD, the second column) behaves like the residual-scaled one when $\sigma$ is known for the stop (the first two columns agree within 20 points, the largest difference being in S1b). The $\sigma$-free stopping rule (third column) works in S4, where it is as good as the stop with $\sigma$, and mostly in S1a (70 to 90\%), but it fails in S1b and S3a (0 to 35\%, with one exception of 70\% at 40\,dB in S3a): in S1b it stops after one or two transform pairs, 26 to 46\,dB below the oracle level, and in S3a at 20 and 30\,dB after four to six pairs, 18 to 25\,dB below it (medians). We did not investigate why. We therefore claim the variants only for settings like S4 and S1a, and not as a general replacement for knowing $\sigma$.
+
+\begin{table}[!t]
+\caption{Success rate (\%) with noise for RESCUE with $\sigma$ known (first), RESCUE-MAD with $\sigma$ known (second), and RESCUE-MAD with the $\sigma$-free stop (third).}\label{tab:mad}
+\centering\small
+\begin{tabular}{lrrr}
+\toprule
+ & 40\,dB & 30\,dB & 20\,dB \\
+\midrule
+S1a & 100 / 100 / 90 & 100 / 100 / 85 & 90 / 100 / 70 \\
+S1b & 95 / 90 / 0 & 95 / 80 / 10 & 85 / 65 / 25 \\
+S3a & 95 / 100 / 70 & 100 / 100 / 20 & 100 / 100 / 35 \\
+S4 & 100 / 100 / 100 & 100 / 100 / 100 & 95 / 95 / 95 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Choosing $\nu$, and dependence on $N$}\label{sec:exp-nu}
+\Cref{rem:auto} describes rules that set $\nu$ from the iteration. They were evaluated with the same protocol on 13 scenarios and on 52 further cases (other $N$, sampling rates, $K/m$ and burst lengths) that played no role in choosing the constants.
+
+\begin{table}[!t]
+\caption{Automatic choice of $\nu$ with RESCUE. Mean success rate and number of cells with at least 90\% success, on the 13 scenarios (20 test seeds) and on the 52 held-out cases (12 seeds), and geometric-mean cost relative to $\nu=1$ (13 scenarios / held-out).}\label{tab:nuauto}
+\centering\small
+\begin{tabular}{lrrrrr}
+\toprule
+ & \multicolumn{2}{c}{13 scenarios} & \multicolumn{2}{c}{52 held out} & cost \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & mean & $\ge90\%$ & mean & $\ge90\%$ & \\
+\midrule
+$\nu=1$ fixed & 0.923 & 11 / 13 & 0.917 & 46 / 52 & 1.00 \\
+$\nu=1$ + stall escape & 0.912 & 11 / 13 & 0.907 & 44 / 52 & 1.00 \\
+$\nu$ tuned per scenario & 1.000 & 13 / 13 & -- & -- & 0.99 / -- \\
+churn feedback ($\times1.1$) & 0.977 & 12 / 13 & 0.970 & 47 / 52 & 1.00 / 0.99 \\
+$\nu_0$ rule, $\mathrm{clip}(0.7\,\nu_0,1,1.4)$ & 1.000 & 13 / 13 & 0.979 & 50 / 52 & 1.14 / 1.08 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\Cref{tab:nuauto} shows that the stall escape alone does not help, that the churn feedback raises the mean success from 0.92 to 0.98 (0.92 to 0.97 on the held-out cases) at essentially no extra cost, and that the $\nu_0$ rule is slightly more reliable but costs 8 to 14\% more transform pairs. The constants (the factor 1.1, the cap 1.6, $\beta=0.7$ and the bounds 1.0 and 1.4) were chosen on the same family of one-dimensional scenarios and have no proof.
+
+Because the threshold carries the factor $\sqrt{2\ln N/N}$, a natural concern is whether $\nu$ transfers across $N$. \Cref{tab:nscan} repeats five scenarios for $N$ from 256 to 8192 with $K/N$ and $p$ fixed, and \cref{tab:win} shows the interval of $\nu$ with at least 90\% success for a fixed $\nu$.
+
+\begin{table}[!t]
+\caption{Success rate (\%) for $N$ from 256 to 8192 with $K/N$ and $p$ fixed (S1a: $K/N=30/1024$, etc.), for $\nu=1$ / $\nu_0$ rule / churn feedback. Noise-free, 20 test seeds.}\label{tab:nscan}
+\centering\small
+\begin{tabular}{lccccc}
+\toprule
+$N$ & S1a & S1b & S3a & S3b & S4 \\
+\midrule
+256 & 100 / 100 / 100 & 85 / 95 / 95 & 90 / 90 / 90 & 85 / 100 / 90 & 100 / 100 / 100 \\
+512 & 100 / 100 / 100 & 85 / 100 / 100 & 95 / 100 / 95 & 70 / 95 / 80 & 100 / 100 / 100 \\
+1024 & 100 / 100 / 100 & 95 / 100 / 100 & 100 / 100 / 100 & 80 / 100 / 95 & 100 / 100 / 100 \\
+2048 & 100 / 100 / 100 & 95 / 100 / 100 & 100 / 100 / 100 & 100 / 100 / 100 & 100 / 100 / 100 \\
+4096 & 100 / 100 / 100 & 55 / 100 / 100 & 85 / 95 / 95 & 100 / 100 / 100 & 100 / 100 / 100 \\
+8192 & 100 / 100 / 100 & 5 / 100 / 100 & 80 / 90 / 100 & 100 / 100 / 100 & 100 / 100 / 100 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!t]
+\caption{Interval of fixed $\nu$ with at least 90\% success (grid steps 0.1 to 0.2, 10 seeds, no stall escape). ``$K=30$'' keeps $K$ fixed while $N$ grows; at $N=256$ it is too hard ($K/m\approx0.39$) for every $\nu$.}\label{tab:win}
+\centering\small
+\begin{tabular}{lccc}
+\toprule
+$N$ & S1a ($K/N$ fixed) & S1b ($K/N$ fixed) & $K=30$ \\
+\midrule
+256 & $[0.9, 1.2]$ & $[0.9, 0.9]$ & -- \\
+1024 & $[0.9, 1.2]$ & $[0.9, 1.0]$ & $[0.9, 1.2]$ \\
+4096 & $[0.8, 1.2]$ & $[0.9, 0.9]$ & $[0.8, 2.0]$ \\
+8192 & $[0.8, 1.2]$ & $[0.8, 0.9]$ & $[0.8, 2.0]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The fixed value $\nu=1$ degrades with $N$ in S1b (95\% at $N=1024$, 55\% at 4096, 5\% at 8192), whereas the two automatic rules keep 95 to 100\% in S1b for every $N$. Elsewhere the $\nu_0$ rule stays at 90\% or above in all 30 cells (its weakest cells are S3a at $N=256$ and $8192$, 90\%), and churn feedback falls below 90\% in one cell, S3b at $N=512$ (80\%). The reason is visible in \cref{tab:win}. The lower end of the interval stays at 0.8 to 0.9 for all $N$, which is the behaviour expected if $\sqrt{2\ln N/N}$ scales the threshold correctly for the leakage. The upper end is set by the difficulty $K/m$, not by $N$: it narrows slowly with $N$ when $K/N$ is fixed (S1b: $[0.9,1.0]$ at $N=1024$, $[0.8,0.9]$ at $N=8192$), and it opens up to 2.0 when $K$ is fixed. The median $\nu_0$ itself stays between 1.27 and 2.05 over the whole range for each scenario. The stationary-point condition \cref{eq:nustar} and these measurements therefore agree on the lower end, and the automatic rules are needed for the upper end. The interval was measured on a coarse grid with 10 seeds and without the stall escape, so drifts of less than 10\% are not resolved.
+
+\subsection{Limitations}\label{sec:limits}
+All experiments are one-dimensional with the DCT-II and $N\le8192$, and the cost tables are noise-free with an oracle stop. Noise was studied for four scenarios, with $\sigma$ known except in \cref{tab:mad}. The step in \cref{tab:noise} differs between the two columns. The automatic rules have constants fitted on the same scenario family and no convergence proof; long bursts, images and non-DCT operators are not covered, and at 10\,dB no variant is reliable.
+
 
 %=====================================================================
 \section{Conclusion}\label{sec:conclusion}
 %=====================================================================
 
-We proposed RESCUE, a thresholded iteration for sparse recovery from random samples with unknown sparsity. It replaces the open-loop threshold clock of IMAT by a threshold scaled by the residual, motivated by the universal threshold with the noise level estimated from the residual, and the Richardson iteration on a fixed support by conjugate gradients on it. Both replacements use one transform pair per step, so the cost per step is unchanged. The sparsity level is not required; an upper bound on it, when available, enters as an optional cap on the support size. Two optional variants, a median-scale threshold and a $\sigma$-free stopping rule, were stated together with what can be proved about them: the stationary-point analysis carries over to the first with a looser constant, and the calibration of the second is heuristic. Their numerical evaluation is open. The analysis showed that on a fixed support CG reduces the iteration count from $O(\kappa_S)$ to $O(\sqrt{\kappa_S})$, that a stationary point of the threshold rule cannot miss only a few coefficients, and that a Bernstein-type bound on the mask leakage gives a sufficient condition on the free parameter $\nu$. The main open problem is a proof of global convergence; a numerical evaluation of the finite-$N$ gap between the sufficient bound \cref{eq:nustar} and the empirical requirement on $\nu$ is the natural next step.
+We proposed RESCUE, a thresholded iteration for sparse recovery from random samples with unknown sparsity. It replaces the open-loop threshold clock of IMAT by a threshold scaled by the residual, motivated by the universal threshold with the noise level estimated from the residual, and the Richardson iteration on a fixed support by conjugate gradients on it. Both replacements use one transform pair per step, so the cost per step is unchanged. The sparsity level is not required; an upper bound on it, when available, enters as an optional cap on the support size. The analysis showed that on a fixed support CG reduces the iteration count from $O(\kappa_S)$ to $O(\sqrt{\kappa_S})$, that a stationary point of the threshold rule cannot miss only a few coefficients, and that a Bernstein-type bound on the mask leakage gives a sufficient condition on the free parameter $\nu$.
+
+The simulations on one-dimensional signals support four conclusions. First, without noise RESCUE needs 1.2 to 2.4 times fewer transform pairs than IMAT with its published step and is close to CGIHT-R, which needs the exact sparsity and becomes about 1.5 to 2.5 times more expensive when that input is 25\% too large; against IMAT with the Richardson step the two are comparable, so a large part of the noise-free gain is the step size. Second, with noise conjugate gradients are decisive: between 20 and 40\,dB RESCUE succeeds in 85 to 100\% of the runs, the iteration without them in at most 55\%. Third, the median-scale variants are useful only where their calibration holds (S4 and, partly, S1a), and the $\sigma$-free stop fails in S1b and S3a. Fourth, the lower end of the usable interval of $\nu$ stays at 0.8 to 0.9 for $N$ from 256 to 8192, as the scaling $\sqrt{2\ln N/N}$ of the threshold suggests, while the upper end depends on $K/m$; the automatic rules, which have no proof and constants fitted on the same scenario family, track it.
+
+The study is limited to one-dimensional signals and the DCT, and noisy data were studied for four scenarios. The main open problem is a proof of global convergence. Natural next steps are images and other operators, an explanation of the failure of the $\sigma$-free stop in S1b and S3a, and a theory for the upper end of the interval of $\nu$, where the sufficient bound \cref{eq:nustar} gives no guidance.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}
