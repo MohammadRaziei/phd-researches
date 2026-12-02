@@ -121,7 +121,7 @@ def kgraphs_batch(X, K, gl, S0, max_epochs=40, gl_iters=60, init_iters=300, tol=
     return dict(a=a, S=Sfin, states=states, epochs=ep, time=total, t_gl=tgl)
 
 # ---------------------------------------------------------------- online EMA variant ("e-graphs")
-def egraphs(X, K, gl, S0, n0, T=3, B=4096, alpha0=0.1, eps=0.1, R=2, gl_iters=30,
+def egraphs(X, K, gl, S0, n0, T=3, B=4096, alpha0=0.15, eps=0.1, R=2, gl_iters=30,
             init_iters=300, revive=True, seed=0, finalize='last', soft=None):
     rng = np.random.default_rng(seed)
     N, m = X.shape
