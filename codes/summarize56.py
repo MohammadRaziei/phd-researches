@@ -3,9 +3,9 @@ ORACLE = dict(A1=0.938, B=0.888, A2=0.938); rng = np.random.default_rng(0)
 def ci(d):
     d=np.asarray(d); b=d[rng.integers(0,len(d),(10000,len(d)))].mean(1); return np.percentile(b,[5,95])
 SRC=[("exp5","batch_t4","batch K-graphs (reference)"),("exp5","prune","exact pruning"),("exp5","sub5","5\\% subsample only"),
-     ("exp5","warm5","5\\% warm start + pruned refinement"),
-     ("exp6","warm2_r3","2\\% subsample, 3 starts, refinement"),("exp6","warm2_r5","2\\% subsample, 5 starts, refinement"),
-     ("exp6","warm5_r3","5\\% subsample, 3 starts, refinement")]
+     ("exp5","warm5","warm start ($p{=}5\\%$, $r{=}1$)"),
+     ("exp6","warm2_r3","\\method{} ($p{=}2\\%$, $r{=}3$)"),("exp6","warm2_r5","\\method{} ($p{=}2\\%$, $r{=}5$)"),
+     ("exp6","warm5_r3","\\method{} ($p{=}5\\%$, $r{=}3$)")]
 SET=[("A1","A1: $N{=}10^5$, $K{=}5$, 15\\,dB"),("B","B: $N{=}2{\\cdot}10^5$, $K{=}8$, 10\\,dB"),("A2","A2: $N{=}10^6$, $K{=}5$, 15\\,dB")]
 out=[r"\begin{tabular}{lrrrrr}\toprule", r"Method & CAR & fail & time [s] & speed-up & $\Delta$CAR [90\% CI]\\\midrule"]
 for tag,name in SET:
