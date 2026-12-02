@@ -17,6 +17,15 @@
 
 State as of 27 Nov 2026. Everything below is in this zip: `report/` (LaTeX, PDF, figures, result tables) and `imat_accel/` (code, results).
 
+## Update (stopping / nu / MAD study, 2026-12-02)
+
+Documented in `article/notes/stopping-and-nu-experiments.md`; scripts in `article/notes/stopping-scripts/` (not part of the default chain, they print and write nothing). Short version, all on 4 noisy scenarios (S1a, S1b, S3a, S4), 20 TEST seeds, parameters chosen on 8 TUNE seeds, nu still tuned per cell with the noise level known:
+- `noise_mad.py` was run on a copy (results not saved in the repo): T5 (MAD scale) shows no clear gain over T2; the sigma-free MAD stop (eta=1.1) fails on S1b (0-10%) and S3a at 30/20 dB; eta has a very narrow working window (about 1.05-1.1).
+- `stop_rel=0.01` (IMAT.m-style) was as good as the true-sigma stop on these cells (S1b at 20 dB: 70% vs 85%), better than the MAD stop and a plateau rule. This contradicts the remark in `rr-stopping-proposal.md`; the reason was not investigated.
+- Failures of `stop_rel`: 9 of 11 are false inclusions (support complete, 3-17 extra coefficients), 2 are early stops (both seed 3). Never stopped: 0.
+- `nu0clip` is insensitive to a wrong p (S3b: 1.00 for p x0.8..1.25; `nu_up` falls to 0.70); `nu0clip + kcap` gives nothing over `nu0clip` alone.
+- NOT tested: 10 dB, noise-free, S3b with noise, `stop_rel` + automatic nu, post-stop pruning, 2D/real data.
+
 ## 1. What is where
 
 - `report/proposal.tex`, `report/proposal.pdf` (44 pages). Build: `cd report && latexmk -pdf proposal.tex`. Tables are `\input` from `report/results/*.tex`, figures from `report/figures/`.
