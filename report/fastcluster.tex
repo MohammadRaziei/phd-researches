@@ -3,7 +3,7 @@
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{booktabs,array,graphicx,xcolor,enumitem}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning,calc}
+\usetikzlibrary{arrows.meta,positioning,calc,decorations.pathreplacing}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.17}
 \usepgfplotslibrary{groupplots}
@@ -27,7 +27,7 @@
 
 \begin{document}
 
-\title{Faster K-graphs: Pruning, Subsample Warm Starts\\and Cheap Restarts for Graph-Signal Clustering}
+\title{SPARK-graphs: Faster Graph-Signal Clustering\\with Subsample Warm Starts, Pruning and Restarts}
 \author{\IEEEauthorblockN{Mohammad Raziei and Arash Amini}}
 \maketitle
 
@@ -50,6 +50,35 @@ a_i=\arg\min_k\; c_k(\bx_i),\qquad c_k(\bx)=\bx^\top\mathbf M_k\,\bx ,
 then computes $\bS_k=\frac1{n_k}\sum_{i:a_i=k}\bx_i\bx_i^\top$ and re-learns $\bL_k\gets\GL(\bS_k)$ with a warm-started solver (a few dozen steps of a primal--dual iteration for the log-degree-barrier objective of~\cite{kalofolias2016}). It stops when less than $10^{-4}$ of the labels change. The assignment costs $O(NKm^2)$ per epoch, the statistics $O(Nm^2)$, and graph learning $O(Km^2)$ per solver step independently of $N$. In our preliminary runs, graph learning took about $22\%$, $12\%$ and $2\%$ of the run time of batch K-graphs in settings A1, B and A2 below, so data passes dominate more as $N$ grows.
 
 \section{Methods}\label{sec:prune}
+\Cref{fig:pipeline} gives an overview of \method{} and \cref{alg:spark} states it in full; the following subsections explain its parts.
+
+\begin{figure*}[t]
+\centering
+\resizebox{0.98\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\footnotesize,
+  bx/.style={draw, rounded corners=2pt, align=center, text width=2.9cm, minimum height=1.35cm, inner sep=3pt},
+  io/.style={bx, fill=gray!12},
+  sm/.style={bx, fill=blue!10},
+  lg/.style={bx, fill=red!12},
+  arr/.style={->, thick, black!65},
+  note/.style={align=center, font=\scriptsize\itshape, text width=3.2cm}]
+\node[io] (n0) at (0,0) {all $N$ signals\\ $\bX\in\R^{N\times m}$};
+\node[sm] (n1) at (3.9,0) {\textbf{1. restarts}\\ $r$ runs of batch K-graphs\\ on a $p\%$ subsample};
+\node[sm] (n2) at (7.8,0) {\textbf{2. select}\\ lowest label-free\\ objective $\tilde\Phi$};
+\node[lg] (n3) at (11.7,0) {\textbf{3. refine}\\ pruned K-graphs on\\ all $N$ signals};
+\node[io] (n4) at (15.6,0) {labels $a_i$ and\\ graphs $\bL_1,\dots,\bL_K$};
+\foreach \a/\b in {n0/n1,n1/n2,n2/n3,n3/n4} \draw[arr] (\a) -- (\b);
+\node[note] at (3.9,-1.55) {cost $\propto r\,pN$\\ fixes the initialization};
+\node[note] at (7.8,-1.55) {cost $\propto pN$\\ removes bad starts};
+\node[note] at (11.7,-1.55) {4--9 epochs, 26--31\% of the\\ signals recomputed per epoch};
+\draw[decorate, decoration={brace, amplitude=5pt, mirror}] (2.2,-2.35) -- (9.4,-2.35) node[midway, below=5pt, font=\scriptsize] {work on the subsample};
+\draw[decorate, decoration={brace, amplitude=5pt, mirror}] (10.2,-2.35) -- (13.2,-2.35) node[midway, below=5pt, font=\scriptsize] {work on all data};
+\end{tikzpicture}}
+\caption{Overview of \method{}. Blue boxes work on the subsample, the red box on all data; the figures under the red box are the averages we measured with $r{=}1$ (\cref{sec:exp}). With $r{=}1$ the method reduces to a plain subsample warm start.}
+\label{fig:pipeline}
+\end{figure*}
+
 \subsection{Exact pruning of the assignment step}
 \textbf{Lemma 1.} For symmetric $\mathbf M,\mathbf M'$ and any $\bx$, $|\bx^\top\mathbf M'\bx-\bx^\top\mathbf M\bx|\le\|\mathbf M'-\mathbf M\|_2\,\|\bx\|^2$.
 
@@ -65,6 +94,29 @@ Run batch K-graphs on a random $p\%$ subsample, take the learned graphs and thei
 \subsection{Cheap restarts and the complete method}
 Initialization failures are common (5--20\% in our settings). We run $r$ starts of batch K-graphs on the subsample, each with a different random seeding of the statistics, score each by the label-free objective $\tilde\Phi=\frac1{|S|}\sum_{i\in S}\min_kc_k(\bx_i)$ computed on the subsample after 100 extra solver steps, and refine only the best. Each start costs about the same as a full run on the subsample, so a start is far cheaper than a start on all data. \method{} is the combination of the three steps: $r$ starts on a $p\%$ subsample, selection by $\tilde\Phi$, and pruned refinement of the winner on all data; $p$ and $r$ are its two parameters, and $r{=}1$ is the plain warm start.
 
+\begin{algorithm}[t]
+\caption{\method{}}\label{alg:spark}
+\small
+\begin{algorithmic}[1]
+\Require signals $\bX\in\R^{N\times m}$, number of clusters $K$, subsample fraction $p$, starts $r$, tolerance $\tau$
+\State $\mathcal S\gets$ random subset of $\lceil pN\rceil$ signals
+\For{$j=1,\dots,r$} \Comment{cheap restarts}
+  \State seed $\bS_k$ from random signals; run batch K-graphs on $\mathcal S$, giving graphs $\{\bL_k^{(j)}\}$
+  \State $\tilde\Phi_j\gets\frac1{|\mathcal S|}\sum_{i\in\mathcal S}\min_kc_k(\bx_i)$ after 100 extra solver steps
+\EndFor
+\State $\{\bL_k\}\gets\{\bL_k^{(j^\star)}\}$ with $j^\star=\arg\min_j\tilde\Phi_j$
+\State assign all signals by \cref{eq:cost}; set $u_i,l_i$ to the smallest and second smallest cost; compute $\bS_k,n_k$
+\Repeat \Comment{pruned refinement}
+  \State $\bL_k\gets\GL(\bS_k/n_k)$ (warm start); $\delta_k\gets\|\mathbf M_k^{\mathrm{new}}-\mathbf M_k^{\mathrm{old}}\|_2$
+  \State $u_i\gets u_i+\delta_{a_i}\|\bx_i\|^2$; $\;l_i\gets l_i-\max_k\delta_k\|\bx_i\|^2$ for all $i$
+  \State $\mathcal I\gets\{i:u_i>l_i\}$; recompute all $K$ costs for $i\in\mathcal I$ and update $a_i,u_i,l_i$
+  \State correct $\bS_k,n_k$ for the signals that moved
+\Until{fewer than $\tau N$ labels changed}
+\State \Return labels $a$ and graphs $\{\bL_k\}$
+\end{algorithmic}
+\end{algorithm}
+
+
 \section{Experiments}\label{sec:exp}
 \textbf{Setup.} We use synthetic Gaussian smooth signals on random $5$-NN graphs, $m{=}30$, with the initial statistics of each cluster computed from $100$ randomly chosen signals; A1: $N{=}10^5$, $K{=}5$, 15\,dB; B: $N{=}2{\cdot}10^5$, $K{=}8$, 10\,dB; A2: $N{=}10^6$, $K{=}5$, 15\,dB. A1 and B use seeds 100--119, A2 seeds 100--105. The accuracy (CAR) is the best-permutation label agreement of an assignment with polished graphs; the oracle ceilings (CAR when the true graphs assign the signals) are $0.938$, $0.888$ and $0.938$, and a run \emph{fails} if its CAR is below $0.95$ of the ceiling. Time is the median wall-clock time on one CPU core in NumPy and excludes evaluation; speed-up is the median per-seed ratio to batch K-graphs with tolerance $10^{-4}$, and $\Delta$CAR is the paired mean difference with a $90\%$ bootstrap interval. The subsample row includes one assignment pass over all data. Rows come from two runs (\texttt{exp5.py}, \texttt{exp6.py}), each with its own batch reference, whose run time varied by about $15\%$ between runs.
 
@@ -74,7 +126,24 @@ Initialization failures are common (5--20\% in our settings). We run $r$ starts 
 \input{generated/tab_fast}
 \end{table*}
 
-\textbf{Pruning is exact but gives a modest gain.} The pruned algorithm gave the same CAR as batch K-graphs in all 46 runs and the same number of epochs in 44 of them (in two runs one extra epoch, with equal CAR, consistent with floating-point differences in the incremental sums). The speed-up is $1.4$--$1.5\times$. The bounds are loose while the graphs move: on average $62$--$67\%$ of the signals were recomputed per epoch, with all signals recomputed in the first epochs and only a few percent in the last ones.
+\textbf{Pruning is exact but gives a modest gain.} The pruned algorithm gave the same CAR as batch K-graphs in all 46 runs and the same number of epochs in 44 of them (in two runs one extra epoch, with equal CAR, consistent with floating-point differences in the incremental sums). The speed-up is $1.4$--$1.5\times$. The bounds are loose while the graphs move: on average $62$--$67\%$ of the signals were recomputed per epoch, with all signals recomputed in the first epochs and only a few percent in the last ones (\cref{fig:surv}).
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.95\columnwidth, height=4.6cm, xlabel={epoch}, ylabel={signals recomputed},
+  xmin=1, xmax=10, ymin=0, ymax=1.05, ytick={0,0.25,0.5,0.75,1}, yticklabel style={/pgf/number format/fixed,/pgf/number format/precision=2},
+  xtick={1,2,...,10}, legend pos=south west, legend style={font=\scriptsize, draw=none, fill=white, fill opacity=0.8}, grid=major, grid style={gray!25}, font=\footnotesize]
+\addplot[blue!70!black, thick, mark=*, mark size=1.4pt] coordinates {(1,1.000) (2,1.000) (3,1.000) (4,0.953) (5,0.913) (6,0.764) (7,0.605) (8,0.412) (9,0.395) (10,0.368)};
+\addlegendentry{pruning, cold start}
+\addplot[red!70!black, thick, mark=square*, mark size=1.4pt] coordinates {(1,1.000) (2,0.274) (3,0.063) (4,0.025)};
+\addlegendentry{refinement after warm start}
+\end{axis}
+\end{tikzpicture}
+\caption{Mean fraction of the signals recomputed per epoch in setting A1 (20 seeds; only epochs reached by at least 16 seeds for the cold start and by all seeds for the warm start). Epoch 1 is the full assignment. With a cold start the bounds are loose while the graphs move; after a warm start the graphs are nearly final, and pruning removes most of the work from the second epoch on.}
+\label{fig:surv}
+\end{figure}
+
 
 \textbf{Warm start reaches full-data quality.} The refinement needs $4.5$--$8.8$ epochs on average instead of $10$--$18$ and recomputes $26$--$31\%$ of the signals per epoch. Together with the subsample run it is $3.0$, $4.0$ and $5.2\times$ faster than batch K-graphs (A1, B, A2) with $\Delta$CAR indistinguishable from zero. The subsample alone is faster ($4.5$, $6.6$, $8.6\times$) and also as accurate in these settings, so the refinement buys convergence on all data, not accuracy here.
 
