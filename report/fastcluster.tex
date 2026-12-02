@@ -1,0 +1,106 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,array,graphicx,xcolor,enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepgfplotslibrary{groupplots}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+\crefname{figure}{Fig.}{Figs.}\Crefname{figure}{Fig.}{Figs.}
+\crefname{table}{Table}{Tables}\Crefname{table}{Table}{Tables}
+\crefname{algorithm}{Algorithm}{Algorithms}\Crefname{algorithm}{Algorithm}{Algorithms}
+\crefformat{equation}{(#2#1#3)}
+\newtheorem{proposition}{Proposition}
+
+\newcommand{\bx}{\mathbf{x}}\newcommand{\bL}{\mathbf{L}}\newcommand{\bW}{\mathbf{W}}
+\newcommand{\bS}{\mathbf{S}}\newcommand{\bX}{\mathbf{X}}\newcommand{\bZ}{\mathbf{Z}}
+\newcommand{\bs}{\mathbf{s}}\newcommand{\bn}{\mathbf{n}}\newcommand{\bw}{\mathbf{w}}
+\newcommand{\tr}{\operatorname{tr}}\newcommand{\GL}{\mathrm{GL}}\newcommand{\R}{\mathbb{R}}
+\newcommand{\egraphs}{\textit{e-graphs}}\newcommand{\kgraphs}{\textit{K-graphs}}
+\newcommand{\emeans}{\textit{e-means}}
+
+
+\begin{document}
+
+\title{Faster K-graphs: Exact Pruning, Subsample Warm Starts\\and Cheap Restarts for Graph-Signal Clustering}
+\author{\IEEEauthorblockN{Mohammad Raziei and Arash Amini}}
+\maketitle
+
+\begin{abstract}
+Graph-signal clustering with one graph per cluster (K-graphs) alternates between assigning every signal to the graph on which it is smoothest and re-learning one Laplacian per cluster. Each epoch passes over all $N$ signals, and runs often need 10--20 epochs and fail on 5--20\% of initializations. A companion study found that a mini-batch EMA scheme (e-graphs) is faster than batch K-graphs, but a plain random-subsample baseline is faster still. Here we build on that finding with three components and test them on synthetic data ($m{=}30$ nodes, up to $10^6$ signals, 20 seeds). (i) A bound-based pruning of the assignment step, in the style of Hamerly's accelerated $k$-means, gives \emph{exactly} the labels and graphs of batch K-graphs; it saves only $1.4$--$1.5\times$ because the bounds are loose while the graphs still move. (ii) Learning on a $5\%$ subsample and refining on all data with pruning reaches the same accuracy as batch K-graphs ($\Delta\mathrm{CAR}$ indistinguishable from zero) in $3.0$--$5.2\times$ less time. (iii) Running a few starts on a $2$--$5\%$ subsample, selecting the best by a label-free objective and refining it, removed the initialization failures in the hardest setting ($0/20$ versus $5/20$ for batch, $+0.035$ CAR) at $1.7$--$2.5\times$ the speed, and up to $3.4\times$ at $N{=}10^6$. The gains grow with $N$ and are measured on one CPU core with synthetic data only. The subsample alone is faster than the warm start but offers no convergence guarantee on all data.
+\end{abstract}
+
+\section{Introduction}
+K-graphs~\cite{araghi2019} clusters graph signals and learns one graph per cluster, in the manner of Lloyd's algorithm. Given $N$ signals $\bx_i\in\R^m$, it assigns $\bx_i$ to the cluster with the lowest normalized smoothness cost and re-learns each Laplacian from the second moment of its members. Related methods are GLMM~\cite{maretic2020}, a regularized spectral variant~\cite{karaaslanli2022}, a kernel-based variant~\cite{alizade2023} and an online EM for a different model~\cite{hewai2022}. All of the batch methods pass over all data in every iteration.
+
+In a companion report we tried to speed K-graphs up with the mini-batch, EMA-based recipe of e-means~\cite{bessa2026}. The result was negative in a useful way: e-graphs was $1.9$--$3.3\times$ faster than batch K-graphs, but running batch K-graphs on a $5\%$ random subsample and assigning all signals once was faster still at comparable accuracy, and a mini-batch variant without EMA was at least as accurate. What the online updates did buy was robustness against poor initializations. This report keeps that lesson. We ask how far a K-graphs run can be accelerated while (a) staying exact, (b) keeping the quality of a full-data fixed point, or (c) improving robustness, and measure each separately.
+
+\textbf{Contributions.} (1) A pruning rule for the assignment step of K-graphs with a short proof that it preserves the labels (\cref{sec:prune}). (2) A subsample warm start with pruned refinement on all data, and cheap restarts on the subsample selected by a label-free objective (\cref{sec:warm}). (3) A 20-seed evaluation against batch K-graphs, with paired confidence intervals, that separates what is exact, what is only fast, and what improves robustness (\cref{sec:exp}). We do \emph{not} claim novelty for the ingredients: bound-based pruning is classical for $k$-means~\cite{elkan2003,hamerly2010}, sampling for large clustering is classical~\cite{kaufman1990,sculley2010}, and restarts are standard. We did not find them applied to K-graphs, but our search was limited.
+
+\section{Background}
+Let $\bL_k$ be the Laplacian learned for cluster $k$ and $\mathbf M_k=\bL_k/\tr(\bL_k)$. K-graphs assigns
+\begin{equation}\label{eq:cost}
+a_i=\arg\min_k\; c_k(\bx_i),\qquad c_k(\bx)=\bx^\top\mathbf M_k\,\bx ,
+\end{equation}
+then computes $\bS_k=\frac1{n_k}\sum_{i:a_i=k}\bx_i\bx_i^\top$ and re-learns $\bL_k\gets\GL(\bS_k)$ with a warm-started solver (a few dozen steps of a primal--dual iteration, described in the appendix of the companion report). It stops when less than $10^{-4}$ of the labels change. The assignment costs $O(NKm^2)$ per epoch, the statistics $O(Nm^2)$, and graph learning $O(Km^2)$ per solver step independently of $N$. In the preliminary runs of the companion report, graph learning took about $22\%$, $12\%$ and $2\%$ of the run time of batch K-graphs in settings A1, B and A2 below, so data passes dominate more as $N$ grows.
+
+\section{Methods}\label{sec:prune}
+\subsection{Exact pruning of the assignment step}
+\textbf{Lemma 1.} For symmetric $\mathbf M,\mathbf M'$ and any $\bx$, $|\bx^\top\mathbf M'\bx-\bx^\top\mathbf M\bx|\le\|\mathbf M'-\mathbf M\|_2\,\|\bx\|^2$.
+
+This is the definition of the spectral norm. Let $\delta_k=\|\mathbf M_k^{\text{new}}-\mathbf M_k^{\text{old}}\|_2$ and $\delta=\max_k\delta_k$ (computed with an $m\times m$ eigenvalue problem per cluster). For each signal we keep an upper bound $u_i$ on the cost of its own cluster and a lower bound $l_i$ on the cost of every other cluster. After the graphs change we set
+\begin{equation}
+u_i\gets u_i+\delta_{a_i}\|\bx_i\|^2,\qquad l_i\gets l_i-\delta\|\bx_i\|^2 .
+\end{equation}
+By Lemma~1 the new cost of cluster $a_i$ is at most $u_i$ and the new cost of any other cluster is at least $l_i$. Hence if $u_i\le l_i$ then $a_i$ is still an $\arg\min$, and the signal can be skipped. For the remaining signals we recompute all $K$ costs, reset $u_i$ and $l_i$ to the smallest and second smallest cost, and update the label. The second moments are kept as running sums and are corrected only for the signals that moved: $\bS_k\mathrel{-}=\sum\bx\bx^\top$ over departures and $\mathrel{+}=$ over arrivals. Because skipped signals keep their labels, the method returns the same labels, and therefore the same graphs, as batch K-graphs up to ties and floating-point rounding. We inflate the bounds by $10^{-3}$ relative plus $10^{-6}\|\bx\|^2$ to protect against single-precision rounding.
+
+\subsection{Subsample warm start and refinement}\label{sec:warm}
+Run batch K-graphs on a random $p\%$ subsample, take the learned graphs and their solver states, and run the pruned algorithm on all data from there until fewer than $10^{-4}$ of the labels change. The result is a K-graphs fixed point on all data, but not necessarily the one that a cold start would reach.
+
+\subsection{Cheap restarts}
+Initialization failures are common (5--20\% in our settings). We run $r$ starts of batch K-graphs on the subsample, each with a different random seeding of the statistics, score each by the label-free objective $\tilde\Phi=\frac1{|S|}\sum_{i\in S}\min_kc_k(\bx_i)$ computed on the subsample after 100 extra solver steps, and refine only the best. Each start costs about the same as a full run on the subsample, so a start is far cheaper than a start on all data.
+
+\section{Experiments}\label{sec:exp}
+\textbf{Setup.} We use the synthetic generator, initialization, solver parameters and evaluation of the companion report: Gaussian smooth signals on random $5$-NN graphs, $m{=}30$; A1: $N{=}10^5$, $K{=}5$, 15\,dB; B: $N{=}2{\cdot}10^5$, $K{=}8$, 10\,dB; A2: $N{=}10^6$, $K{=}5$, 15\,dB. A1 and B use seeds 100--119, A2 seeds 100--105. The accuracy (CAR) is the best-permutation label agreement of an assignment with polished graphs; the oracle ceilings are $0.938$, $0.888$ and $0.938$, and a run \emph{fails} if its CAR is below $0.95$ of the ceiling. Time is the median wall-clock time on one CPU core in NumPy and excludes evaluation; speed-up is the median per-seed ratio to batch K-graphs with tolerance $10^{-4}$, and $\Delta$CAR is the paired mean difference with a $90\%$ bootstrap interval. The subsample row includes one assignment pass over all data. Rows come from two runs (\texttt{exp5.py}, \texttt{exp6.py}), each with its own batch reference, whose run time varied by about $15\%$ between runs.
+
+\begin{table*}[t]
+\centering\small
+\caption{Accelerated K-graphs against batch K-graphs. Failure: CAR below $0.95\times$ oracle. Speed-up: median per-seed ratio to the batch reference of the same run.}\label{tab:fast}
+\input{generated/tab_fast}
+\end{table*}
+
+\textbf{Pruning is exact but gives a modest gain.} The pruned algorithm gave the same CAR as batch K-graphs in all 46 runs and the same number of epochs in 44 of them (in two runs one extra epoch, with equal CAR, consistent with floating-point differences in the incremental sums). The speed-up is $1.4$--$1.5\times$. The bounds are loose while the graphs move: on average $62$--$67\%$ of the signals were recomputed per epoch, with all signals recomputed in the first epochs and only a few percent in the last ones.
+
+\textbf{Warm start reaches full-data quality.} The refinement needs $4.5$--$8.8$ epochs on average instead of $10$--$18$ and recomputes $26$--$31\%$ of the signals per epoch. Together with the subsample run it is $3.0$, $4.0$ and $5.2\times$ faster than batch K-graphs (A1, B, A2) with $\Delta$CAR indistinguishable from zero. The subsample alone is faster ($4.5$, $6.6$, $8.6\times$) and also as accurate in these settings, so the refinement buys convergence on all data, not accuracy here.
+
+\textbf{Restarts remove failures.} In B, batch K-graphs fails in $5/20$ runs. Three starts on a $5\%$ subsample reduce this to $0/20$ with $\Delta\mathrm{CAR}=+0.035$ (90\% interval $[+0.013,+0.058]$) at $1.9\times$ speed-up; three starts on $2\%$ give $1/20$ at $2.5\times$, five starts on $2\%$ give $0/20$ at $1.7\times$. In A2 the single batch failure (seed 105, CAR $0.68$) is repaired by all three variants at $2.9$--$3.4\times$, but this is one seed. In A1 nobody fails, so restarts bring no accuracy gain and are only $1.2$--$1.6\times$ faster than batch. The speed-up of the restarts grows with $N$ because the graph-learning cost of a start does not depend on $N$, whereas the cost of batch K-graphs does.
+
+\textbf{Against the mini-batch variants.} In the companion report, the mini-batch variant without EMA reached $2.1\times$, $3.3\times$ and $1.9\times$ with failures $1/20$, $0/20$ and $0/6$. The recipe here gives similar robustness with a mixed speed picture ($1.2$--$1.6\times$ in A1, $1.7$--$2.5\times$ in B, $2.9$--$3.4\times$ in A2); we do not claim that it dominates (runs differ in machine load and seeds are shared only in part).
+
+\section{Discussion and Limitations}
+Exact pruning is the safe component but small. Most of the speed-up comes from using less data in the early epochs, and subsampling does that more cheaply than anything else we tried when the data are i.i.d. and in memory. The recipe is most useful when one needs both a full-data fixed point and robustness to initialization. Limitations: all data are synthetic and generated from the assumed model; $m{=}30$; one CPU core and NumPy, where Python overhead inflates the share of graph learning at small $m$; the A2 cell has only 6 seeds and one failing seed; subsample size and $r$ were not tuned and the selection score is computed on the subsample that trained the run; a random subsample can lose small or imbalanced clusters; the pruning bound uses a global $\delta$ (a per-cluster bound as in Elkan's algorithm would be tighter at higher memory cost); and we ran no multi-core, GPU or real-data experiment. Natural next steps are per-cluster bounds, $k$-means++-style seeding~\cite{arthur2007} as a cheaper alternative to restarts, a GPU implementation, and real data such as fMRI or financial signals.
+
+\section{Reproducibility}
+Code and logs are in \texttt{codes/}: \texttt{fast.py} (pruned K-graphs, graph extraction, selection score), \texttt{exp5.py}, \texttt{exp6.py} (experiments), \texttt{analyze5.py}, \texttt{analyze6.py}, \texttt{summarize56.py} (tables), \texttt{test\_prune.py} (equality check) and \texttt{exp5\_*.log}, \texttt{exp6\_*.log}. Data generation and evaluation are in \texttt{kg.py} and \texttt{exp\_common.py}.
+
+\begin{thebibliography}{99}
+\bibitem{kalofolias2016} V.~Kalofolias, ``How to learn a graph from smooth signals,'' in \emph{Proc. Int. Conf. Artif. Intell. Statist. (AISTATS)}, 2016, pp. 920--929.
+\bibitem{maretic2020} H.~P. Maretic and P.~Frossard, ``Graph Laplacian mixture model,'' \emph{IEEE Trans. Signal Inf. Process. Netw.}, vol.~6, pp. 261--270, 2020.
+\bibitem{araghi2019} H.~Araghi, M.~Sabbaqi, and M.~Babaie-Zadeh, ``K-graphs: An algorithm for graph signal clustering and multiple graph learning,'' \emph{IEEE Signal Process. Lett.}, vol.~26, no.~10, pp. 1486--1490, Oct. 2019.
+\bibitem{karaaslanli2022} A.~Karaaslanli and S.~Aviyente, ``Simultaneous graph signal clustering and graph learning,'' in \emph{Proc. Int. Conf. Mach. Learn. (ICML)}, 2022, pp. 10762--10772.
+\bibitem{hewai2022} Y.~He and H.-T. Wai, ``Online inference for mixture model of streaming graph signals with non-white excitation,'' arXiv:2207.14019, Jul. 2022 (preliminary version at ICASSP 2022).
+\bibitem{alizade2023} M.~H. Alizade, A.~Einizade, and J.~H. Giraldo, ``Kernel-based joint multiple graph learning and clustering of graph signals,'' arXiv:2310.19005, 2023.
+\bibitem{sculley2010} D.~Sculley, ``Web-scale $k$-means clustering,'' in \emph{Proc. Int. Conf. World Wide Web (WWW)}, 2010.
+\bibitem{arthur2007} D.~Arthur and S.~Vassilvitskii, ``$k$-means++: The advantages of careful seeding,'' in \emph{Proc. ACM-SIAM Symp. Discrete Algorithms (SODA)}, 2007.
+\bibitem{bessa2026} S.~Bessa, P.-E. Mazar{\'e}, G.~Szilvasy, H.~Touvron, D.~Picard, M.~Douze, and H.~J{\'e}gou, ``e-means: Outperforming k-means (in one-tenth the epochs),'' arXiv:2611.09501, Nov. 2026.
+% The three entries below were written from memory and must be checked against the original sources.
+\bibitem{elkan2003} C.~Elkan, ``Using the triangle inequality to accelerate $k$-means,'' in \emph{Proc. Int. Conf. Mach. Learn. (ICML)}, 2003, pp. 147--153.
+\bibitem{hamerly2010} G.~Hamerly, ``Making $k$-means even faster,'' in \emph{Proc. SIAM Int. Conf. Data Mining (SDM)}, 2010, pp. 130--140.
+\bibitem{kaufman1990} L.~Kaufman and P.~J. Rousseeuw, ``Clustering large applications (Program CLARA),'' in \emph{Finding Groups in Data}. New York: Wiley, 1990, ch.~3.
+\end{thebibliography}
+\end{document}
