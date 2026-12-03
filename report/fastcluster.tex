@@ -16,6 +16,8 @@
 \crefname{algorithm}{Algorithm}{Algorithms}\Crefname{algorithm}{Algorithm}{Algorithms}
 \crefformat{equation}{(#2#1#3)}
 \newtheorem{proposition}{Proposition}
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
 
 \newcommand{\bx}{\mathbf{x}}\newcommand{\bL}{\mathbf{L}}\newcommand{\bW}{\mathbf{W}}
 \newcommand{\bS}{\mathbf{S}}\newcommand{\bX}{\mathbf{X}}\newcommand{\bZ}{\mathbf{Z}}
@@ -32,7 +34,7 @@
 \maketitle
 
 \begin{abstract}
-Graph-signal clustering with one graph per cluster (K-graphs) alternates between assigning every signal to the graph on which it is smoothest and re-learning one Laplacian per cluster. Each epoch passes over all $N$ signals, and runs often need 10--20 epochs and fail on 5--20\% of initializations. We study three ways to accelerate it and combine them in a method we call \method{} (\emph{S}ubsample, \emph{PR}uned, \emph{A}nd \emph{R}estarts for \emph{K}-graphs), and test them on synthetic data ($m{=}30$ nodes, up to $10^6$ signals, 20 seeds). (i) A bound-based pruning of the assignment step, in the style of Hamerly's accelerated $k$-means, gives \emph{exactly} the labels and graphs of batch K-graphs; it saves only $1.4$--$1.5\times$ because the bounds are loose while the graphs still move. (ii) Learning on a $5\%$ subsample and refining on all data with pruning reaches the same accuracy as batch K-graphs ($\Delta\mathrm{CAR}$ indistinguishable from zero) in $3.0$--$5.2\times$ less time. (iii) Running a few starts on a $2$--$5\%$ subsample, selecting the best by a label-free objective and refining it, removed the initialization failures in the hardest setting ($0/20$ versus $5/20$ for batch, $+0.035$ CAR) at $1.7$--$2.5\times$ the speed, and up to $3.4\times$ at $N{=}10^6$. The gains grow with $N$ and are measured on one CPU core with synthetic data only. The subsample alone is faster than the warm start but offers no convergence guarantee on all data.
+Graph-signal clustering with one graph per cluster (K-graphs) alternates between assigning every signal to the graph on which it is smoothest and re-learning one Laplacian per cluster. Each epoch passes over all $N$ signals, and runs often need 10--20 epochs and fail on 5--20\% of initializations. We study three ways to accelerate it and combine them in a method we call \method{} (\emph{S}ubsample, \emph{PR}uned, \emph{A}nd \emph{R}estarts for \emph{K}-graphs), and test them on synthetic data ($m{=}30$ nodes, up to $10^6$ signals, 20 seeds). (i) A bound-based pruning of the assignment step, in the style of Hamerly's accelerated $k$-means, gives \emph{exactly} the labels and graphs of batch K-graphs; it saves only $1.4$--$1.5\times$ because the bounds are loose while the graphs still move. (ii) Learning on a $5\%$ subsample and refining on all data with pruning reaches the same accuracy as batch K-graphs ($\Delta\mathrm{CAR}$ indistinguishable from zero) in $3.0$--$5.2\times$ less time. (iii) Running a few starts on a $2$--$5\%$ subsample, selecting the best by a label-free objective and refining it, removed the initialization failures in the hardest setting ($0/20$ versus $5/20$ for batch, $+0.035$ CAR) at $1.7$--$2.5\times$ the speed, and up to $3.4\times$ at $N{=}10^6$. A short analysis shows why the subsample can be small: under a Gaussian model and a margin condition, the number of signals needed per cluster to reproduce the population assignment up to a given fraction scales like $m$ and does not depend on $N$; we confirm the predicted $n^{-1/2}$ rate in simulation. The gains grow with $N$ and are measured on one CPU core with synthetic data only. The subsample alone is faster than the warm start but offers no convergence guarantee on all data.
 \end{abstract}
 
 \section{Introduction}
@@ -40,7 +42,7 @@ K-graphs~\cite{araghi2019} clusters graph signals and learns one graph per clust
 
 Two simple ideas suggest themselves: use less data in the early epochs, and use that saving to try several initializations. A random subsample is a strong baseline for the first: learn the graphs on a small fraction of the signals and assign all signals once. We therefore treat subsampling as the baseline to beat, and ask how far a K-graphs run can be accelerated while (a) staying exact, (b) keeping the quality of a full-data fixed point, or (c) becoming more robust to initialization, measuring each separately.
 
-\textbf{Contributions.} (1) A pruning rule for the assignment step of K-graphs with a short proof that it preserves the labels (\cref{sec:prune}). (2) \method{}: a subsample warm start with pruned refinement on all data, and cheap restarts on the subsample selected by a label-free objective (\cref{sec:warm}). (3) A 20-seed evaluation against batch K-graphs, with paired confidence intervals, that separates what is exact, what is only fast, and what improves robustness (\cref{sec:exp}). We do \emph{not} claim novelty for the ingredients: bound-based pruning is classical for $k$-means~\cite{elkan2003,hamerly2010}, sampling for large clustering is classical~\cite{kaufman1990,sculley2010}, and restarts are standard. We did not find them applied to K-graphs, but our search was limited.
+\textbf{Contributions.} (1) A pruning rule for the assignment step of K-graphs with a short proof that it preserves the labels (\cref{sec:prune}). (2) \method{}: a subsample warm start with pruned refinement on all data, and cheap restarts on the subsample selected by a label-free objective (\cref{sec:warm}). (3) A sample-complexity result (\cref{sec:theory}): the subsample size needed to reproduce the assignment of the population graphs is independent of $N$, with a proof and a simulation that confirms its rate. (4) A 20-seed evaluation against batch K-graphs, with paired confidence intervals, that separates what is exact, what is only fast, and what improves robustness (\cref{sec:exp}). We do \emph{not} claim novelty for the ingredients: bound-based pruning is classical for $k$-means~\cite{elkan2003,hamerly2010}, sampling for large clustering is classical~\cite{kaufman1990,sculley2010}, and restarts are standard. We did not find them applied to K-graphs, but our search was limited.
 
 \section{Background}
 Let $\bL_k$ be the Laplacian learned for cluster $k$ and $\mathbf M_k=\bL_k/\tr(\bL_k)$. K-graphs assigns
@@ -117,6 +119,66 @@ Initialization failures are common (5--20\% in our settings). We run $r$ starts 
 \end{algorithm}
 
 
+\section{Sample Complexity of the Subsample}\label{sec:theory}
+Why can the subsample be so small? We give a sufficient condition and then check its rate. Throughout, $\GL$ is the exact minimizer of the strongly convex program that the solver of \cref{sec:prune} iterates on,
+\begin{equation}\label{eq:gl}
+w_{\bS}=\arg\min_{w\ge0}\; 2z(\bS)^\top w-\alpha\mathbf 1^\top\log d(w)+\beta\|w\|_2^2,
+\end{equation}
+where $d(w)$ are the node degrees and $z(\bS)_{ij}=S_{ii}+S_{jj}-2S_{ij}$. Write $\mathbf M(\bS)=\bL(w_{\bS})/\tr\bL(w_{\bS})$.
+
+\begin{proposition}[stability of graph learning]\label{prop:stab}
+For symmetric $\bS,\bS'$, $\|w_{\bS}-w_{\bS'}\|_2\le(\sqrt2\,m/\beta)\|\bS-\bS'\|_2$. If $\tr\bL(w_{\bS}),\tr\bL(w_{\bS'})\ge\tau>0$, then $\|\mathbf M(\bS)-\mathbf M(\bS')\|_2\le\Lambda_{\mathrm{th}}\|\bS-\bS'\|_2$ with $\Lambda_{\mathrm{th}}=\sqrt2\,m\,(2\sqrt{m-1}+\sqrt2\,m)/(\beta\tau)$.
+\end{proposition}
+\begin{IEEEproof}
+Write the objective as $2z^\top w+h(w)$; $h$ is $2\beta$-strongly convex because of the quadratic term. For minimizers $w,w'$ belonging to $z,z'$, adding the two first-order optimality conditions gives $\langle\nabla h(w)-\nabla h(w'),w-w'\rangle\le2\langle z-z',w'-w\rangle$, and strong monotonicity bounds the left side below by $2\beta\|w-w'\|^2$, so $\|w-w'\|\le\|z-z'\|/\beta$. Each entry of $z(\bS)-z(\bS')$ equals $(e_i-e_j)^\top(\bS-\bS')(e_i-e_j)$ and is at most $2\|\bS-\bS'\|_2$ in modulus, so $\|z-z'\|_2\le\sqrt2\,m\|\bS-\bS'\|_2$. For the Laplacians, $\|\bL(\Delta)\|_2\le2\max_i\sum_j|\Delta_{ij}|\le2\sqrt{m-1}\|\Delta\|_2$, and $|\tr\bL(w)-\tr\bL(w')|\le\sqrt2\,m\|w-w'\|_2$. With $t=\tr\bL(w)$, $t'=\tr\bL(w')$ and $\|\bL'\|_2\le t'$, $\|\mathbf M-\mathbf M'\|_2\le(\|\bL-\bL'\|_2+|t-t'|)/t$, and combining the bounds gives the claim.
+\end{IEEEproof}
+
+\textbf{Setting.} Cluster $k$ has signals $\bx\sim\mathcal N(0,\Sigma_k)$, the population graphs are $\mathbf M_k^\star=\mathbf M(\Sigma_k)$, and $a^\star(\bx)=\arg\min_k\bx^\top\mathbf M_k^\star\bx$. The subsample contains, for each $k$, $n_k\ge n_{\min}$ independent signals of cluster $k$ with correct labels (conditional on the cluster sizes); $\hat\bS_k$ is their uncentered second moment, $\hat{\mathbf M}_k=\mathbf M(\hat\bS_k)$ and $\hat a(\bx)=\arg\min_k\bx^\top\hat{\mathbf M}_k\bx$. Let $g(\bx)$ be the gap between the second smallest and the smallest population cost. We assume a margin condition: for some $\kappa,\gamma>0$ and all $t\ge0$, $\mathbb P_{\bx}\big(g(\bx)\le t\|\bx\|^2\big)\le\kappa t^\gamma$.
+
+\begin{theorem}[assignment error from a finite subsample]\label{thm:main}
+Let $\Lambda$ be a Lipschitz constant of $\bS\mapsto\mathbf M(\bS)$ in spectral norm around each $\Sigma_k$ (\cref{prop:stab} provides $\Lambda_{\mathrm{th}}$), $\bar\sigma=\max_k\|\Sigma_k\|_2$, and $u>0$. There is an absolute constant $C$ such that, with probability at least $1-2Ke^{-u}$ over the subsample,
+\begin{equation}
+\mathbb P_{\bx}\big(\hat a(\bx)\ne a^\star(\bx)\big)\le\kappa\,(2\delta_n)^\gamma,
+\end{equation}
+where $\delta_n=\Lambda C\bar\sigma\big(\sqrt{(m+u)/n_{\min}}+(m+u)/n_{\min}\big)$.
+\end{theorem}
+\begin{IEEEproof}
+For Gaussian signals, $\|\hat\bS_k-\Sigma_k\|_2\le C\bar\sigma\big(\sqrt{(m+u)/n_k}+(m+u)/n_k\big)$ with probability at least $1-2e^{-u}$ \cite{vershynin2018}; a union bound over $k$ and the Lipschitz property give $\|\hat{\mathbf M}_k-\mathbf M_k^\star\|_2\le\delta_n$ for all $k$. Then every cost satisfies $|\hat c_j(\bx)-c_j^\star(\bx)|\le\delta_n\|\bx\|^2$. If $\hat a(\bx)=b\ne a=a^\star(\bx)$, then $\hat c_b\le\hat c_a$ gives $c^\star_b-c^\star_a\le2\delta_n\|\bx\|^2$, hence $g(\bx)\le2\delta_n\|\bx\|^2$, and the margin condition bounds the probability of this event.
+\end{IEEEproof}
+
+\begin{corollary}[subsample size does not depend on $N$]\label{cor:size}
+Let $\rho\in(0,1)$. If $n_{\min}\ge(m+u)\max\{1,(4\Lambda C\bar\sigma)^2(\kappa/\rho)^{2/\gamma}\}$, then with probability at least $1-2Ke^{-u}$ the two assignments differ on at most a fraction $\rho$ of the population, and the label accuracies satisfy $|\mathrm{CAR}(\hat a)-\mathrm{CAR}(a^\star)|\le\rho$.
+\end{corollary}
+The requirement grows linearly in $m$ and does not involve $N$. The subsample phase therefore costs $O(n_{\min}Km^2)$ per epoch, whereas the full-data epochs cost $O(NKm^2)$, so the advantage of learning on a subsample grows in proportion to $N$, consistent with the larger speed-ups at $N=10^6$ in \cref{sec:exp}. For the contamination of labels by other clusters at rate $\eta$, one expects an additional bias of order $\Lambda\bar\sigma\eta$ in $\delta_n$; we state this only as a heuristic, since errors of K-graphs labels are not independent of the signals.
+
+\textbf{Simulation.} We checked the statement in the setting of A1 ($m{=}30$, $K{=}5$, 15\,dB) with 20 random draws of the five graphs. $\Sigma_k=\bL_k^\dagger+\sigma^2\mathbf I$ is known exactly, so $\mathbf M^\star_k$ comes from \cref{eq:gl} on $\Sigma_k$. For $n=100,\dots,25600$ correctly-labelled signals per cluster (5 repeats), we measured $\delta=\max_k\|\hat{\mathbf M}_k-\mathbf M_k^\star\|_2$ and the disagreement $D$ with $a^\star$ on $5\cdot10^4$ test signals (\cref{fig:theory}). The slopes of $\log\epsilon$, $\log\delta$ and $\log D$ against $\log n$ are $-0.51$, $-0.50$ and $-0.50$ (95\% intervals within $\pm0.01$), which is the rate of \cref{thm:main} with $\gamma=1$: on the data $\mathbb P(g\le t\|\bx\|^2)\approx45\,t$ for $t\le0.005$, and $D$ is proportional to $\delta$ (slope $1.03$). The deterministic inequality $D\le\mathbb P(g\le2\delta\|\bx\|^2)$ at the heart of the proof held in all $900$ runs.
+
+The bound is valid but conservative. The measured Lipschitz constant is at most $0.006$ while $\Lambda_{\mathrm{th}}=10.5$ (with $\tau=43$), about $1.8\cdot10^3$ times larger, and at $n=25600$ the bound is $0.066$ against $D=0.002$. The rate is what the result predicts well, not the constant. In absolute terms the cost of estimating the graphs from few signals is small: relative to the population assignment (CAR $0.9233$), $n=400$ signals per cluster lose $0.0017$ CAR and $n=1600$ lose $0.0004$. This agrees with the experiments of \cref{sec:exp}: in A1 the $2\%$ subsample ($\approx400$ signals per cluster) reaches CAR $0.922$ in the runs that do not fail, against $0.923$ for batch K-graphs, and its lower mean CAR comes from $2$ failed initializations in $20$. The remaining difficulty is therefore the unsupervised part (initialization and label errors), which the theorem assumes away and which restarts address.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}
+\begin{loglogaxis}[name=a, width=0.46\textwidth, height=4.8cm, xlabel={signals per cluster $n$}, ylabel={$\delta=\max_k\|\hat{\mathbf M}_k-\mathbf M_k^\star\|_2$},
+  grid=major, grid style={gray!25}, font=\footnotesize, legend pos=south west, legend style={font=\scriptsize, draw=none, fill=white, fill opacity=0.8}]
+\addplot[blue!70!black, thick, mark=*, mark size=1.4pt] coordinates {(100,0.011283) (200,0.0080116) (400,0.005782) (800,0.0041624) (1600,0.0029384) (3200,0.0020631) (6400,0.0014469) (12800,0.0010475) (25600,0.0007202)};
+\addlegendentry{measured (median of 20 draws)}
+\addplot[black, dashed] coordinates {(100,0.011283) (25600,0.000705)};
+\addlegendentry{slope $-1/2$}
+\end{loglogaxis}
+\begin{loglogaxis}[at={(a.east)}, anchor=west, xshift=1.6cm, width=0.46\textwidth, height=4.8cm, xlabel={signals per cluster $n$}, ylabel={fraction of test signals},
+  grid=major, grid style={gray!25}, font=\footnotesize, legend columns=2, legend style={at={(0.5,-0.32)}, anchor=north, font=\scriptsize, draw=none, /tikz/every even column/.append style={column sep=6pt}}]
+\addplot[red!70!black, thick, mark=square*, mark size=1.4pt] coordinates {(100,0.03146) (200,0.02194) (400,0.01567) (800,0.01083) (1600,0.0079) (3200,0.00535) (6400,0.00389) (12800,0.0026) (25600,0.00188)};
+\addlegendentry{disagreement $D$}
+\addplot[blue!70!black, thick, mark=triangle*, mark size=1.6pt] coordinates {(100,0.9175) (200,0.69778) (400,0.48221) (800,0.34104) (1600,0.2435) (3200,0.17667) (6400,0.12668) (12800,0.09708) (25600,0.06633)};
+\addlegendentry{bound $\mathbb P(g\le2\delta\|\bx\|^2)$}
+\addplot[black, dashed] coordinates {(100,0.03146) (25600,0.001966)};
+\addlegendentry{slope $-1/2$}
+\end{loglogaxis}
+\end{tikzpicture}
+\caption{Simulation of \cref{thm:main} in the setting of A1. Left: the error of the learned normalized Laplacians decays as $n^{-1/2}$. Right: the disagreement with the population assignment decays at the same rate and stays below the bound used in the proof (bound saturates near 1 for small $n$).}
+\label{fig:theory}
+\end{figure*}
+
 \section{Experiments}\label{sec:exp}
 \textbf{Setup.} We use synthetic Gaussian smooth signals on random $5$-NN graphs, $m{=}30$, with the initial statistics of each cluster computed from $100$ randomly chosen signals; A1: $N{=}10^5$, $K{=}5$, 15\,dB; B: $N{=}2{\cdot}10^5$, $K{=}8$, 10\,dB; A2: $N{=}10^6$, $K{=}5$, 15\,dB. A1 and B use seeds 100--119, A2 seeds 100--105. The accuracy (CAR) is the best-permutation label agreement of an assignment with polished graphs; the oracle ceilings (CAR when the true graphs assign the signals) are $0.938$, $0.888$ and $0.938$, and a run \emph{fails} if its CAR is below $0.95$ of the ceiling. Time is the median wall-clock time on one CPU core in NumPy and excludes evaluation; speed-up is the median per-seed ratio to batch K-graphs with tolerance $10^{-4}$, and $\Delta$CAR is the paired mean difference with a $90\%$ bootstrap interval. The subsample row includes one assignment pass over all data. Rows come from two runs (\texttt{exp5.py}, \texttt{exp6.py}), each with its own batch reference, whose run time varied by about $15\%$ between runs.
 
@@ -153,7 +215,7 @@ Initialization failures are common (5--20\% in our settings). We run $r$ starts 
 Exact pruning is the safe component but small. Most of the speed-up comes from using less data in the early epochs, and subsampling does that more cheaply than anything else we tried when the data are i.i.d. and in memory. The recipe is most useful when one needs both a full-data fixed point and robustness to initialization. Limitations: all data are synthetic and generated from the assumed model; $m{=}30$; one CPU core and NumPy, where Python overhead inflates the share of graph learning at small $m$; the A2 cell has only 6 seeds and one failing seed; subsample size and $r$ were not tuned and the selection score is computed on the subsample that trained the run; a random subsample can lose small or imbalanced clusters; the pruning bound uses a global $\delta$ (a per-cluster bound as in Elkan's algorithm would be tighter at higher memory cost); and we ran no multi-core, GPU or real-data experiment. Natural next steps are per-cluster bounds, $k$-means++-style seeding~\cite{arthur2007} as a cheaper alternative to restarts, a GPU implementation, and real data such as fMRI or financial signals.
 
 \section{Reproducibility}
-Code and logs are in \texttt{codes/}: \texttt{fast.py} (pruned K-graphs, graph extraction, selection score), \texttt{exp5.py}, \texttt{exp6.py} (experiments), \texttt{analyze5.py}, \texttt{analyze6.py}, \texttt{summarize56.py} (tables), \texttt{test\_prune.py} (equality check) and \texttt{exp5\_*.log}, \texttt{exp6\_*.log}. Data generation and evaluation are in \texttt{kg.py} and \texttt{exp\_common.py}.
+Code and logs are in \texttt{codes/}: \texttt{fast.py} (pruned K-graphs, graph extraction, selection score), \texttt{exp5.py}, \texttt{exp6.py} (experiments), \texttt{analyze5.py}, \texttt{analyze6.py}, \texttt{summarize56.py} (tables), \texttt{test\_prune.py} (equality check), \texttt{theory.py}, \texttt{analyze\_theory.py} and \texttt{theory.log} (\cref{sec:theory}) and \texttt{exp5\_*.log}, \texttt{exp6\_*.log}. Data generation and evaluation are in \texttt{kg.py} and \texttt{exp\_common.py}.
 
 \begin{thebibliography}{99}
 \bibitem{kalofolias2016} V.~Kalofolias, ``How to learn a graph from smooth signals,'' in \emph{Proc. Int. Conf. Artif. Intell. Statist. (AISTATS)}, 2016, pp. 920--929.
@@ -164,7 +226,8 @@ Code and logs are in \texttt{codes/}: \texttt{fast.py} (pruned K-graphs, graph e
 \bibitem{alizade2023} M.~H. Alizade, A.~Einizade, and J.~H. Giraldo, ``Kernel-based joint multiple graph learning and clustering of graph signals,'' arXiv:2310.19005, 2023.
 \bibitem{sculley2010} D.~Sculley, ``Web-scale $k$-means clustering,'' in \emph{Proc. Int. Conf. World Wide Web (WWW)}, 2010.
 \bibitem{arthur2007} D.~Arthur and S.~Vassilvitskii, ``$k$-means++: The advantages of careful seeding,'' in \emph{Proc. ACM-SIAM Symp. Discrete Algorithms (SODA)}, 2007.
-% The three entries below were written from memory and must be checked against the original sources.
+% The entries below were written from memory and must be checked against the original sources.
+\bibitem{vershynin2018} R.~Vershynin, \emph{High-Dimensional Probability: An Introduction with Applications in Data Science}. Cambridge, U.K.: Cambridge Univ. Press, 2018.
 \bibitem{elkan2003} C.~Elkan, ``Using the triangle inequality to accelerate $k$-means,'' in \emph{Proc. Int. Conf. Mach. Learn. (ICML)}, 2003, pp. 147--153.
 \bibitem{hamerly2010} G.~Hamerly, ``Making $k$-means even faster,'' in \emph{Proc. SIAM Int. Conf. Data Mining (SDM)}, 2010, pp. 130--140.
 \bibitem{kaufman1990} L.~Kaufman and P.~J. Rousseeuw, ``Clustering large applications (Program CLARA),'' in \emph{Finding Groups in Data}. New York: Wiley, 1990, ch.~3.
