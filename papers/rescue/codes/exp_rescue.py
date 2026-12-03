@@ -28,8 +28,8 @@ def run_method(name, pr, orc, K=None, alpha=None, nu=1.0, a=5.0, tol=1e-4):
     with np.errstate(all="ignore"):
         if name == "IMAT":
             R = imat(pr, alpha=alpha, maxit=300, stop_rel=tol, track=False); st, pp = R.info["stopped"], R.info["stop_pairs"]
-        elif name in ("T2", "T2+CG", "RESCUE"):
-            R = rescue(pr, nu=nu, a=a, do_prune=(name == "RESCUE"), use_cg=(name != "T2")); st, pp = R.info["stopped"], R.info["pairs"]
+        elif name in ("thr", "thr+CG", "RESCUE"):
+            R = rescue(pr, nu=nu, a=a, do_prune=(name == "RESCUE"), use_cg=(name != "thr")); st, pp = R.info["stopped"], R.info["pairs"]
         else:   # CGIHT-R / HTP with the exact (or mis-specified) K and the true sigma in the discrepancy stop
             R = run_baseline({"CGIHT-R": "cgiht_r", "HTP": "htp"}[name], pr, maxit=150, K=K, stop_sigma=pr.sigma); st, pp = R.info["stopped"], R.info["stop_pairs"]
     return dict(ok=bool(bool(st) and gap(pr, R.c, orc) <= GAP_OK), pairs=float(pp), gap=float(gap(pr, R.c, orc)), stopped=bool(st))
@@ -54,13 +54,13 @@ def main_table():
         for L in LEVELS:
             al, tl = tune_alpha(kw, L); cell = {}
             probs = [(make_problem(noise_snr_db=L, seed=s, **kw)) for s in TEST]; orcs = [oracle_snr(p) for p in probs]
-            for m in ("IMAT", "T2", "T2+CG", "RESCUE", "CGIHT-R", "HTP"):
+            for m in ("IMAT", "thr", "thr+CG", "RESCUE", "CGIHT-R", "HTP"):
                 rows = [run_method(m, p, o, K=K, alpha=al, tol=tl) for p, o in zip(probs, orcs)]; cell[m] = dict(summarize(rows), rows=rows)
             for f in (0.75, 1.25, 1.5):
                 Kh = max(int(round(f * K)), 1)
                 rows = [run_method("CGIHT-R", p, o, K=Kh) for p, o in zip(probs, orcs)]; cell[f"CGIHT-R x{f}"] = dict(summarize(rows), rows=rows)
             cell["alpha"] = al; cell["tol"] = tl; out[f"{sn}|{L}"] = cell
-            print(sn[:22], L, {m: (round(cell[m]['success'], 2), cell[m]['med_pairs']) for m in ("IMAT", "T2+CG", "RESCUE", "CGIHT-R")}, flush=True)
+            print(sn[:22], L, {m: (round(cell[m]['success'], 2), cell[m]['med_pairs']) for m in ("IMAT", "thr+CG", "RESCUE", "CGIHT-R")}, flush=True)
     return out
 
 

@@ -1,6 +1,6 @@
 # RESCUE (مقاله‌ی IEEE TSP)
 
-مقاله‌ی RESCUE به‌صورت مستقل: **T2 + CG + stop_rel + هرس (اختیاری با فلگ)**، IMAT خالص (λ=1) فقط به‌عنوان مقایسه.
+مقاله‌ی RESCUE به‌صورت مستقل: **آستانه‌ی وابسته به باقی‌مانده + CG + stop_rel + هرس (اختیاری با فلگ)**، IMAT خالص (λ=1) فقط به‌عنوان مقایسه.
 در متن هیچ اشاره‌ای به IMAT-R، گام Richardson، MAD یا آدرس کد نیست (طبق خواسته).
 
 ## ۱. ساختار پوشه
@@ -34,7 +34,7 @@ latexmk -C                   # پاک کردن فایل‌های جانبی
 |---|---|---|
 | II مدل و هزینه (جفت تبدیل) | تولید مسئله، شمارش جفت‌ها | `core.py`: `Problem`, `make_problem` |
 | II IMAT / Algorithm 1 | IMAT خالص (λ=1، آستانه‌ی نمایی) | `rescue.py`: `imat` |
-| III-A ترم T2 | آستانه‌ی وابسته به باقی‌مانده | `rescue.py`: `rescue_core` (متغیر `kappa`) |
+| III-A آستانه‌ی وابسته به باقی‌مانده | آستانه‌ی وابسته به باقی‌مانده | `rescue.py`: `rescue_core` (متغیر `kappa`) |
 | III-B CG روی ساپورت | CG وقتی ساپورت تکرار شد | `core.py`: `cg_support`؛ استفاده در `rescue_core` |
 | III-C توقف `stop_rel` | تغییر نسبی ضرایب < 0.01 | `rescue_core` (پایان حلقه) |
 | III-D هرس / Algorithm 3 | هرس دسته‌ای + هرس دقیق با آزمون F | `rescue.py`: `prune` |
@@ -42,7 +42,7 @@ latexmk -C                   # پاک کردن فایل‌های جانبی
 | IV تحلیل | قضیه‌ها (فقط نظری) | کدی ندارد |
 | VI-A سناریوها | تعریف S1a…S4 | `scenarios.py` (+ `make_problem`) |
 | VI-C مقایسه‌ی اصلی | IMAT تنظیم‌شده، RESCUE، HTP، CGIHT-R | `exp_rescue.py`: `main_table`؛ خط‌پایه‌ها در `baselines.py` |
-| VI-D ablation | T2، T2+CG، RESCUE | `exp_rescue.py` (`run_method`) |
+| VI-D ablation | آستانه (`thr`)، آستانه+CG (`thr+CG`)، RESCUE | `exp_rescue.py` (`run_method`) |
 | VI-E K نامعلوم | CGIHT-R با K غلط | `exp_rescue.py`: `main_table` |
 | VI-F پارامتر ν | | `exp_rescue.py`: `nu_scan` |
 | VI-G ثابت هرس a | ۱۱ جفت (N,K) | `exp_rescue.py`: `grid_scan` |
@@ -56,7 +56,7 @@ from core import make_problem
 from rescue import rescue
 pr = make_problem(N=1024, K=30, p=0.3, noise_snr_db=20, seed=0)
 R = rescue(pr)                    # با هرس (پیش‌فرض)
-R = rescue(pr, do_prune=False)    # بدون هرس: T2 + CG + stop
+R = rescue(pr, do_prune=False)    # بدون هرس: آستانه + CG + stop
 R.c, R.info["stopped"], R.info["pairs"]
 ```
 (از داخل `codes/` اجرا کن، یا `PYTHONPATH=codes`.)

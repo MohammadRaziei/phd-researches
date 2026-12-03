@@ -1,4 +1,4 @@
-"""IMAT (as published: fixed step, exponential threshold) and RESCUE = residual-scaled threshold (T2) + conjugate gradients on a repeated support
+"""IMAT (as published: fixed step, exponential threshold) and RESCUE = residual-scaled threshold + conjugate gradients on a repeated support
 + relative-change stop + backward pruning.  Neither needs K or sigma.  Cost unit: transform pairs (core.Problem counts every call)."""
 import numpy as np
 from core import Result, cg_support
@@ -22,7 +22,7 @@ def imat(prob, lam=1.0, alpha=0.1, t0frac=0.9, maxit=300, target_db=None, stop_r
 
 
 def rescue_core(prob, nu=1.0, lam=1.0, tol=0.01, ncg=30, xi=1e-3, maxit=150, target_db=None, track=True, use_cg=True):
-    """T2 + CG + stop_rel, no pruning.
+    """Residual-scaled threshold + CG + stop_rel, no pruning.
     tau_k = nu sqrt(2 ln N) lam sqrt((1-p)/N) ||r_{k-1}||;  when the support repeats, CG on F_S c = A_S^T y (at most ncg steps, relative tolerance xi)."""
     N = prob.N; prob.pairs = 0.0
     c = np.zeros(N); S = np.zeros(N, bool); stable, solved, bfull = 0, False, None
@@ -88,7 +88,7 @@ def prune(prob, c, a=5.0, tol=1e-9, ncg=80, fmax=60.0):
 
 def rescue(prob, nu=1.0, lam=1.0, tol=0.01, a=5.0, maxit=150, do_prune=True, use_cg=True):
     """RESCUE with the fixed defaults nu = 1, lam = 1.0, tol = 0.01, a = 5: no K, no sigma, no per-problem tuning.
-    do_prune=False skips the pruning (T2 + CG + stop only); everything else is unchanged.
+    do_prune=False skips the pruning (residual-scaled threshold + CG + stop only); everything else is unchanged.
     Returns a Result with .c, .info['stopped'], .info['pairs'] (total transform pairs including pruning), .info['n_batch'], .info['n_exact']."""
     R = rescue_core(prob, nu=nu, lam=lam, tol=tol, maxit=maxit, track=False, use_cg=use_cg)
     info = R.info; info.update(n_batch=0, n_exact=0, pairs=info["stop_pairs"])

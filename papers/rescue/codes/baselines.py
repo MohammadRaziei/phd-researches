@@ -4,7 +4,7 @@ NIHT, HTP, CGIHT, CGIHT restarted: Blanchard, Tanner, Wei, "CGIHT: Conjugate gra
 sensing and matrix completion", Inf. Inference 2015, Algs. 6, 7, 1, 2 (written from the pseudo-code of that paper).
 AMP: Donoho, Maleki, Montanari, PNAS 2009, soft threshold  tau_t = theta * ||z_t|| / sqrt(m)  (residual-proportional, the standard AMP rule).
 
-All of them need the sparsity K (AMP needs theta instead); IMAT / T2 do not. Every call of A / At / Fmv adds its half / half / one pair to
+All of them need the sparsity K (AMP needs theta instead); IMAT / RESCUE do not. Every call of A / At / Fmv adds its half / half / one pair to
 prob.pairs, so the costs below are counted, not estimated.  Each run appends (pairs, SNR) after every iteration and can stop at target_db.
 Not the original NIHT step-size safeguard: Alg. 6 of the CGIHT paper (no safeguard when the support changes) is implemented."""
 import numpy as np

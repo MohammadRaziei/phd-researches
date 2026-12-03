@@ -169,7 +169,7 @@ We keep the setting of \cref{eq:model} and ask for an iteration that (1) does no
 %=====================================================================
 RESCUE replaces the clock of IMAT by a threshold driven by the residual (\cref{sec:ing1}), solves the least-squares problem on the support with conjugate gradients when it repeats (\cref{sec:ing2}), stops on the relative change of the coefficients (\cref{sec:stop}) and, optionally, prunes the final support (\cref{sec:prune}); a Boolean flag switches the pruning on or off. \Cref{alg:rescue} gives the procedure, \cref{alg:prune} the pruning and \cref{fig:blocks} compares the structure with IMAT.
 
-\subsection{Ingredient 1: A Threshold Driven by the Residual (T2)}\label{sec:ing1}
+\subsection{Ingredient 1: A Threshold Driven by the Residual}\label{sec:ing1}
 \emph{Where the leakage comes from.} Consider an iterate $\bm{c}$ with coefficient error $\bm{\varepsilon}=\bm{c}^\star-\bm{c}$ and put $\bm{e}=\bm{\Psi}\bm{\varepsilon}$. For this derivation let $\bm{H}=\bm{I}$ and $\bm{w}=\bm{0}$, so that $\bm{A}=\bm{M}\bm{\Psi}$ and $\bm{r}=\bm{y}-\bm{A}\bm{c}=\bm{M}\bm{e}$. Since $\bm{M}^2=\bm{M}=\bm{M}^\hermition$, the gradient is $\bm{A}^\hermition\bm{r}=\bm{\Psi}^\hermition\bm{M}\bm{e}$, and for a coefficient index $j$ outside the support of $\bm{\varepsilon}$ we have $(\bm{\Psi}^\hermition\bm{e})_j=\varepsilon_j=0$. Subtracting $p$ times this zero,
 \begin{equation}\label{eq:leak}
 (\bm{A}^\hermition\bm{r})_j=\sum_t\omega_t\,\conj{\Psi_{tj}}\,e_t=\sum_t(\omega_t-p)\,\conj{\Psi_{tj}}\,e_t .
@@ -196,7 +196,7 @@ For $j\ge1$, $\Psi_{tj}=\sqrt{2/N}\cos(\pi j(2t+1)/(2N))$, and $2\cos^2\theta=1+
 \tau_i=\nu\,\sqrt{2\ln N}\;\lambda\,\sqrt{\frac{1-p}{N}}\;\norm{\bm{r}_{i-1}}=\lambda\,\kappa_\nu\norm{\bm{r}_{i-1}},\qquad
 \kappa_\nu=\nu\kappa_1,\quad \kappa_1=\sqrt{\frac{2(1-p)\ln N}{N}},
 \end{equation}
-where $\nu>0$ is the only free parameter of the threshold; we call this rule T2. The threshold falls when the residual falls, so the schedule follows the progress of the iteration instead of the iteration counter. Estimating the noise level from the residual norm is also the device used in approximate message passing \cite{donoho-2009-message-passing,mousavi-2013-parameterless}. This is a heuristic motivation: the leakage is not exactly Gaussian, its terms depend on the iterate, and $w_j$ is only approximately one. With noisy data the residual contains the noise as well, which raises the threshold; the experiments below include noise. The constant $\sqrt{2\ln N}$ is that of real Gaussian noise and was derived for a real transform such as the DCT.
+where $\nu>0$ is the only free parameter of the threshold; we call this the residual-scaled threshold. The threshold falls when the residual falls, so the schedule follows the progress of the iteration instead of the iteration counter. Estimating the noise level from the residual norm is also the device used in approximate message passing \cite{donoho-2009-message-passing,mousavi-2013-parameterless}. This is a heuristic motivation: the leakage is not exactly Gaussian, its terms depend on the iterate, and $w_j$ is only approximately one. With noisy data the residual contains the noise as well, which raises the threshold; the experiments below include noise. The constant $\sqrt{2\ln N}$ is that of real Gaussian noise and was derived for a real transform such as the DCT.
 
 \subsection{Ingredient 2: Conjugate Gradients on the Identified Support}\label{sec:ing2}
 Let $S_i$ be the support after thresholding. Between two changes of $S_i$ the iteration acts only on the coefficients in $S_i$ (\cref{lem:linear}), and its fixed point is the least-squares solution on $S_i$, i.e.\ the solution of the normal equations
@@ -246,7 +246,7 @@ The residual sum of squares needs no further transform: if $\bm r=\bm A_S^\hermi
 \State $\bm{c}_0\gets \bm{0}$, \quad $S_0\gets\emptyset$, \quad $\kappa_\nu\gets\nu\sqrt{2(1-p)\ln N/N}$
 \For{$i=1,2,\dots$}
   \State $\bm{r}\gets \bm{y}-\bm{A}\bm{c}_{i-1}$
-  \State $\tau_i\gets\lambda\,\kappa_\nu\,\norm{\bm{r}}$ \Comment{T2: closed loop}
+  \State $\tau_i\gets\lambda\,\kappa_\nu\,\norm{\bm{r}}$ \Comment{closed loop}
   \State $\bm{c}_i\gets\Hs_{\tau_i}\!\big(\bm{c}_{i-1}+\lambda\bm{A}^\hermition \bm{r}\big)$, \quad $S_i\gets\supp(\bm c_i)$
   \If{$S_i=S_{i-1}$ \textbf{and} not yet solved on $S_i$}
     \State $(\bm{c}_i)_{S_i}\gets\mathrm{CG}\big(\bm{F}_{S_i},\,\bm{A}_{S_i}^\hermition\bm{y},\,(\bm{c}_i)_{S_i},\,n_{\mathrm{CG}}\big)$ \Comment{CG}
@@ -320,7 +320,7 @@ The residual sum of squares needs no further transform: if $\bm r=\bm A_S^\hermi
 \end{figure}
 
 \begin{remark}[pruning is optional]\label{rem:flag}
-The pruning is the most expensive part of RESCUE (about $3.4$ times the transform pairs of the other three parts together, \cref{sec:exp-ablation}), and its gain depends on the noise: small at 40 and 20\,dB, large at 10\,dB. \Cref{alg:rescue} therefore takes a flag $\mathrm{prune}$. With $\mathrm{prune}=\text{false}$ the method is T2 + CG + relative-change stop, still without $K$ and $\sigma$, at a median of 13.5 to 18.5 transform pairs; with $\mathrm{prune}=\text{true}$ (the default, and the setting used for ``RESCUE'' in all tables) the final support is also tested. The flag is the only switch; no other constant changes with it.
+The pruning is the most expensive part of RESCUE (about $3.4$ times the transform pairs of the other three parts together, \cref{sec:exp-ablation}), and its gain depends on the noise: small at 40 and 20\,dB, large at 10\,dB. \Cref{alg:rescue} therefore takes a flag $\mathrm{prune}$. With $\mathrm{prune}=\text{false}$ the method is residual-scaled threshold + CG + relative-change stop, still without $K$ and $\sigma$, at a median of 13.5 to 18.5 transform pairs; with $\mathrm{prune}=\text{true}$ (the default, and the setting used for ``RESCUE'' in all tables) the final support is also tested. The flag is the only switch; no other constant changes with it.
 \end{remark}
 
 \begin{remark}[no sparsity information is used]\label{rem:noK}
@@ -469,7 +469,7 @@ S4 & 30 & 0.4 & flat & random in pass band & Bernoulli & low-pass, $0.35N$ \\
   \item \textbf{RESCUE}: \cref{alg:rescue}, with $\nu=1$, $\lambda=1$, $\epsilon_{\mathrm{stop}}=0.01$, $a=5$, at most 150 iterations. Nothing is tuned.
   \item \textbf{IMAT (tuned)}: \cref{alg:imat} with $\lambda=1$ and $T_0=0.9\max_j|u_{1,j}|$ from the first gradient, at most 300 iterations. For \emph{each scenario and each noise level} the decay $\alpha\in\{0.05,0.07,0.1,0.14,0.2,0.28,0.4,0.57,0.8\}$ and the stopping tolerance on the relative change of the iterate, in $\{10^{-4},10^{-3},10^{-2}\}$, were chosen on the tuning seeds for the highest success and then the lowest median cost. This gives IMAT knowledge of the scenario and of the noise level that RESCUE does not have.
   \item \textbf{HTP} and \textbf{CGIHT-R}: hard thresholding pursuit \cite{foucart-2011-htp} and restarted CGIHT \cite{blanchard-2015-cgiht}, given the exact $K$ and the exact noise level $\sigma$; they stop when $\norm{\bm r}\le1.1\,\sigma\sqrt{m-K}$. With a wrong $\hat K$ they are run with $\hat K=0.75K$, $1.25K$ and $1.5K$.
-  \item \textbf{Ablation}: ``T2 + stop'' (no CG, no pruning), ``T2 + CG + stop'' (prune flag off), and RESCUE (prune flag on).
+  \item \textbf{Ablation}: ``threshold + stop'' (no CG, no pruning), ``threshold + CG + stop'' (prune flag off), and RESCUE (prune flag on).
 \end{itemize}
 
 \subsection{Main Comparison}\label{sec:exp-main}
@@ -486,7 +486,7 @@ S4 & 30 & 0.4 & flat & random in pass band & Bernoulli & low-pass, $0.35N$ \\
 \paragraph*{About the 3\,dB criterion.} HTP and CGIHT-R stop on a discrepancy rule and finish typically at the edge of the 3\,dB window (the median gap of CGIHT-R with the exact $K$ is 3.5\,dB). With a window of 6\,dB the pooled success is 88.1\% for RESCUE, 64.4\% for IMAT, 81.5\% for HTP and 71.1\% for CGIHT-R, so the ranking is unchanged but the distance between RESCUE and HTP is smaller.
 
 \subsection{Ablation of the Four Parts}\label{sec:exp-ablation}
-\Cref{tab:abl} adds the parts one at a time. The threshold T2 with the relative-change stop alone stops, but typically before the coefficients have converged, so the result is more than 3\,dB from least squares (0\% at 40\,dB). Adding CG raises the success to 80.4\%, 72.1\% and 29.6\% at 40, 20 and 10\,dB at a median of 13.5 to 18.5 pairs. The pruning raises it to 81.2\%, 84.6\% and 66.7\%, the largest gain being at 10\,dB, where the stopped support contains noise coefficients. In the paired comparison, pruning turns 145 failures of T2 + CG into successes and 24 successes into failures. The median cost of RESCUE is $3.4$ times that of T2 + CG per run (57 against 17.5 pairs over all runs). With the more informative information of a known noise level a cheaper stop would be possible; RESCUE does not have it.
+\Cref{tab:abl} adds the parts one at a time. The residual-scaled threshold with the relative-change stop alone stops, but typically before the coefficients have converged, so the result is more than 3\,dB from least squares (0\% at 40\,dB). Adding CG raises the success to 80.4\%, 72.1\% and 29.6\% at 40, 20 and 10\,dB at a median of 13.5 to 18.5 pairs. The pruning raises it to 81.2\%, 84.6\% and 66.7\%, the largest gain being at 10\,dB, where the stopped support contains noise coefficients. In the paired comparison, pruning turns 145 failures of threshold + CG into successes and 24 successes into failures. The median cost of RESCUE is $3.4$ times that of threshold + CG per run (57 against 17.5 pairs over all runs). With the more informative information of a known noise level a cheaper stop would be possible; RESCUE does not have it.
 
 \begin{table}[!t]
 \centering\small
@@ -525,7 +525,7 @@ S4 & 30 & 0.4 & flat & random in pass band & Bernoulli & low-pass, $0.35N$ \\
 \begin{itemize}
   \item \textbf{Large dynamic range.} In S1c RESCUE succeeds in 0\%, 27.5\% and 30\% of the runs at 40, 20 and 10\,dB. The smallest coefficients are weaker than the noise in the 40\,dB case, and a pruning rule that removes weak coefficients will remove some of them; the same scenario was the weakest for tuned IMAT.
   \item \textbf{Low SNR and large $K/N$.} At 10\,dB the success drops (66.7\% pooled), and in the second family the cells with the largest $K/N$ are the weakest.
-  \item \textbf{Cost.} Pruning multiplies the median cost by about 3.4 over T2 + CG, and HTP with exact side information is cheaper still. We report transform pairs, not time.
+  \item \textbf{Cost.} Pruning multiplies the median cost by about 3.4 over threshold + CG, and HTP with exact side information is cheaper still. We report transform pairs, not time.
   \item \textbf{Scope.} One-dimensional signals up to $N=4096$, the DCT, Bernoulli and burst masks, Gaussian noise. There are no images or measured data, no non-Gaussian noise and no other $\bm\Psi$ in this paper; the constant $\sqrt{2\ln N}$ was derived for real transforms.
   \item \textbf{Selection of constants.} $a$ and $\nu$ were chosen on the same family of scenarios as the one reported; $\lambda$, $\epsilon_{\mathrm{stop}}$ and $n_{\mathrm{CG}}$ were set once. A confirmation on other scenario families is needed.
   \item \textbf{Theory.} There is no proof of global convergence and none for the pruning step (\cref{thm:stat,prop:leak} concern the iteration before pruning). The batch step uses an approximation of $F_j$ whose accuracy was not analysed.

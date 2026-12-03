@@ -25,10 +25,10 @@ for k in allk:
     if lv == "10" and not sn.startswith("S4"): L.append(r"\addlinespace")
 L += [r"\bottomrule", r"\end{tabular}"]; open(OUT + "main.tex", "w").write("\n".join(L))
 
-# T2 ablation pooled by level
+# ablation pooled by level
 L = [r"\begin{tabular}{lcccccc}", r"\toprule", r"& \multicolumn{2}{c}{40 dB} & \multicolumn{2}{c}{20 dB} & \multicolumn{2}{c}{10 dB} \\", r"\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}",
      r"Variant & succ. (\%) & pairs & succ. (\%) & pairs & succ. (\%) & pairs \\", r"\midrule"]
-for m, lab in [("IMAT", "IMAT (tuned $\\alpha$, tol)"), ("T2", "T2 + stop"), ("T2+CG", "T2 + CG + stop"), ("RESCUE", "T2 + CG + stop + pruning (RESCUE)")]:
+for m, lab in [("IMAT", "IMAT (tuned $\\alpha$, tol)"), ("thr", "threshold + stop"), ("thr+CG", "threshold + CG + stop"), ("RESCUE", "threshold + CG + stop + pruning (RESCUE)")]:
     s = []
     for lv in (40, 20, 10):
         a, p = pool([k for k in allk if k.endswith(f"|{lv}")], m); s.append(f"{100*a:.0f} & {'--' if p is None else f'{p:.0f}'}")
