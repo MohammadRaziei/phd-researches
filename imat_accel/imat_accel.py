@@ -19,19 +19,20 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 import numpy as np
 from scipy.fft import dct, idct
+from bases import get_basis
 
 
 # --------------------------------------------------------------------------- problem
 class Problem:
-    def __init__(self, c_true, mask, d=None, weights=None, noise_snr_db=None, rng=None):
-        N = len(c_true)
+    def __init__(self, c_true, mask, d=None, weights=None, noise_snr_db=None, rng=None, basis="dct"):
+        N = len(c_true); self.basis = basis; self._syn, self._ana = get_basis(basis, N)
         self.N, self.c_true = N, np.asarray(c_true, float)
         self.mask = np.asarray(mask, bool)
         self.m = int(self.mask.sum()); self.p = self.m / N
         self.d = np.ones(N) if d is None else np.asarray(d, float)
         self.w = np.ones(N) if weights is None else np.asarray(weights, float)
         self.pairs = 0.0
-        y = self.mask * idct(self.d * self.c_true, norm="ortho")
+        y = self.mask * self._syn(self.d * self.c_true)
         self.sigma = 0.0
         if noise_snr_db is not None:
             self.sigma = np.linalg.norm(y) / np.sqrt(self.m) * 10 ** (-noise_snr_db / 20)
@@ -43,11 +44,11 @@ class Problem:
     # -- operators (each call = half a transform pair)
     def A(self, c):
         self.pairs += 0.5
-        return self.mask * idct(self.d * c, norm="ortho")
+        return self.mask * self._syn(self.d * c)
 
     def At(self, r):
         self.pairs += 0.5
-        return self.d * dct(self.mask * r, norm="ortho")
+        return self.d * self._ana(self.mask * r)
 
     def grad(self, c):
         r = self.y - self.A(c)
@@ -64,7 +65,7 @@ class Problem:
 
 
 def make_problem(N=1024, K=30, p=0.3, amp="flat", q=1.0, support="random", cutoff=None,
-                 mask_kind="bernoulli", burst=8, noise_snr_db=None, weighted=False, seed=0):
+                 mask_kind="bernoulli", burst=8, noise_snr_db=None, weighted=False, seed=0, basis="dct"):
     """amp: 'flat' (|c| in [1,2]) | 'geom' (separated magnitudes 0.85^i) | 'powerlaw' (|c_(i)| ~ i^-q, compressible).
     support: 'random' | 'lowpass' (first coefficients).  cutoff: low-pass filter H (fraction of N) or None."""
     rng = np.random.default_rng(seed)
@@ -84,7 +85,7 @@ def make_problem(N=1024, K=30, p=0.3, amp="flat", q=1.0, support="random", cutof
         while mask.mean() > p:
             s = rng.integers(0, N); mask[np.arange(s, s + burst) % N] = False
     d = None if cutoff is None else 1 / (1 + (np.arange(N) / (cutoff * N)) ** 8)
-    return Problem(c, mask, d, neighbor_weights(mask) if weighted else None, noise_snr_db, rng)
+    return Problem(c, mask, d, neighbor_weights(mask) if weighted else None, noise_snr_db, rng, basis=basis)
 
 
 def neighbor_weights(mask):

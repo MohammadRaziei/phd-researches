@@ -14,10 +14,10 @@ SC = {"sparse": dict(p=0.3), "lowpass": dict(p=0.3, support="lowpass"), "filtere
 LEVELS = (40, 20, 10); SEEDS = int(os.environ.get("SEEDS", 40))
 
 
-def point(N, K, sc, L):
+def point(N, K, sc, L, basis="dct"):
     ok = np.zeros((SEEDS, len(FS)), bool); pairs = np.zeros((SEEDS, len(FS))); ok0 = np.zeros(SEEDS, bool); st = np.zeros(SEEDS, bool)
     for i in range(SEEDS):
-        pr = make_problem(N=N, K=K, amp="flat", noise_snr_db=L, seed=1000 + i, **SC[sc]); orc = oracle_snr(pr)
+        pr = make_problem(N=N, K=K, amp="flat", noise_snr_db=L, seed=1000 + i, basis=basis, **SC[sc]); orc = oracle_snr(pr)
         with np.errstate(all="ignore"): R = run(pr, maxit=150, stop_rel=0.01, nu=1.0, **BASE)
         st[i] = bool(R.info["stopped"]); f = pr.snr(R.c); ok0[i] = st[i] and orc - (f if np.isfinite(f) else -50.0) <= GAP_OK
         with np.errstate(all="ignore"): steps = prune_path(pr, R.c, fmax=max(FS))
