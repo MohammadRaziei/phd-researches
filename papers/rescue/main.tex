@@ -1,0 +1,542 @@
+\documentclass[journal,draftcls,onecolumn,12pt]{IEEEtran}
+
+\usepackage{amsmath,amssymb,amsthm,mathtools,bm}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=green!40!black,urlcolor=blue!50!black]{hyperref}
+\usepackage[nameinlink,noabbrev]{cleveref}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\crefname{algorithm}{Algorithm}{Algorithms}
+\crefname{section}{Section}{Sections}
+\Crefname{section}{Section}{Sections}
+\crefname{subsection}{Section}{Sections}
+\crefname{proposition}{Proposition}{Propositions}
+\crefname{theorem}{Theorem}{Theorems}
+\crefname{figure}{Fig.}{Figs.}
+\Crefname{figure}{Fig.}{Figs.}
+\crefname{table}{Table}{Tables}
+\crefformat{equation}{(#2#1#3)}
+\Crefformat{equation}{(#2#1#3)}
+\crefrangeformat{equation}{(#3#1#4) to (#5#2#6)}
+\crefmultiformat{equation}{(#2#1#3)}{ and (#2#1#3)}{, (#2#1#3)}{, and (#2#1#3)}
+\algrenewcommand{\algorithmicrequire}{\textbf{Input:}}
+\algrenewcommand{\algorithmicensure}{\textbf{Output:}}
+
+\newcommand*{\transpose}{{\mkern-1.5mu\mathsf{T}}}
+\newcommand*{\conj}[1]{\overline{#1}}
+\newcommand*{\hermition}{{\mathsf{H}}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Hs}{\mathcal{H}}
+\newcommand{\Ts}{\mathcal{T}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\newtheorem{lemma}{Lemma}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\begin{document}
+
+\title{RESCUE: Residual-Scaled Thresholding, Conjugate Gradients and Pruning for Sparse Recovery from Missing Samples Without Sparsity or Noise Information}
+
+\author{Mohammad~Raziei,
+        Mohammad~Fakharzadeh,
+        and~Farokh~Marvasti%
+\thanks{The authors are with Sharif University of Technology.}}
+
+\markboth{IEEE Transactions on Signal Processing}%
+{Raziei \MakeLowercase{\textit{et al.}}: RESCUE}
+
+\maketitle
+
+\begin{abstract}
+Reconstructing a signal from randomly missing samples when it is sparse in a transform such as the DCT is commonly done with IMAT, an iterative method whose hard threshold decays on a fixed exponential schedule. That schedule is an open-loop clock: its two parameters and the stopping tolerance have to be tuned for every scenario and noise level, and the method has no way to decide that it has found the right support. We propose RESCUE, which has four parts: (i) a threshold proportional to the norm of the current residual, so that its only parameter $\nu$ is dimensionless; (ii) conjugate gradients on the support as soon as the support repeats; (iii) a stop when the relative change of the coefficients falls below a tolerance; and (iv) an optional backward pruning, switched by one Boolean flag, that removes coefficients with an F-test whose level $a\ln(N/s)$ depends only on the current support size $s$. Neither the sparsity $K$ nor the noise level is an input, and the four constants $\nu=1$, $\lambda=1$, tolerance $0.01$ and $a=5$ are the same in every experiment. We show that a stationary point of the threshold rule cannot miss only a few coefficients, give the exact condition under which the zero vector is stationary, and obtain from a Bernstein bound on the leakage of the random mask a sufficient condition on $\nu$. In 720 noisy runs of six scenarios with $N=1024$ and input SNR of 40, 20 and 10\,dB, RESCUE ends within 3\,dB of least squares on the true support in 77.5\% of the runs, against 59.3\% for IMAT whose parameters were tuned for each scenario and noise level, 66.5\% for hard thresholding pursuit and 45.3\% for restarted CGIHT, the last two given the exact $K$ and the noise level. The price is cost: the median is 57 transform pairs, against 40 for tuned IMAT and 14 for hard thresholding pursuit, and pruning accounts for a factor of about 3.4. On 1320 runs over eleven pairs $(N,K)$ from 256 to 4096 the pruning raises the success rate from 65.5\% to 90.2\%. RESCUE succeeds in only 19\% of the runs of the scenario whose magnitudes span 55\,dB. Global convergence is not proved.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Sparse recovery, missing samples, iterative thresholding, IMAT, conjugate gradient, model selection, unknown sparsity.
+\end{IEEEkeywords}
+
+%=====================================================================
+\section{Introduction}\label{sec:intro}
+%=====================================================================
+
+\subsection{Motivation}\label{sec:motivation}
+A signal of $N$ samples is observed at a random subset of its time instants, and it is known to be sparse in an orthonormal transform such as the DCT. This model covers interpolation of randomly lost samples, reconstruction from irregular sampling and, with a transform-domain filter in front of the mask, band-limited extrapolation. The iterative method with adaptive thresholding (IMAT) \cite{marvasti-2012-unified-approach} solves it with a short loop: a data-consistency step that restores the observed samples, a transform, a hard threshold and the inverse transform. It needs no matrix inversion, it is built from fast transforms, and it was used for image and video reconstruction, for compressed sensing and for related recovery problems \cite{marvasti-2012-unified-approach,esmaeili-2018-null-space-projection}.
+
+IMAT has one feature that this paper is built around. Its threshold is
+\begin{equation}\label{eq:clockintro}
+\tau_i=T_0\,e^{-\alpha(i-1)},
+\end{equation}
+a function of the iteration counter $i$ and of nothing else. The data step feeds the residual back at every iteration, but the threshold does not: if the iteration is slow, the threshold falls anyway; if the signal is already recovered, it keeps falling and starts to admit noise. Three consequences follow, and they are what we want to remove.
+\begin{enumerate}
+  \item The pair $(T_0,\alpha)$ has to be chosen for each scenario. A good $\alpha$ depends on the sparsity, on the mask density and on the noise, and the sparsity is exactly what is unknown.
+  \item The stopping rule has to be chosen too. A tolerance on the change of the iterate that is right for clean data stops the iteration at the wrong place for noisy data, and vice versa (\cref{sec:exp-main}).
+  \item The iteration does not decide whether the support it has found is the right one: after it stops, every coefficient that survived the clock is kept, including those that only fit noise.
+\end{enumerate}
+
+\subsection{Related Work}\label{sec:related}
+Thresholds that follow the residual are used in other iterative recovery methods. Stagewise orthogonal matching pursuit sets its threshold from an estimate of the standard deviation of the matched-filter output \cite{donoho-2012-stagewise-omp}, and approximate message passing sets it proportional to the norm of the residual, with an Onsager correction \cite{donoho-2009-message-passing}; a parameterless variant tunes the proportionality constant on-line \cite{mousavi-2013-parameterless}. The universal threshold $\sigma\sqrt{2\ln N}$ of Donoho and Johnstone is the origin of the constant that we use \cite{donoho-1994-ideal,donoho-1995-denoising}. Hard thresholding pursuit \cite{foucart-2011-htp}, normalized iterative hard thresholding \cite{blumensath-2010-niht} and conjugate-gradient iterative hard thresholding (CGIHT) \cite{blanchard-2015-cgiht} select the $K$ largest coefficients, so they need $K$, and in our experiments a noise level for stopping. Conjugate gradients on the frame operator of a fixed support are classical \cite{grochenig-1993-frame-acceleration}. Residual-ratio thresholding is a stopping rule for greedy methods that needs neither $K$ nor $\sigma$ \cite{kallummil-2019-generalized-rrt}. What is new here, relative to these, is the combination inside the IMAT family: a residual-scaled threshold whose constant contains the mask density $p$, conjugate gradients started when the support repeats, a relative-change stop, and a backward F-test on the final support, together with the analysis of \cref{sec:analysis}.
+
+\subsection{Contributions and Organization}\label{sec:contrib}
+\begin{enumerate}
+  \item \emph{Method.} RESCUE (\cref{sec:method}) has no sparsity input and no noise input and has four constants that are fixed once.
+  \item \emph{Analysis.} A stationary point of the threshold rule cannot miss only a few coefficients (\cref{thm:stat}); the zero vector is stationary exactly when $\nu\ge\nu_0(\bm y)$ (\cref{prop:nu0}); a Bernstein bound gives a sufficient $\nu$ for one step without false inclusions (\cref{prop:leak}). Global convergence is not proved.
+  \item \emph{Evaluation.} Six scenarios, three noise levels, 40 fresh seeds per cell, a baseline set that is given more information than RESCUE, an ablation of the four parts, a study of the pruning constant on eleven sizes, and the failure case (\cref{sec:experiments}).
+\end{enumerate}
+The model and IMAT are in \cref{sec:background}, the method in \cref{sec:method}, the analysis in \cref{sec:analysis} and the experiments in \cref{sec:experiments}.
+
+\subsection{Notation}\label{sec:notation}
+Vectors are bold, $(\cdot)^\hermition$ is the adjoint, $\norm{\cdot}$ is the Euclidean norm, $\supp(\bm c)$ is the set of nonzero entries and $\Hs_\tau$ is the hard threshold \cref{eq:hard}. For an index set $S$, $\bm\Psi_S$ and $\bm A_S$ collect the columns indexed by $S$. A \emph{transform pair} is one application of $\bm\Psi^\hermition$ and one of $\bm\Psi$.
+
+%=====================================================================
+\section{Background: Model and IMAT}\label{sec:background}
+%=====================================================================
+
+\subsection{Signal and Measurement Model}\label{sec:model}
+Let $\bm{x}^\star\in\F^N$, with $\F\in\{\R,\C\}$, be the unknown signal and let $\bm{\Psi}\in\F^{N\times N}$ be a unitary synthesis transform ($\bm{\Psi}^\hermition\bm{\Psi}=\bm{I}$; orthogonal for $\F=\R$, for example the inverse DCT). The transform coefficients $\bm{c}^\star=\bm{\Psi}^\hermition\bm{x}^\star$ are sparse,
+\begin{equation}\label{eq:sparse}
+K=\norm{\bm{c}^\star}_0\ll N,\qquad S^\star=\supp(\bm{c}^\star).
+\end{equation}
+Samples are observed through a mask $\bm{M}=\diag(\bm{\omega})$, $\omega_t\in\{0,1\}$, with $m=\sum_t\omega_t$ kept samples and density $p=m/N$. Optionally the signal is first passed through a transform-domain filter $\bm{H}=\bm{\Psi}\bm{D}\bm{\Psi}^\hermition$ with $\bm{D}=\diag(d_1,\dots,d_N)$, $0\le d_j\le1$ ($\bm H=\bm I$ without a filter). With $\bm{G}=\bm{M}\bm{H}$ the data are
+\begin{equation}\label{eq:model}
+\bm{y}=\bm{G}\,\bm{x}^\star+\bm{w},
+\end{equation}
+where $\bm{y}$ is zero at the missing samples and $\bm{w}$ is noise on the observed samples. Put $\bm{A}=\bm{G}\bm{\Psi}$, so that $\bm{y}=\bm{A}\bm{c}^\star+\bm{w}$. The task is to reconstruct $\bm{c}^\star$ from $\bm{y}$, $\bm{M}$ and $\bm{\Psi}$ \emph{without} knowing $K$ and without knowing the noise level.
+
+\emph{Cost unit.} Every method below is built from one forward and one inverse transform per iteration, and the cost of a run is counted in transform pairs; each call of $\bm A$ or $\bm A^\hermition$ counts one half. The mask and the vector operations are of lower order.
+
+\subsection{IMAT: Iterative Method with Adaptive Thresholding}\label{sec:imat}
+With the hard-threshold operator
+\begin{equation}\label{eq:hard}
+[\Hs_\tau(\bm{u})]_j=\begin{cases}u_j,&|u_j|>\tau,\\0,&\text{otherwise,}\end{cases}
+\end{equation}
+IMAT computes, from $\bm c_0=\bm 0$ and in the coefficient domain,
+\begin{equation}\label{eq:imatcoef}
+\bm{r}_{i-1}=\bm{y}-\bm{A}\bm{c}_{i-1},\qquad
+\bm{c}_i=\Hs_{\tau_i}\!\big(\bm{c}_{i-1}+\lambda\,\bm{A}^\hermition\bm{r}_{i-1}\big),\qquad
+\tau_i=T_0\,e^{-\alpha(i-1)},
+\end{equation}
+with relaxation parameter $\lambda$, initial threshold $T_0>0$ and decay rate $\alpha>0$. For $\bm H=\bm I$ and $\lambda=1$ the data step restores the observed samples exactly, which is the form of the original description of IMAT. \Cref{alg:imat} lists the procedure and \cref{fig:blocks}(a) shows it as a block diagram. In this paper $\lambda=1$ throughout.
+
+\begin{algorithm}[!t]
+\caption{IMAT}\label{alg:imat}
+\begin{algorithmic}[1]
+\Require $\bm{y}$, $\bm{A}$, $\lambda$, $T_0$, $\alpha$, stopping rule
+\Ensure $\hat{\bm{c}}$
+\State $\bm{c}_0\gets \bm{0}$
+\For{$i=1,2,\dots$ \textbf{until} the stopping rule is met}
+  \State $\bm{r}\gets \bm{y}-\bm{A}\bm{c}_{i-1}$ \Comment{residual}
+  \State $\bm{u}\gets \bm{c}_{i-1}+\lambda\,\bm{A}^\hermition\bm{r}$ \Comment{data step}
+  \State $\tau_i\gets T_0\,e^{-\alpha(i-1)}$ \Comment{clock: depends on $i$ only}
+  \State $\bm{c}_i\gets\Hs_{\tau_i}(\bm{u})$
+\EndFor
+\State \Return $\hat{\bm{c}}\gets\bm{c}_i$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{What IMAT Leaves Open}\label{sec:obs}
+Two features of \cref{eq:imatcoef} motivate the method.
+\begin{itemize}
+  \item \emph{The threshold is a clock.} The sparsity $K$ is not an input, but $(T_0,\alpha)$ and a stopping rule have to be supplied, and nothing in the iteration tells it whether its support is right.
+  \item \emph{On a settled support the iteration is linear.} While the threshold keeps the same support $S$, \cref{eq:imatcoef} is a fixed linear map on the coefficients in $S$ (\cref{lem:linear}), so its speed on that phase is set by the conditioning of the restricted operator and not by the thresholding.
+\end{itemize}
+
+\begin{lemma}[the thresholded step on a constant support]\label{lem:linear}
+Let $S$ be a fixed index set and assume that the threshold keeps exactly the coefficients in $S$, i.e.\ $S_i=S_{i-1}=S$. Then on the coefficients in $S$ the step \cref{eq:imatcoef} is the affine map
+\begin{equation}\label{eq:linear}
+\bm{c}_i=(\bm I-\lambda\bm F_S)\,\bm{c}_{i-1}+\lambda\,\bm A_S^\hermition\bm y,\qquad \bm F_S=\bm A_S^\hermition\bm A_S .
+\end{equation}
+\end{lemma}
+\begin{proof}
+Since $S_i=S$, the threshold keeps the entries in $S$ and sets the others to zero. Because $S_{i-1}=S$, $\bm c_{i-1}$ vanishes outside $S$, so $\bm A\bm c_{i-1}=\bm A_S(\bm c_{i-1})_S$ and the entries of $\bm c_{i-1}+\lambda\bm A^\hermition\bm r_{i-1}$ in $S$ are $(\bm c_{i-1})_S+\lambda\bm A_S^\hermition(\bm y-\bm A_S(\bm c_{i-1})_S)$, which is \cref{eq:linear}.
+\end{proof}
+
+\subsection{The Problem Addressed in This Paper}\label{sec:ours}
+We keep the setting of \cref{eq:model} and ask for an iteration that (1) does not need $K$ or the noise level, (2) does not need a hand-set schedule $(T_0,\alpha)$ or a hand-set stopping tolerance, so that the threshold and the stop are derived from quantities that the iteration observes, and (3) decides for itself which of the coefficients it has found are real.
+
+%=====================================================================
+\section{The Proposed Method: RESCUE}\label{sec:method}
+%=====================================================================
+RESCUE replaces the clock of IMAT by a threshold driven by the residual (\cref{sec:ing1}), solves the least-squares problem on the support with conjugate gradients when it repeats (\cref{sec:ing2}), stops on the relative change of the coefficients (\cref{sec:stop}) and, optionally, prunes the final support (\cref{sec:prune}); a Boolean flag switches the pruning on or off. \Cref{alg:rescue} gives the procedure, \cref{alg:prune} the pruning and \cref{fig:blocks} compares the structure with IMAT.
+
+\subsection{Ingredient 1: A Threshold Driven by the Residual (T2)}\label{sec:ing1}
+\emph{Where the leakage comes from.} Consider an iterate $\bm{c}$ with coefficient error $\bm{\varepsilon}=\bm{c}^\star-\bm{c}$ and put $\bm{e}=\bm{\Psi}\bm{\varepsilon}$. For this derivation let $\bm{H}=\bm{I}$ and $\bm{w}=\bm{0}$, so that $\bm{A}=\bm{M}\bm{\Psi}$ and $\bm{r}=\bm{y}-\bm{A}\bm{c}=\bm{M}\bm{e}$. Since $\bm{M}^2=\bm{M}=\bm{M}^\hermition$, the gradient is $\bm{A}^\hermition\bm{r}=\bm{\Psi}^\hermition\bm{M}\bm{e}$, and for a coefficient index $j$ outside the support of $\bm{\varepsilon}$ we have $(\bm{\Psi}^\hermition\bm{e})_j=\varepsilon_j=0$. Subtracting $p$ times this zero,
+\begin{equation}\label{eq:leak}
+(\bm{A}^\hermition\bm{r})_j=\sum_t\omega_t\,\conj{\Psi_{tj}}\,e_t=\sum_t(\omega_t-p)\,\conj{\Psi_{tj}}\,e_t .
+\end{equation}
+Thus a coefficient that should stay at zero receives, before thresholding, only the \emph{leakage} \cref{eq:leak} caused by the random mask; in \cref{eq:imatcoef} it is multiplied by $\lambda$. The leakage has mean zero and mean-square size $\mathbb{E}|(\bm{A}^\hermition\bm{r})_j|^2=p(1-p)\,w_j\,\norm{\bm{e}}^2/N$, where
+\begin{equation}\label{eq:wj}
+w_j=\frac{N\sum_t|\Psi_{tj}|^2\,|e_t|^2}{\norm{\bm{e}}^2}
+\end{equation}
+is the \emph{energy-profile weight} of coefficient $j$. For the DCT it is of order one:
+
+\begin{lemma}[DCT]\label{lem:dct}
+For the orthonormal DCT-II and real $\bm{e}$, $\Psi_{t0}^2=\frac1N$ and $\Psi_{tj}^2=\frac{1+\cos(\pi j(2t+1)/N)}{N}$ for $j\ge1$. Hence
+\begin{equation}\label{eq:dctw}
+w_0=1,\qquad w_j=1+\frac{\sum_te_t^2\cos(\pi j(2t+1)/N)}{\norm{\bm{e}}^2}\quad(j\ge1),
+\end{equation}
+so $w_j$ is one plus a cosine coefficient of the energy profile $e_t^2$; $w_j=1$ for a flat profile, and $\mu_e\le2$ and $\mu_\Psi\le2$ always.
+\end{lemma}
+\begin{proof}
+For $j\ge1$, $\Psi_{tj}=\sqrt{2/N}\cos(\pi j(2t+1)/(2N))$, and $2\cos^2\theta=1+\cos2\theta$. The bounds follow from $\cos\le1$.
+\end{proof}
+
+\emph{From the universal threshold to a residual-scaled threshold.} For $N$ coefficients in independent Gaussian noise of standard deviation $\sigma$, the threshold $\sigma\sqrt{2\ln N}$ removes the pure-noise coefficients with high probability \cite{donoho-1994-ideal,donoho-1995-denoising}. Here the role of the noise is played by the leakage, whose root-mean-square size is $\lambda\sqrt{p(1-p)w_j/N}\,\norm{\bm{e}}$. The error $\bm{e}$ is not observed, but $\norm{\bm{r}}^2=\sum_t\omega_t|e_t|^2\approx p\norm{\bm{e}}^2$, so for $w_j\approx1$ the root-mean-square size is about $\lambda\sqrt{(1-p)/N}\,\norm{\bm{r}}$, a quantity that the iteration observes. Replacing $\sigma$ in the universal threshold by this estimate gives
+\begin{equation}\label{eq:tres}
+\tau_i=\nu\,\sqrt{2\ln N}\;\lambda\,\sqrt{\frac{1-p}{N}}\;\norm{\bm{r}_{i-1}}=\lambda\,\kappa_\nu\norm{\bm{r}_{i-1}},\qquad
+\kappa_\nu=\nu\kappa_1,\quad \kappa_1=\sqrt{\frac{2(1-p)\ln N}{N}},
+\end{equation}
+where $\nu>0$ is the only free parameter of the threshold; we call this rule T2. The threshold falls when the residual falls, so the schedule follows the progress of the iteration instead of the iteration counter. Estimating the noise level from the residual norm is also the device used in approximate message passing \cite{donoho-2009-message-passing,mousavi-2013-parameterless}. This is a heuristic motivation: the leakage is not exactly Gaussian, its terms depend on the iterate, and $w_j$ is only approximately one. With noisy data the residual contains the noise as well, which raises the threshold; the experiments below include noise. The constant $\sqrt{2\ln N}$ is that of real Gaussian noise and was derived for a real transform such as the DCT.
+
+\subsection{Ingredient 2: Conjugate Gradients on the Identified Support}\label{sec:ing2}
+Let $S_i$ be the support after thresholding. Between two changes of $S_i$ the iteration acts only on the coefficients in $S_i$ (\cref{lem:linear}), and its fixed point is the least-squares solution on $S_i$, i.e.\ the solution of the normal equations
+\begin{equation}\label{eq:normal}
+\bm{F}_S\,\hat{\bm{c}}=\bm{A}_S^\hermition\bm{y},\qquad \bm{F}_S=\bm{A}_S^\hermition\bm{A}_S .
+\end{equation}
+For a support with $\bm{F}_S$ positive definite put $a_S=\lambda_{\min}(\bm F_S)$, $b_S=\lambda_{\max}(\bm F_S)$, $\kappa_S=b_S/a_S$ and $\sigma_S=\frac{\sqrt{b_S}-\sqrt{a_S}}{\sqrt{b_S}+\sqrt{a_S}}$.
+
+\begin{proposition}[CG on the support, \cite{grochenig-1993-frame-acceleration}]\label{prop:cg}
+Conjugate gradients on \cref{eq:normal}, started at the current coefficients, minimizes the error in the norm $\norm{\bm{e}}_{\bm{F}_S}=\langle \bm{e},\bm{F}_S\bm{e}\rangle^{1/2}$ over the Krylov space, satisfies
+\begin{equation}\label{eq:cgbound}
+\norm{\bm{e}_n}_{\bm{F}_S}\le\frac{2\sigma_S^{\,n}}{1+\sigma_S^{\,2n}}\,\norm{\bm{e}_0}_{\bm{F}_S},
+\end{equation}
+terminates after at most $|S|$ steps in exact arithmetic, and needs no knowledge of $a_S$ or $b_S$.
+\end{proposition}
+
+Since $\sigma_S=1-\frac{2}{\sqrt{\kappa_S}+1}$, the number of steps for a given accuracy grows like $\sqrt{\kappa_S}$ and not like $\kappa_S$, as it would for a plain gradient iteration on the same support. The true rate depends on the whole spectrum of $\bm F_S$ and can be better than \cref{eq:cgbound}. One CG step costs one application of $\bm F_S$, i.e.\ one transform pair, plus two inner products, so the cost per step equals that of an IMAT step. These statements concern the phase in which the support no longer changes; they say nothing about how long the support discovery lasts, and reaching the least-squares solution faster does not reduce the effect of noise: the least-squares error satisfies $\norm{\bm F_S^{-1}\bm A_S^\hermition\bm w}\le\norm{\bm w}/\sqrt{a_S}$ whatever the solver.
+
+\emph{Use in RESCUE.} Whenever the support repeats ($S_i=S_{i-1}$) and has not been solved yet, we run at most $n_{\mathrm{CG}}=30$ CG steps on it, to a relative residual of $10^{-3}$, started from the current coefficients, and resume the thresholded iteration from the result. The right-hand side $\bm A^\hermition\bm y$ is computed once and reused.
+
+\subsection{Ingredient 3: A Stop Without $\sigma$}\label{sec:stop}
+RESCUE stops at the first iteration with
+\begin{equation}\label{eq:stoprel}
+\frac{\norm{\bm c_i-\bm c_{i-1}}}{\norm{\bm y}/\sqrt p}<\epsilon_{\mathrm{stop}},\qquad \epsilon_{\mathrm{stop}}=0.01 .
+\end{equation}
+Since $\norm{\bm y}^2\approx p\norm{\bm x^\star}^2$ for the noiseless part, the denominator is of the order of $\norm{\bm c^\star}$ and the test is a relative one that needs neither $K$ nor $\sigma$. It does not say that the result is good: it says that the iteration has stopped moving. Whether the support it stopped on is right is the task of the pruning.
+
+\subsection{Ingredient 4: Backward Pruning by an F-Test}\label{sec:prune}
+After the stop, the coefficients on $S$ ($s=|S|$) are fitted by CG to tight tolerance, giving $\bm x_S$ with residual sum of squares $\mathrm{RSS}_s=\norm{\bm y-\bm A_S\bm x_S}^2$, and $\hat\sigma^2=\mathrm{RSS}_s/(m-s)$. Removing the coefficient $j$ and refitting raises the residual sum of squares by $\Delta_j$, and the \emph{F-statistic} of the removal is
+\begin{equation}\label{eq:F}
+F_j=\frac{\Delta_j}{\hat\sigma^2}=\frac{\mathrm{RSS}_{s-1}^{(j)}-\mathrm{RSS}_s}{\hat\sigma^2}.
+\end{equation}
+For a coefficient that only fits noise, $F_j$ is of order one; for a real coefficient it is large. We keep the coefficient if $F_j>a\ln(N/s)$. The factor $\ln(N/s)$ is the form that penalties of sparse model selection take: the more candidates there are relative to the number of selected coefficients, the more a pure-noise coefficient that is selected as the best of them can look like a real one. This is the motivation of the form only; the constant $a=5$ is empirical (\cref{sec:exp-a}), and no guarantee is claimed.
+
+The procedure has two steps, both using only quantities defined above (\cref{alg:prune}).
+\begin{enumerate}
+  \item \emph{Batch step.} After the first fit, all coefficients with $\tilde F_j=\dfrac{(m/N)\,x_j^2}{\hat\sigma^2}\le a\ln(N/s)$ are removed at once and the rest is refitted once. Here $\tilde F_j$ replaces $\Delta_j$ by $p\,x_j^2$, which is the value for orthogonal columns of unit scaled norm $p$, so it is exact only for nearly orthogonal columns. The batch step is a heuristic for saving transforms; the exact step that follows decides.
+  \item \emph{Exact backward step.} Repeatedly remove the coefficient of smallest magnitude, refit by CG started from the previous solution, compute $F=(\mathrm{RSS}_{s-1}-\mathrm{RSS}_s)/\hat\sigma^2$ and stop at the first removal with $F>a\ln(N/s)$; that removal is not kept.
+\end{enumerate}
+The residual sum of squares needs no further transform: if $\bm r=\bm A_S^\hermition\bm y-\bm F_S\bm x$ is the CG residual of the normal equations and $\bm b=\bm A_S^\hermition\bm y$, then $\mathrm{RSS}=\norm{\bm y}^2-\bm x^\hermition\bm b-\bm x^\hermition\bm r$. All transforms of the pruning are counted in the cost of RESCUE.
+
+\begin{algorithm}[!t]
+\caption{RESCUE}\label{alg:rescue}
+\begin{algorithmic}[1]
+\Require $\bm{y}$, $\bm{A}$, $p$; flag $\mathrm{prune}\in\{\text{true},\text{false}\}$ (default true); constants $\lambda=1$, $\nu=1$, $\epsilon_{\mathrm{stop}}=0.01$, $a=5$, $n_{\mathrm{CG}}=30$
+\Ensure $\hat{\bm{c}}$
+\State $\bm{c}_0\gets \bm{0}$, \quad $S_0\gets\emptyset$, \quad $\kappa_\nu\gets\nu\sqrt{2(1-p)\ln N/N}$
+\For{$i=1,2,\dots$}
+  \State $\bm{r}\gets \bm{y}-\bm{A}\bm{c}_{i-1}$
+  \State $\tau_i\gets\lambda\,\kappa_\nu\,\norm{\bm{r}}$ \Comment{T2: closed loop}
+  \State $\bm{c}_i\gets\Hs_{\tau_i}\!\big(\bm{c}_{i-1}+\lambda\bm{A}^\hermition \bm{r}\big)$, \quad $S_i\gets\supp(\bm c_i)$
+  \If{$S_i=S_{i-1}$ \textbf{and} not yet solved on $S_i$}
+    \State $(\bm{c}_i)_{S_i}\gets\mathrm{CG}\big(\bm{F}_{S_i},\,\bm{A}_{S_i}^\hermition\bm{y},\,(\bm{c}_i)_{S_i},\,n_{\mathrm{CG}}\big)$ \Comment{CG}
+  \EndIf
+  \If{$\norm{\bm c_i-\bm c_{i-1}}<\epsilon_{\mathrm{stop}}\,\norm{\bm y}/\sqrt p$} \textbf{break} \Comment{stop}
+  \EndIf
+\EndFor
+\If{prune} $\hat{\bm c}\gets\textsc{Prune}(\bm c_i;\,a)$ \Comment{\cref{alg:prune}}
+\Else{} $\hat{\bm c}\gets\bm c_i$ \EndIf
+\State \Return $\hat{\bm{c}}$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[!t]
+\caption{\textsc{Prune}: backward F-test without $K$ and $\sigma$}\label{alg:prune}
+\begin{algorithmic}[1]
+\Require $\bm c$ with support $S$, $\bm y$, $\bm A$, $a$
+\Ensure pruned $\hat{\bm c}$
+\State fit $\bm x_S$ on $S$ by CG; $s\gets|S|$; $\hat\sigma^2\gets\mathrm{RSS}_s/(m-s)$
+\State $D\gets\{j\in S:\ (m/N)\,x_j^2/\hat\sigma^2\le a\ln(N/s)\}$ \Comment{batch step}
+\If{$D\ne\emptyset$ \textbf{and} $D\ne S$} $S\gets S\setminus D$; refit on $S$ \EndIf
+\While{$|S|>1$} \Comment{exact backward step}
+  \State $j\gets\arg\min_{k\in S}|x_k|$; refit on $S\setminus\{j\}$ from the current solution
+  \State $F\gets(\mathrm{RSS}_{|S|-1}-\mathrm{RSS}_{|S|})/\hat\sigma^2$
+  \If{$F>a\ln(N/|S|)$} \textbf{break} \Comment{first rejected removal: keep $j$}
+  \EndIf
+  \State $S\gets S\setminus\{j\}$; $\hat\sigma^2\gets\mathrm{RSS}_{|S|}/(m-|S|)$
+\EndWhile
+\State \Return $\bm x_S$ placed on $S$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[
+  blk/.style={draw,rounded corners,minimum height=7mm,minimum width=11mm,inner sep=3pt,font=\small,fill=blue!6},
+  clk/.style={draw,rounded corners,fill=orange!15,font=\small,align=center,inner sep=3pt},
+  cgb/.style={draw,rounded corners,fill=green!10,font=\small,align=center,inner sep=3pt},
+  stp/.style={draw,rounded corners,fill=red!8,font=\small,align=center,inner sep=3pt},
+  >=Stealth]
+% (a) IMAT
+\node[anchor=west,font=\small\bfseries] at (-0.5,2.6) {(a) IMAT};
+\node (a1) at (0,0) {$\bm c_{i-1}$};
+\node[blk] (a2) at (2.0,0) {data step};
+\node[blk] (a4) at (4.3,0) {$\Hs_{\tau_i}$};
+\node (a6) at (6.3,0) {$\bm c_i$};
+\node[clk,text width=4.0cm] (a7) at (4.3,1.7) {$\tau_i=T_0e^{-\alpha(i-1)}$\\[-1pt]{\scriptsize clock: depends on $i$ only}};
+\node (a0) at (2.0,1.5) {$\bm y$};
+\draw[->] (a1) -- (a2); \draw[->] (a2) -- (a4); \draw[->] (a4) -- (a6);
+\draw[->] (a0) -- (a2.north); \draw[->] (a7) -- (a4.north);
+\draw[->,dashed] (a6.south) -- ++(0,-0.7) -| (a1.south);
+% (b) RESCUE
+\begin{scope}[yshift=-4.6cm]
+\node[anchor=west,font=\small\bfseries] at (-0.5,2.6) {(b) RESCUE};
+\node (b1) at (0,0) {$\bm c_{i-1}$};
+\node[blk] (b2) at (2.0,0) {data step};
+\node[blk] (b4) at (4.3,0) {$\Hs_{\tau_i}$};
+\node[cgb] (b5) at (6.7,0) {CG on $S_i$\\[-1pt]{\scriptsize if $S_i=S_{i-1}$}};
+\node[stp] (b6) at (9.3,0) {stop:\\[-1pt]{\scriptsize $\Delta\bm c$ small}};
+\node[cgb] (b7) at (11.9,0) {\textsc{Prune}\\[-1pt]{\scriptsize F-test}};
+\node (b8) at (13.7,0) {$\hat{\bm c}$};
+\node[clk,text width=4.4cm] (b9) at (4.3,1.7) {$\tau_i=\lambda\kappa_\nu\norm{\bm r_{i-1}}$\\[-1pt]{\scriptsize closed loop: follows the residual}};
+\node (b0) at (1.45,1.5) {$\bm y$};
+\draw[->] (b1) -- (b2); \draw[->] (b2) -- (b4); \draw[->] (b4) -- (b5); \draw[->] (b5) -- (b6); \draw[->] (b6) -- (b7); \draw[->] (b7) -- (b8);
+\draw[->] (b0) -- (b2.north west); \draw[->] (b9) -- (b4.north);
+\draw[->,dashed] (b2.north east) -- node[right,font=\scriptsize,pos=0.55]{$\bm r_{i-1}$} (2.55,1.25);
+\draw[->,dashed] (b6.south) -- ++(0,-0.7) -| node[pos=0.25,below,font=\scriptsize]{not yet stopped} (b1.south);
+\end{scope}
+\end{tikzpicture}
+\caption{Block diagrams. (a) IMAT: the threshold is a function of the iteration counter. (b) RESCUE: the threshold is proportional to the residual norm (dashed arrow from the data step), conjugate gradients run on the support when it repeats, the iteration stops on the relative change of the coefficients, and the final support is pruned by an F-test.}\label{fig:blocks}
+\end{figure}
+
+\begin{remark}[pruning is optional]\label{rem:flag}
+The pruning is the most expensive part of RESCUE (about $3.4$ times the transform pairs of the other three parts together, \cref{sec:exp-ablation}), and its gain depends on the noise: small at 40 and 20\,dB, large at 10\,dB. \Cref{alg:rescue} therefore takes a flag $\mathrm{prune}$. With $\mathrm{prune}=\text{false}$ the method is T2 + CG + relative-change stop, still without $K$ and $\sigma$, at a median of 13.5 to 18.5 transform pairs; with $\mathrm{prune}=\text{true}$ (the default, and the setting used for ``RESCUE'' in all tables) the final support is also tested. The flag is the only switch; no other constant changes with it.
+\end{remark}
+
+\begin{remark}[no sparsity information is used]\label{rem:noK}
+The constants $\lambda=1$, $\nu=1$, $\epsilon_{\mathrm{stop}}=0.01$, $n_{\mathrm{CG}}=30$ and $a=5$ do not depend on $K$, on $\sigma$ or on the scenario. The pruning level $a\ln(N/s)$ uses the size $s$ of the support that is currently being tested, which the iteration knows, and not $K$; each removal is tested against the level of the model it starts from.
+\end{remark}
+
+\subsection{What the Iteration Targets: Stationary Points}\label{sec:fixedpt}
+A vector $\bm{c}$ with support $S$ is a fixed point of the thresholded step in \cref{eq:tres} together with the data step of \cref{alg:rescue} if and only if, with $\bm{r}=\bm{y}-\bm{A}\bm{c}$ and $\kappa_\nu$ from \cref{eq:tres},
+\begin{align}
+(\bm{A}^\hermition \bm{r})_S&=\bm{0},\label{eq:stat1}\\
+|(\bm{A}^\hermition \bm{r})_j|&\le\kappa_\nu\norm{\bm{r}}\quad(j\notin S).\label{eq:stat2}
+\end{align}
+The step size $\lambda$ cancels, so \cref{eq:stat1,eq:stat2} are a property of the threshold rule alone. The first condition says that $\bm{c}$ is a least-squares solution on its support, which is exactly what the conjugate-gradient phase delivers; the second says that no excluded coefficient is above the residual-scaled level. We call a vector satisfying \cref{eq:stat1,eq:stat2} \emph{stationary}. This is the optimality structure that RESCUE searches for, and the next section analyses where it can stall and how large $\nu$ must be.
+
+%=====================================================================
+\section{Analysis of the Closed Loop}\label{sec:analysis}
+%=====================================================================
+Unless stated otherwise the data are noise-free, $\bm{y}=\bm{A}\bm{c}^\star$. The conditions \cref{eq:stat1,eq:stat2} and the quantities of \cref{sec:method} are used without further comment. Two questions are asked: \emph{where can the iteration stop?} (\cref{sec:stationary}) and \emph{how large must $\nu$ be to avoid false inclusions?} (\cref{sec:false}). The behaviour between two support changes is treated in \cref{prop:cg}.
+
+\subsection{Stationary Points of the Residual-Scaled Threshold}\label{sec:stationary}
+The first result says that a stationary point cannot miss only a few coefficients: if it stalls, it must be missing many comparable coefficients. The step size $\lambda$ does not enter \cref{eq:stat1,eq:stat2}, so everything below holds for any step rule, and for the CG phases, which only have to deliver $(\bm{A}^\hermition \bm{r})_S=\bm{0}$.
+
+\begin{theorem}[a stationary point cannot miss only a few coefficients]\label{thm:stat}
+Let $\bm{y}=\bm{A}\bm{c}^\star$, $\Sigma=\supp \bm{c}^\star$ with $a_\Sigma=\lambda_{\min}(\bm{F}_\Sigma)>0$, and let $\bm{c}$ be stationary with $S=\supp \bm{c}\subseteq\Sigma$ and $T=\Sigma\setminus S\neq\emptyset$. Then
+\begin{equation}\label{eq:statbound}
+a_\Sigma\ \le\ \kappa_\nu^2\Big(\frac{\norm{\bm{c}^\star_T}_1}{\norm{\bm{c}^\star_T}_2}\Big)^{2}\ \le\ \kappa_\nu^2\,|T|,
+\qquad\text{i.e.}\qquad
+|T|\ \ge\ \frac{a_\Sigma N}{2\nu^2(1-p)\ln N}.
+\end{equation}
+If $T=\emptyset$, then $\bm{c}=\bm{c}^\star$.
+\end{theorem}
+\begin{proof}
+Put $\bm{\varepsilon}=\bm{c}^\star-\bm{c}$. It is supported in $\Sigma$ because $S\subseteq\Sigma$, with $\bm{\varepsilon}_T=\bm{c}^\star_T$, and $\bm{r}=\bm{A}\bm{\varepsilon}$. If $T=\emptyset$, \cref{eq:stat1,eq:stat2} gives $\bm{F}_\Sigma\bm{\varepsilon}_\Sigma=(\bm{A}^\hermition \bm{r})_\Sigma=\bm{0}$, hence $\bm{\varepsilon}=\bm{0}$. Let $T\ne\emptyset$. Then $\bm{\varepsilon}\ne\bm{0}$ and $\norm{\bm{r}}^2=\bm{\varepsilon}_\Sigma^\hermition \bm{F}_\Sigma\bm{\varepsilon}_\Sigma\ge a_\Sigma\norm{\bm{\varepsilon}}^2>0$. By \cref{eq:stat1,eq:stat2}, the sum over $S$ vanishes and $T\cap S=\emptyset$, so
+\[
+\norm{\bm{r}}^2=\bm{r}^\hermition\bm{A}\bm{\varepsilon}=\langle \bm{A}^\hermition \bm{r},\bm{\varepsilon}\rangle=\sum_{j\in T}\conj{(\bm{A}^\hermition \bm{r})_j}\,c^\star_j\le\kappa_\nu\norm{\bm{r}}\,\norm{\bm{c}^\star_T}_1,
+\]
+that is, $\norm{\bm{r}}\le\kappa_\nu\norm{\bm{c}^\star_T}_1$. Together with $\norm{\bm{r}}^2\ge a_\Sigma\norm{\bm{\varepsilon}}^2\ge a_\Sigma\norm{\bm{c}^\star_T}_2^2$ this gives the first inequality in \cref{eq:statbound}. The second is the Cauchy--Schwarz inequality $\norm{\bm{c}^\star_T}_1^2\le|T|\,\norm{\bm{c}^\star_T}_2^2$, and inserting $\kappa_\nu^2=\frac{2\nu^2(1-p)\ln N}{N}$ gives the last form.
+\end{proof}
+
+\begin{corollary}[no stall with few missing coefficients]\label{cor:nostall}
+If $\nu<\sqrt{\dfrac{a_\Sigma N}{2(1-p)|\Sigma|\ln N}}$, the only stationary point with $\supp \bm{c}\subseteq\Sigma$ is $\bm{c}^\star$.
+\end{corollary}
+\begin{proof}
+Since $|T|\le|\Sigma|$, the lower bound on $|T|$ in \cref{eq:statbound} cannot hold for any $T\neq\emptyset$ under the stated condition on $\nu$.
+\end{proof}
+
+The case $S=\emptyset$ needs no theorem.
+
+\begin{proposition}[the zero vector]\label{prop:nu0}
+Let $\bm{y}\ne\bm{0}$. The vector $\bm{c}=\bm{0}$ is stationary if and only if
+\begin{equation}\label{eq:nu0}
+\nu\ \ge\ \nu_0(\bm{y}):=\frac{\max_j|(\bm{A}^\hermition \bm{y})_j|}{\kappa_1\norm{\bm{y}}}.
+\end{equation}
+\end{proposition}
+\begin{proof}
+For $\bm{c}=\bm{0}$ we have $\bm{r}=\bm{y}$ and the first condition of \cref{eq:stat1,eq:stat2} is empty. The second reads $\max_j|(\bm{A}^\hermition \bm{y})_j|\le\nu\kappa_1\norm{\bm{y}}$.
+\end{proof}
+
+The quantity $\nu_0(\bm{y})$ is available after the first iteration (one gradient and $\norm{\bm{y}}$). For $\nu\ge\nu_0$ no coefficient ever enters; for $\nu<\nu_0$ the largest coefficient of $\bm{A}^\hermition \bm{y}$ enters at the first iteration.
+
+\begin{remark}
+\Cref{thm:stat} is a deterministic, necessary condition for a stall with few missing coefficients: a stall needs many comparable missing coefficients, i.e.\ a dense support or a small $p$. It does not cover false inclusions ($S\not\subseteq\Sigma$; then $a_{S\cup\Sigma}$ takes the place of $a_\Sigma$), it says nothing about whether the iteration \emph{reaches} such a point, and it is a necessary condition only.
+\end{remark}
+
+
+\subsection{False Inclusions in One Step}\label{sec:false}
+The stationary-point analysis tells us when the iteration can \emph{stop}. We now make the heuristic of \cref{sec:ing1} rigorous and ask the complementary question: how large must $\nu$ be so that, at one step, no coefficient outside the error support exceeds the threshold. This pins down the free parameter of the residual-scaled threshold. As in \cref{sec:ing1}, let $\bm{H}=\bm{I}$, so that $\bm{A}=\bm{M}\bm{\Psi}$. Let $\bm{\Psi}$ be real, as for the DCT (then $\bm{A}^\hermition=\bm{A}^\transpose$ and all quantities below are real), and let $\bm{\varepsilon}\in\R^N$ be a fixed error vector with support $\Sigma_{\bm{\varepsilon}}$, $\bm{e}=\bm{\Psi}\bm{\varepsilon}$ and $J=\{1,\dots,N\}\setminus\Sigma_{\bm{\varepsilon}}$, and let the mask entries $\omega_t$ be i.i.d.\ Bernoulli$(p)$ and independent of $\bm{\varepsilon}$, so that $\bm{r}=\bm{M}\bm{e}=\bm{A}\bm{\varepsilon}$ and the leakage is \cref{eq:leak}. Besides $w_j$ of \cref{eq:wj} define
+\[
+\mu_e=\max_{j\in J}w_j,\quad
+\mu_\Psi=N\max_{t,j}\Psi_{tj}^2,\quad
+\rho_e=\dfrac{\norm{\bm{e}}_2^2}{\norm{\bm{e}}_\infty^2},
+\]
+and, for $\delta\in(0,1)$, $\ell=\ln\dfrac{4N}{\delta}$ and $\eta=\sqrt{\dfrac{2\ln\frac{2}{\delta}}{p\rho_e}}$. Here $\mu_e$ is the worst-case value of $w_j$ over the off-support indices, $\mu_\Psi$ is the worst-case atom energy, and $\rho_e$ is the peak-to-average ratio of the error energy, which controls how concentrated the sampling of $\bm{e}$ is.
+
+\begin{proposition}[leakage bound]\label{prop:leak}
+Assume $\eta<1$. With probability at least $1-\delta$, $\max_{j\in J}|(\bm{A}^\hermition \bm{r})_j|\le\kappa_\nu\norm{\bm{r}}$ holds for every $\nu\ge\nu_\ast$, where
+\begin{equation}\label{eq:nustar}
+\nu_\ast=\sqrt{\frac{\mu_e}{1-\eta}}\sqrt{\frac{\ell}{\ln N}}\;+\;\frac{\sqrt{\mu_\Psi}\,\ell}{3\sqrt{2p(1-p)(1-\eta)\rho_e\ln N}} .
+\end{equation}
+\end{proposition}
+\begin{proof}
+(i) For fixed $j\in J$ the summands $X_t=(\omega_t-p)\Psi_{tj}e_t$ are independent and centred, $|X_t|\le b:=\sqrt{\frac{\mu_\Psi}{N}}\,\norm{\bm{e}}_\infty$, and $\sum_t\operatorname{Var}X_t=p(1-p)\,w_j\frac{\norm{\bm{e}}^2}{N}\le v:=p(1-p)\,\mu_e\frac{\norm{\bm{e}}^2}{N}$. Bernstein's inequality \cite{boucheron-2013-concentration} gives $\Pr\big(|\sum_tX_t|\ge\sqrt{2vL}+\frac{bL}{3}\big)\le2e^{-L}$. Taking $L=\ell$ and a union bound over at most $N$ indices, with probability at least $1-\frac{\delta}{2}$,
+\[
+\max_{j\in J}|(\bm{A}^\hermition \bm{r})_j|\le\sqrt{\frac{2p(1-p)\mu_e\norm{\bm{e}}^2\ell}{N}}+\sqrt{\frac{\mu_\Psi}{N}}\,\norm{\bm{e}}_\infty\,\frac{\ell}{3} .
+\]
+(ii) $\norm{\bm{r}}^2=\sum_t\omega_te_t^2$ is a sum of independent non-negative terms with mean $p\norm{\bm{e}}^2$ and $\sum_t\mathbb E(\omega_te_t^2)^2\le p\,\norm{\bm{e}}_\infty^2\norm{\bm{e}}^2$. The lower-tail bound for such sums \cite{maurer-2003-nonnegative-bound} gives $\Pr\big(\norm{\bm{r}}^2\le p\norm{\bm{e}}^2(1-\eta)\big)\le\exp\!\big(-\frac{p\rho_e\eta^2}{2}\big)=\frac{\delta}{2}$ by the definition of $\eta$.
+(iii) On the intersection of the two events, which has probability at least $1-\delta$, divide the bound of (i) by $\kappa_1\norm{\bm{r}}\ge\kappa_1\sqrt{p(1-\eta)}\,\norm{\bm{e}}$ and use $\frac{\norm{\bm{e}}_\infty}{\norm{\bm{e}}}=\rho_e^{-\frac12}$. The quotient equals the right-hand side of \cref{eq:nustar}, so $\max_{j\in J}|(\bm{A}^\hermition \bm{r})_j|\le\nu_\ast\kappa_1\norm{\bm{r}}\le\kappa_\nu\norm{\bm{r}}$ for $\nu\ge\nu_\ast$.
+\end{proof}
+
+\emph{Consequence.} If $\bm{\varepsilon}=\bm{c}^\star-\bm{c}$ is the error of an iterate that does not depend on the mask, then for $\nu\ge\nu_\ast$ every $j\in J$ with $c^\star_j=0$ has $|u_j|=\lambda|(\bm{A}^\hermition \bm{r})_j|\le\tau$, where $\bm{u}=\bm{c}+\lambda \bm{A}^\hermition \bm{r}$ and $\tau=\lambda\kappa_\nu\norm{\bm{r}}$. Hence no false coefficient enters at that step.
+
+As $N\to\infty$ with $\delta$ fixed and $\rho_e\gg\frac{\ln N}{p(1-p)}$, we have $\frac{\ell}{\ln N}\to1$ and $\eta\to0$, so $\nu_\ast\to\sqrt{\mu_e}\le\sqrt2$. This indicates where the factor $\sqrt{2\ln N}$ in \cref{eq:tres} and the value $\nu\approx1$ come from, and it implies that the lower end of the usable range of $\nu$ does not move with $N$.
+
+\begin{remark}[what is not proved]
+(a) \Cref{eq:nustar} is a \emph{sufficient} condition. The matching statement, that a false inclusion occurs below $\nu\approx1$, would need a Gaussian-comparison argument for the maximum of the dependent $u_j$ and is not proved. (b) In the algorithm the iterate depends on the mask, so $\bm{\varepsilon}$ is not independent of $\bm{M}$; making the argument rigorous requires sample splitting or a uniform (RIP-type) bound with worse constants. (c) For burst masks the same computation gives the variance $p(1-p)\,\bm{a}^\hermition \bm{R}\bm{a}$ with $\bm{R}$ the mask correlation matrix, which suggests that the lower end of the usable $\nu$ rises with the burst length; this was not computed. (d) At finite $N$ the bound is conservative. Global convergence of RESCUE to a stationary point is not proved.
+\end{remark}
+
+\begin{remark}[the pruned output is not stationary]
+\Cref{thm:stat,prop:nu0,prop:leak} concern the iteration before pruning. The pruned output removes coefficients that satisfy the threshold rule, so it is generally not a stationary point of \cref{eq:stat1,eq:stat2}. The pruning step has no theoretical guarantee in this paper; its justification is empirical (\cref{sec:exp-ablation,sec:exp-a}).
+\end{remark}
+
+%=====================================================================
+\section{Numerical Evaluation}\label{sec:experiments}
+%=====================================================================
+All methods were implemented in Python with NumPy and run on one CPU core. Everything reported here was run with random seeds that were not used for any choice of a constant or a parameter, and every cell reports the same seeds for all methods, so that the comparisons are paired.
+
+\subsection{Simulation Scenarios}\label{sec:scenarios}
+\paragraph*{Common setup.} The signal length is $N=1024$ and $\bm\Psi$ is the orthonormal inverse DCT-II. The coefficient vector $\bm c^\star$ has $K$ nonzero entries with independent random signs. The data are $\bm y=\bm M\bm\Psi\bm D\bm c^\star+\bm w$, where $\bm D=\bm I$ unless a filter is stated. The noise $\bm w$ is white Gaussian on the observed samples only, with standard deviation $\sigma=\norm{\bm y_0}\,m^{-1/2}\,10^{-\mathrm{SNR}/20}$, where $\bm y_0$ is the noise-free data; the input SNR is 40, 20 or 10\,dB. A \emph{Bernoulli} mask keeps each sample independently with probability $p$. A \emph{burst} mask removes blocks of 8 consecutive samples (cyclically) at uniformly random positions until the fraction of kept samples is at most $p$.
+
+\paragraph*{The six scenarios.} They differ in the number of nonzero coefficients, in their magnitudes, in where they sit, in the mask and in the operator (\cref{tab:scen}).
+\begin{itemize}
+  \item \textbf{S1a} (sparse). $K=30$, $p=0.3$, magnitudes uniform in $[1,2]$, support uniformly random, Bernoulli mask. This is the reference case: all coefficients are of comparable size.
+  \item \textbf{S1b} (denser). As S1a with $K=60$. More coefficients per missing sample, so the restricted operator is worse conditioned.
+  \item \textbf{S1c} (separated magnitudes). $K=40$, $p=0.3$, magnitudes $0.85^{k}$, $k=0,\dots,39$, in random order, so that they span $0.85^{39}\approx0.0018$, i.e.\ $55$\,dB. At 40\,dB input SNR the smallest coefficients are below the noise level. This is the case designed to stress the pruning.
+  \item \textbf{S3a} (low-pass support). $K=40$, $p=0.3$, magnitudes uniform in $[1,2]$, support equal to the first 40 coefficients. The support is clustered, so the columns of $\bm A_S$ are not like random columns.
+  \item \textbf{S3b} (burst loss). $K=30$, $p=0.4$, flat magnitudes, random support, burst mask. The missing samples are clustered in time, so the mask correlation is not that of Bernoulli sampling and the leakage has a different structure.
+  \item \textbf{S4} (filtered). $K=30$, $p=0.4$, flat magnitudes, Bernoulli mask, and a transform-domain low-pass filter $d_j=1/(1+(j/(0.35N))^8)$. The support is drawn at random from the first $\lfloor0.35N\rfloor$ coefficients (the pass band), so $\bm A=\bm M\bm\Psi\bm D$ has columns of unequal norm.
+\end{itemize}
+
+\begin{table}[!t]
+\centering\small
+\caption{Scenarios ($N=1024$, DCT-II). Magnitudes: flat = uniform in $[1,2]$; separated = $0.85^k$.}\label{tab:scen}
+\begin{tabular}{lcccccc}
+\toprule
+ & $K$ & $p$ & magnitudes & support & mask & filter $\bm D$ \\
+\midrule
+S1a & 30 & 0.3 & flat & random & Bernoulli & -- \\
+S1b & 60 & 0.3 & flat & random & Bernoulli & -- \\
+S1c & 40 & 0.3 & separated & random & Bernoulli & -- \\
+S3a & 40 & 0.3 & flat & first $K$ & Bernoulli & -- \\
+S3b & 30 & 0.4 & flat & random & burst (8) & -- \\
+S4 & 30 & 0.4 & flat & random in pass band & Bernoulli & low-pass, $0.35N$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph*{A second family for the study of the pruning constant.} Eleven pairs $(N,K)$ with $N$ from 256 to 4096 and $K/N$ from $1/512$ to about $1/20$ ($(256,8)$, $(512,24)$, $(1024,16)$, $(1024,24)$, $(1024,48)$, $(1024,64)$, $(2048,32)$, $(2048,96)$, $(4096,8)$, $(4096,48)$, $(4096,200)$) are combined with four conditions: Bernoulli mask with $p=0.3$ and random support (``sparse''), the same with low-pass support (``low-pass''), Bernoulli mask with $p=0.4$ and the filter above (``filtered''), and burst mask with $p=0.4$ (``burst''). Magnitudes are flat. With three noise levels and ten seeds this gives 120 runs per pair and 1320 runs.
+
+\subsection{Protocol and Baselines}\label{sec:protocol}
+\paragraph*{Success and cost.} A run is a \emph{success} if the method stopped by its own rule and the SNR of the recovered coefficients is at most 3\,dB below that of least squares on the true support (the best that is possible with the true support known and the same noise). The cost is the number of transform pairs at the stop, including all the work of the pruning; medians of the cost are taken over the successful runs. With noisy data the usual criterion, an SNR target, is not available as a stopping rule, so success always includes ``stopped''.
+
+\paragraph*{Seeds.} The main comparison uses 40 seeds per cell (seeds $20000$ to $20039$), and the study of $\nu$ uses 20 of them. The study of the pruning constant uses seeds from 30000. The parameters of the IMAT baseline were chosen on separate seeds (100 to 107).
+
+\paragraph*{Methods.}
+\begin{itemize}
+  \item \textbf{RESCUE}: \cref{alg:rescue}, with $\nu=1$, $\lambda=1$, $\epsilon_{\mathrm{stop}}=0.01$, $a=5$, at most 150 iterations. Nothing is tuned.
+  \item \textbf{IMAT (tuned)}: \cref{alg:imat} with $\lambda=1$ and $T_0=0.9\max_j|u_{1,j}|$ from the first gradient, at most 300 iterations. For \emph{each scenario and each noise level} the decay $\alpha\in\{0.05,0.07,0.1,0.14,0.2,0.28,0.4,0.57,0.8\}$ and the stopping tolerance on the relative change of the iterate, in $\{10^{-4},10^{-3},10^{-2}\}$, were chosen on the tuning seeds for the highest success and then the lowest median cost. This gives IMAT knowledge of the scenario and of the noise level that RESCUE does not have.
+  \item \textbf{HTP} and \textbf{CGIHT-R}: hard thresholding pursuit \cite{foucart-2011-htp} and restarted CGIHT \cite{blanchard-2015-cgiht}, given the exact $K$ and the exact noise level $\sigma$; they stop when $\norm{\bm r}\le1.1\,\sigma\sqrt{m-K}$. With a wrong $\hat K$ they are run with $\hat K=0.75K$, $1.25K$ and $1.5K$.
+  \item \textbf{Ablation}: ``T2 + stop'' (no CG, no pruning), ``T2 + CG + stop'' (prune flag off), and RESCUE (prune flag on).
+\end{itemize}
+
+\subsection{Main Comparison}\label{sec:exp-main}
+\Cref{tab:main} gives success and cost in every cell. Pooled over the 18 cells (720 runs per method) RESCUE succeeds in 77.5\% of the runs, tuned IMAT in 59.3\%, HTP with the exact $K$ and $\sigma$ in 66.5\% and CGIHT-R in 45.3\%. Without S1c, which is a limitation of RESCUE (below), the figures are 89.2\%, 68.3\%, 79.5\% and 54.2\%. In the paired comparison over the 720 runs RESCUE succeeds where tuned IMAT fails in 140 runs and fails where it succeeds in 9; against HTP the counts are 94 and 15, and against CGIHT-R 247 and 15.
+
+\begin{table}[!t]
+\centering\small
+\caption{Success rate (\%) / median transform pairs of the successful runs, 40 seeds per cell. IMAT parameters were tuned for every cell; HTP and CGIHT-R were given the exact $K$ and $\sigma$; RESCUE uses fixed constants and no side information. ``--'': no successful run.}\label{tab:main}
+\input{tables/main.tex}
+\end{table}
+
+\paragraph*{What the table shows.} (i) With fixed constants RESCUE is at or near the top in the scenarios with comparable magnitudes (S1a, S1b, S3a, S3b, S4) at 40 and 20\,dB. (ii) Tuned IMAT is cheaper than RESCUE when it succeeds, for example 43 against 48 pairs in S1a at 40\,dB, and 29 against 62 at 10\,dB; it is not cheaper in robustness: in S1b at 20 and 10\,dB it never succeeded in this protocol, although its parameters were tuned for these cells. (iii) HTP given the exact $K$ and $\sigma$ costs about 14 pairs and is the cheapest method with high success at 40 and 20\,dB; RESCUE needs about four times as many pairs to get comparable success without that information. (iv) At 10\,dB all methods lose, RESCUE least in the scenarios with comparable magnitudes. (v) S1c is a failure of RESCUE (0\%, 27.5\% and 30\% at 40, 20 and 10\,dB; tuned IMAT 0\%, 15\% and 27.5\%); see \cref{sec:limits}.
+
+\paragraph*{About the 3\,dB criterion.} HTP and CGIHT-R stop on a discrepancy rule and finish typically at the edge of the 3\,dB window (the median gap of CGIHT-R with the exact $K$ is 3.5\,dB). With a window of 6\,dB the pooled success is 88.1\% for RESCUE, 64.4\% for IMAT, 81.5\% for HTP and 71.1\% for CGIHT-R, so the ranking is unchanged but the distance between RESCUE and HTP is smaller.
+
+\subsection{Ablation of the Four Parts}\label{sec:exp-ablation}
+\Cref{tab:abl} adds the parts one at a time. The threshold T2 with the relative-change stop alone stops, but typically before the coefficients have converged, so the result is more than 3\,dB from least squares (0\% at 40\,dB). Adding CG raises the success to 80.4\%, 72.1\% and 29.6\% at 40, 20 and 10\,dB at a median of 13.5 to 18.5 pairs. The pruning raises it to 81.2\%, 84.6\% and 66.7\%, the largest gain being at 10\,dB, where the stopped support contains noise coefficients. In the paired comparison, pruning turns 145 failures of T2 + CG into successes and 24 successes into failures. The median cost of RESCUE is $3.4$ times that of T2 + CG per run (57 against 17.5 pairs over all runs). With the more informative information of a known noise level a cheaper stop would be possible; RESCUE does not have it.
+
+\begin{table}[!t]
+\centering\small
+\caption{Ablation: success (\%) and median pairs of successful runs, pooled over the six scenarios (240 runs per noise level).}\label{tab:abl}
+\input{tables/ablation.tex}
+\end{table}
+
+\subsection{Unknown Sparsity}\label{sec:exp-K}
+\Cref{tab:wrongk} gives CGIHT-R with a wrong $\hat K$. It never succeeded in this protocol with $\hat K=0.75K$, $1.25K$ or $1.5K$. With $\hat K=0.75K$ it stopped in only 11\% of the runs (median gap 20.1\,dB); with $1.25K$ and $1.5K$ it stopped in all runs but with gaps of 8.5 and 10.4\,dB, because the extra coefficients fit noise and there is no step that removes them. This is not a claim that the method cannot be run with a wrong $K$ in practice, only that without a pruning step it is sensitive to it. RESCUE has no such input.
+
+\begin{table}[!t]
+\centering\small
+\caption{Success rate (\%), pooled over the three noise levels (120 runs per cell). RESCUE does not use $K$.}\label{tab:wrongk}
+\input{tables/wrongk.tex}
+\end{table}
+
+\subsection{The Threshold Parameter $\nu$}\label{sec:exp-nu}
+\Cref{tab:nu} shows the pooled success of RESCUE as a function of $\nu$ (the other constants are fixed; 360 runs per value). The usable range is narrow and does not move across the noise levels much: the success is 78.9\% at $\nu=0.8$, 80.0\% at $0.9$, 76.9\% at $1$, and falls to 68.9\%, 55.3\% and 34.2\% at 1.1, 1.25 and 1.5. For $\nu=2$ no run succeeds, in line with \cref{prop:nu0}: the zero vector is then stationary for almost every problem, and no coefficient ever enters. The difference between 0.9 and 1 is about the size of the sampling error (about 2 percentage points per value), so we kept $\nu=1$, which was fixed before this study and which is the value suggested by the analysis ($\nu_\ast\to\sqrt{\mu_e}$).
+
+\begin{table}[!t]
+\centering\small
+\caption{Success (\%) of RESCUE against $\nu$; the other constants are fixed.}\label{tab:nu}
+\input{tables/nu.tex}
+\end{table}
+
+\subsection{The Pruning Constant $a$}\label{sec:exp-a}
+\Cref{tab:grid} gives the success on the 1320 runs of the second family. Without pruning the success is 65.5\% (90.9\%, 76.4\% and 29.3\% at 40, 20 and 10\,dB). With the exact-removal level $a\ln(N/s)$ it is 75.0\% for $a=3$, 88.6\% for $a=4$, \textbf{90.2\% for $a=5$}, 88.0\% for $a=6$ and 84.8\% for $a=8$; the cost is about the same for all $a$ (median 51 to 53 pairs, against 15.5 without pruning). In the paired comparison $a=5$ succeeds where $a=6$ fails in 31 runs and fails where $a=6$ succeeds in 3; against $a=4$ the counts are 36 and 15, and against no pruning 333 and 8. At 40 and 20\,dB every $a\ge4$ is above 95\%; the choice matters at 10\,dB, where 5 is slightly worse than 4 (74.5\% against 75.5\%) and far better than 8 (58.0\%). The constant $a=5$ was first found on an earlier experiment with a related family of scenarios (a regression of the best level on $\ln(N/K)$) and the present seeds are new, but the family is the same, so we regard the value as an empirical default for these conditions and not as an established constant. The weakest cells are the hardest ones: 62.5\% for $(1024,64)$ and 77.5\% for $(4096,200)$, where $K/N$ is largest.
+
+\begin{table}[!t]
+\centering\small
+\caption{Success (\%) of RESCUE without pruning and with pruning constant $a$, 120 runs per row (four conditions, three noise levels, ten seeds).}\label{tab:grid}
+\input{tables/grid.tex}
+\end{table}
+
+\subsection{Limitations}\label{sec:limits}
+\begin{itemize}
+  \item \textbf{Large dynamic range.} In S1c RESCUE succeeds in 0\%, 27.5\% and 30\% of the runs at 40, 20 and 10\,dB. The smallest coefficients are weaker than the noise in the 40\,dB case, and a pruning rule that removes weak coefficients will remove some of them; the same scenario was the weakest for tuned IMAT.
+  \item \textbf{Low SNR and large $K/N$.} At 10\,dB the success drops (66.7\% pooled), and in the second family the cells with the largest $K/N$ are the weakest.
+  \item \textbf{Cost.} Pruning multiplies the median cost by about 3.4 over T2 + CG, and HTP with exact side information is cheaper still. We report transform pairs, not time.
+  \item \textbf{Scope.} One-dimensional signals up to $N=4096$, the DCT, Bernoulli and burst masks, Gaussian noise. There are no images or measured data, no non-Gaussian noise and no other $\bm\Psi$ in this paper; the constant $\sqrt{2\ln N}$ was derived for real transforms.
+  \item \textbf{Selection of constants.} $a$ and $\nu$ were chosen on the same family of scenarios as the one reported; $\lambda$, $\epsilon_{\mathrm{stop}}$ and $n_{\mathrm{CG}}$ were set once. A confirmation on other scenario families is needed.
+  \item \textbf{Theory.} There is no proof of global convergence and none for the pruning step (\cref{thm:stat,prop:leak} concern the iteration before pruning). The batch step uses an approximation of $F_j$ whose accuracy was not analysed.
+\end{itemize}
+
+%=====================================================================
+\section{Conclusion}\label{sec:conclusion}
+%=====================================================================
+IMAT has a threshold that depends on the iteration counter, and that requires parameters to be tuned for every scenario and noise level. RESCUE replaces it with a threshold proportional to the residual norm, adds conjugate gradients when the support repeats, stops on the relative change of the coefficients and prunes the final support with an F-test whose level depends only on the current support size. It needs neither $K$ nor $\sigma$ and uses the same constants in every experiment. In the six scenarios it was more often within 3\,dB of least squares than tuned IMAT (77.5\% against 59.3\%) and than HTP given $K$ and $\sigma$ (66.5\%), at a higher cost than both, and it failed when coefficient magnitudes span $55$\,dB. The analysis shows what the threshold rule can and cannot stall on, but does not prove convergence. Open points are the large-dynamic-range case, a cheaper pruning, a derivation of the pruning constant, and tests on images and measured data.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
