@@ -1,0 +1,11 @@
+14 RGG graphs N=500 K=30 p=0.4 M=300 B=150, uniform sampling, <= 150 iterations
+model     method              success  median SNR dB     D
+random    exact CGIHT         0.43+-0.13           21.4
+random    band CGIHT k=1.5    0.00+-0.00            1.2    55
+random    band CGIHT k=3      0.00+-0.00            1.6    99
+interval  exact CGIHT         0.57+-0.13          158.3
+interval  band CGIHT k=1.5    0.43+-0.13           19.0    51
+interval  band CGIHT k=3      0.64+-0.13           47.2   103
+lowpass   exact CGIHT         0.86+-0.09          160.6
+lowpass   band CGIHT k=1.5    1.00+-0.00          111.2    46
+lowpass   band CGIHT k=3      0.71+-0.12           41.6    94

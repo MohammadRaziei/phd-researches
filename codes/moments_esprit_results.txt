@@ -1,0 +1,18 @@
+
+10 RGG graphs N=500 K=30 p=0.4 M=300 S=50 probes
+rel err mu_hat (n<=M)                    median       0.65   mean      0.676
+exact-mu ESPRIT: median |dtheta|         median   0.000418   mean    0.00055
+exact-mu ESPRIT: frac within 1e-3        median      0.617   mean       0.61
+mu_hat ESPRIT: median |dtheta|           median    0.00622   mean    0.00665
+mu_hat ESPRIT: frac within 1e-3          median      0.133   mean      0.117
+exact-mu ESPRIT + recovery SNR dB        median       2.79   mean       3.35   success(>30dB) 0.00
+mu_hat ESPRIT + recovery SNR dB          median      0.119   mean      0.219   success(>30dB) 0.00
+
+6 RGG graphs N=500 K=30 p=0.4 M=1000 S=50 probes
+rel err mu_hat (n<=M)                    median      0.726   mean      0.792
+exact-mu ESPRIT: median |dtheta|         median   7.77e-16   mean   9.25e-16
+exact-mu ESPRIT: frac within 1e-3        median          1   mean          1
+mu_hat ESPRIT: median |dtheta|           median    0.00125   mean     0.0012
+mu_hat ESPRIT: frac within 1e-3          median      0.483   mean        0.5
+exact-mu ESPRIT + recovery SNR dB        median       15.8   mean       40.8   success(>30dB) 0.17
+mu_hat ESPRIT + recovery SNR dB          median       1.01   mean       1.29   success(>30dB) 0.00

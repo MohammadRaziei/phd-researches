@@ -1,0 +1,6 @@
+N=500: median gap 1.18e-03 rad, 10th pct 2.79e-04; fraction of gaps < pi/M for M=300: 0.89, M=1000: 0.76, M=3000: 0.44
+M=300 B=150: oracle bands (+-1) 37, eigenvalues inside 399 (samples m=209), leakage -47 dB, oracle-LS snr 2.6 dB
+N=500: median gap 1.18e-03 rad, 10th pct 2.79e-04; fraction of gaps < pi/M for M=300: 0.89, M=1000: 0.76, M=3000: 0.44
+M=1000 B=500: oracle bands (+-1) 61, eigenvalues inside 265 (samples m=209), leakage -46 dB, oracle-LS snr 5.8 dB
+N=500: median gap 1.18e-03 rad, 10th pct 2.79e-04; fraction of gaps < pi/M for M=300: 0.89, M=1000: 0.76, M=3000: 0.44
+M=2000 B=1000: oracle bands (+-1) 74, eigenvalues inside 179 (samples m=209), leakage -46 dB, oracle-LS snr 29.1 dB

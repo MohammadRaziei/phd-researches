@@ -1,0 +1,4 @@
+2 RGG graphs N=2000 K=120 p=0.4 M=1200 B=600, Hutchinson-coherence sampling (smoke test, MODELS=interval,lowpass)
+interval  exact IMAT (phase.py)        0.50  median SNR 113.1 | exact IMAT (same schedule) 0.50, 67.0 | band IMAT 1.00, 61.3
+lowpass   exact IMAT (phase.py)        0.50  median SNR 135.7 | exact IMAT (same schedule) 0.50, 46.4 | band IMAT 1.00, 63.7
+mean recovery time per signal: band IMAT 10.7 s; dense IMAT iterations with U given (eigh excluded, about 1.8 s per graph at N=2000) 0.4 s

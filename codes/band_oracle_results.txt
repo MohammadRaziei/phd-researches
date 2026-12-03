@@ -1,0 +1,9 @@
+graph 0 pad 0: bands 21, eigs in bands 304, leakage ||Px-x||/||x|| 0.237 (-12 dB), oracle-LS snr 3.5 dB
+graph 0 pad 1: bands 39, eigs in bands 396, leakage ||Px-x||/||x|| 0.004 (-49 dB), oracle-LS snr 3.6 dB
+graph 0 pad 2: bands 52, eigs in bands 436, leakage ||Px-x||/||x|| 0.001 (-66 dB), oracle-LS snr 3.1 dB
+graph 1 pad 0: bands 23, eigs in bands 304, leakage ||Px-x||/||x|| 0.260 (-12 dB), oracle-LS snr 4.6 dB
+graph 1 pad 1: bands 45, eigs in bands 416, leakage ||Px-x||/||x|| 0.004 (-48 dB), oracle-LS snr 3.9 dB
+graph 1 pad 2: bands 60, eigs in bands 451, leakage ||Px-x||/||x|| 0.000 (-71 dB), oracle-LS snr 3.3 dB
+graph 2 pad 0: bands 21, eigs in bands 370, leakage ||Px-x||/||x|| 0.118 (-19 dB), oracle-LS snr 2.5 dB
+graph 2 pad 1: bands 27, eigs in bands 395, leakage ||Px-x||/||x|| 0.001 (-57 dB), oracle-LS snr 2.7 dB
+graph 2 pad 2: bands 31, eigs in bands 400, leakage ||Px-x||/||x|| 0.000 (-71 dB), oracle-LS snr 2.7 dB

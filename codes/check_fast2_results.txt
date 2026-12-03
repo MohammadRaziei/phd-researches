@@ -1,0 +1,2 @@
+lowpass: max |f_new - f_old| / |f_old| = 8.81e-14;  SNR old 121.0 dB, new 121.0 dB
+interval: max |f_new - f_old| / |f_old| = 2.12e-13;  SNR old 39.0 dB, new 39.0 dB

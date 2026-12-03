@@ -1,0 +1,11 @@
+14 RGG graphs N=500 K=30 p=0.4 M=300 B=150, Hutchinson-coherence sampling
+model     method                       success  median SNR dB
+random    exact IMAT (phase.py)        0.86+-0.09          294.6
+random    exact IMAT (same schedule)   0.86+-0.09          213.9
+random    band IMAT                    0.00+-0.00            0.9   (final kept eigenvalues ~500)
+interval  exact IMAT (phase.py)        0.86+-0.09          277.4
+interval  exact IMAT (same schedule)   0.86+-0.09          125.2
+interval  band IMAT                    0.64+-0.13           33.1   (final kept eigenvalues ~500)
+lowpass   exact IMAT (phase.py)        0.86+-0.09          290.0
+lowpass   exact IMAT (same schedule)   0.57+-0.13          199.5
+lowpass   band IMAT                    0.86+-0.09           96.0   (final kept eigenvalues ~500)

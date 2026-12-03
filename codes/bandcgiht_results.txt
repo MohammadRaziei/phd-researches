@@ -1,0 +1,12 @@
+3 RGG graphs N=500 K=30 p=0.4 M=300 B=150 bands, <= 150 iterations
+sampling   method                success  iters  D (est. eig. in kept bands)
+uniform    exact IHT             1.00+-0.00
+uniform    exact CGIHT           1.00+-0.00
+uniform    band CGIHT k=3        0.00+-0.00    150                          100
+uniform    band CGIHT k=6        0.00+-0.00    150                          184
+uniform    band IHT k=6          0.00+-0.00    150                          185
+hutch-coh  exact IHT             1.00+-0.00
+hutch-coh  exact CGIHT           1.00+-0.00
+hutch-coh  band CGIHT k=3        0.00+-0.00    150                           97
+hutch-coh  band CGIHT k=6        0.00+-0.00    150                          185
+hutch-coh  band IHT k=6          0.00+-0.00    150                          184
