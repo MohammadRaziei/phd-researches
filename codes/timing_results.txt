@@ -1,0 +1,2 @@
+N=2000 mean deg 12.4 nnz 24812: eigh    1.8s | M=300 S=10: moments   0.1s total   0.2s | M=300 S=50: moments   0.4s total   0.5s
+N=5000 mean deg 12.5 nnz 62386: eigh   23.0s | M=300 S=10: moments   0.2s total   0.4s | M=300 S=50: moments   0.8s total   0.9s

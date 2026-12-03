@@ -1,0 +1,9 @@
+28 176s
+29 183s
+
+30 RGG graphs N=2000 r=0.045 K=120 p=0.4 eta=0.5
+method                  IMATGI success  Spearman  top5% recall
+uniform                  0.33 +-0.09           -             -
+exact                    1.00 +-0.00           -             -
+hutch M=600 S=50         0.90 +-0.05        0.48          0.45
+hutch M=1200 S=50        0.97 +-0.03        0.55          0.46

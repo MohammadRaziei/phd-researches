@@ -1,0 +1,318 @@
+\documentclass[journal]{IEEEtran}
+\usepackage{amsmath,amssymb,bm,booktabs,array,enumitem,graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{pgfplots}\pgfplotsset{compat=1.16}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\algrenewcommand{\algorithmicrequire}{\textbf{Input:}}
+\algrenewcommand{\algorithmicensure}{\textbf{Output:}}
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\supp}{\operatorname{supp}}
+\tikzset{
+  box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize, minimum height=10mm, text width=5cm, fill=gray!8},
+  good/.style={box, fill=green!12}, bad/.style={box, fill=red!10},
+  sbox/.style={draw, rounded corners=2pt, align=center, font=\scriptsize, minimum height=13mm, text width=2.5cm, fill=gray!8},
+  arr/.style={-{Stealth[length=2.4mm]}, thick}}
+
+\begin{document}
+\title{Coherence-Weighted Vertex Sampling for Iterative-Thresholding Recovery of Graph Signals Sparse in the GFT Domain: When Does It Help?}
+\author{Mohammad~Raziei and Arash~Amini%
+\thanks{The authors are with Sharif University of Technology.}%
+\thanks{Working draft, December 2026. Not a final manuscript.}}
+\markboth{Working draft}{Raziei and Amini: Coherence-Weighted Vertex Sampling}
+\maketitle
+
+\begin{abstract}
+We study the recovery of graph signals that are sparse in the graph Fourier transform (GFT) domain from a random subset of vertices, using iterative thresholding without knowledge of the sparsity level. IMAT, and its graph version IMATGI, rely on a premise inherited from the Fourier case: the leakage caused by random sampling is white, so one global threshold schedule suffices. We give the leakage variance of each GFT coefficient in closed form and show that it is uniform for the DFT but can be strongly non-uniform on graphs with localized eigenvectors. A leakage-weighted threshold did not improve recovery in our tests. The dominant failure is instead loss of identifiability: a localized eigenvector in the support is erased by the mask, which no threshold can repair. We therefore turn to the sampling and study coherence-weighted vertex sampling, a rule known from the compressed-sensing literature on graphs. On random geometric graphs, at an equal expected number of samples, it raised the success rate from $0.43$ to $0.98$ ($p=0.4$, $K=30$), also with OMP and IHT as recovery algorithms. It brought no gain on three other graph families, nor when the support is low-frequency. The evidence is preliminary: numerical, noise-free, one graph model for the main effect, and with only partial, worst-case theory.
+\end{abstract}
+\begin{IEEEkeywords}
+Graph signal processing, sparse recovery, vertex sampling, local coherence, iterative thresholding, IMAT.
+\end{IEEEkeywords}
+
+%=====================================================================
+\section{Introduction}\label{sec:intro}
+\IEEEPARstart{M}{any} graph signals, such as sensor readings or user ratings, are sparse in the GFT domain: a few Laplacian eigenvectors carry the signal, and they need not be low-frequency. The task is to interpolate the signal at unobserved vertices. When the sparsity level $K$ is unknown, a convenient tool is the iterative method with adaptive thresholding (IMAT)~\cite{marvasti}, which alternates data consistency with hard thresholding in the transform domain along an exponentially decaying schedule. Its graph version, IMATGI~\cite{imatgi}, replaces the DFT by the GFT.
+
+IMAT works on the DFT for a structural reason: random sampling keeps the spectral support and adds approximately white leakage~\cite{subnyquist}, so a single threshold level suits every coefficient. IMATGI keeps the iteration but changes the basis; whether this premise survives was not examined, and the thresholds are tuned empirically.
+
+We examine the premise and follow the evidence (Fig.~\ref{fig:story}). The premise mostly holds, but fails on graphs with localized eigenvectors. The natural remedy, a threshold that follows the leakage, gave no gain. The failures turn out to be about identifiability, which no threshold can repair, so we change which vertices are sampled.
+
+\begin{figure*}[t]\centering
+\begin{tikzpicture}[node distance=6mm and 8mm]
+\node[box] (a) {\textbf{Classical IMAT} (DFT)\\ leakage is white,\\ one global threshold works};
+\node[box, right=of a] (b) {\textbf{IMATGI} (GFT)\\ same iteration;\\ white-leakage premise unchecked};
+\node[box, right=of b] (c) {\textbf{Q1:} measure the leakage\\ mostly uniform, not with\\ localized eigenvectors};
+\node[bad, below=of c] (d) {\textbf{Q2a:} leakage-weighted threshold\\ no gain, even with oracle weights};
+\node[box, left=of d] (e) {\textbf{Q2b:} diagnose the failures\\ $\sigma_{\min}(\bm M\bm U_S)\approx 0$:\\ identifiability, not threshold};
+\node[good, left=of e] (f) {\textbf{This paper:}\\ coherence-weighted\\ vertex sampling};
+\draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d); \draw[arr] (d)--(e); \draw[arr] (e)--(f);
+\end{tikzpicture}
+\caption{Storyline of the paper. Each arrow is the next question. Red: an attempt that failed. Green: our proposal.}\label{fig:story}
+\end{figure*}
+
+\emph{Contributions} (all preliminary):
+\begin{enumerate}[nosep,leftmargin=*]
+\item A closed-form leakage variance per GFT coefficient and its measured non-uniformity across graph families (Section~\ref{sec:why}).
+\item A negative result: leakage-weighted thresholds gave no gain (Section~\ref{sec:exp}-B).
+\item A diagnosis of the failures via $\sigma_{\min}(\bm M\bm U_S)$ (Section~\ref{sec:exp}-C).
+\item Two bounds on the probability that the mask destroys identifiability: a lower bound, tight in a toy example, for localized eigenvectors, and a matrix-Chernoff upper bound that leads to the same weighting as the RIP analysis of~\cite{huang}, with weaker constants (Sections~\ref{sec:why}-B and~\ref{sec:exp}-H).
+\item An empirical study of coherence-weighted vertex sampling, a rule due to Huang et al.~\cite{huang} in a related setting, with IMATGI, OMP and IHT: phase-transition curves over $60$ graphs per family, comparison with uniform and degree-proportional sampling, dependence on the graph radius, and the regimes where it does not help (Section~\ref{sec:exp}). We do not claim the sampling rule itself as new.
+\end{enumerate}
+
+%=====================================================================
+\section{Background and Related Work}\label{sec:bg}
+\subsection{Model and IMATGI}
+Let $\bm U\in\mathbb R^{N\times N}$ be an orthonormal basis (here, the eigenvectors of the normalized Laplacian), $\bm x=\bm U\bm c$, $\norm{\bm c}_0=K\ll N$, $S=\supp(\bm c)$. A mask $\bm M=\operatorname{diag}(\omega)$ with independent $\omega_t\sim\mathrm{Bernoulli}(p_t)$ gives $\bm y=\bm M\bm x$, and $K$ is unknown to the algorithm. IMATGI~\cite{imatgi} iterates
+\begin{equation}\label{eq:imatgi}
+\bm f_{k+1}=(\bm I-\lambda\bm M)\,\bm U\,\mathcal T_{\tau_k}(\bm U^{\top}\bm f_k)+\lambda\bm y,\quad \tau_k=\beta e^{-\alpha k},
+\end{equation}
+where $\mathcal T_\tau$ is the hard threshold (Algorithm~\ref{alg:imatgi}, Fig.~\ref{fig:block}). Its analysis gives unbiasedness in the mean for $0<\lambda<2/p$ and shows that the estimation variance decreases when the threshold stays above the leakage standard deviation, $\tau_k\ge\gamma\sigma_k$, $\gamma>1$. The parameters are tuned empirically, and the iteration cannot check this condition.
+
+\begin{algorithm}[t]
+\caption{IMATGI iteration}\label{alg:imatgi}
+\begin{algorithmic}[1]
+\Require $\bm y$, $\bm M$, $\bm U$, $\lambda$, $\beta$, $\alpha$
+\Ensure $\hat{\bm x}$
+\State $\bm f_0\gets\bm y$
+\For{$k=0,1,\dots$ until the stopping rule}
+  \State $\bm c\gets\bm U^{\top}\bm f_k$
+  \State $c_j\gets0$ for all $j$ with $|c_j|\le\beta e^{-\alpha k}$ \Comment{one level for all $j$}
+  \State $\bm f_{k+1}\gets(\bm I-\lambda\bm M)\bm U\bm c+\lambda\bm y$
+\EndFor
+\State \Return $\hat{\bm x}\gets\bm f_k$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{figure*}[t]\centering
+\begin{tikzpicture}[node distance=6mm]
+\node[sbox] (u1) {transform\\ $\bm c=\bm U^{\top}\bm f_k$};
+\node[sbox, right=of u1] (th) {hard threshold $\mathcal T_{\tau_k}$\\ one $\tau_k$ for all $j$};
+\node[sbox, right=of th] (u2) {synthesis\\ $\bm g_k=\bm U\mathcal T_{\tau_k}(\bm c)$};
+\node[sbox, right=of u2] (dc) {data step\\ $(\bm I-\lambda\bm M)\bm g_k+\lambda\bm y$};
+\draw[arr] ($(u1.west)+(-7mm,0)$) node[left, font=\scriptsize] {$\bm f_k$} -- (u1);
+\draw[arr] (u1)--(th); \draw[arr] (th)--(u2); \draw[arr] (u2)--(dc);
+\draw[arr] (dc.east) -- ++(7mm,0) node[right, font=\scriptsize] {$\bm f_{k+1}$};
+\node[font=\scriptsize, align=center, text=red!60!black, below=4mm of th] (pre) {premise: leakage is white, so a single level fits all $j$};
+\draw[dashed, red!60!black] (pre) -- (th);
+\node[font=\scriptsize, below=4mm of dc] (yy) {$\bm y=\bm M\bm x$};
+\draw[arr] (yy) -- (dc);
+\end{tikzpicture}
+\caption{One IMATGI iteration. Red: the step that assumes white leakage.}\label{fig:block}
+\end{figure*}
+
+\subsection{Related Work}
+\emph{Thresholds.} ITCSR~\cite{cao} proposes a threshold function with metaheuristically tuned parameters and an RIP-based convergence analysis; its focus is the threshold, not the choice of sampled vertices (to our reading of its abstract).
+
+\emph{Sampling on graphs.} For bandlimited signals, local graph coherence and coherence-proportional random sampling are well developed~\cite{puy,chen}. For signals sparse in the GFT, Emmrich et al.\ show uniqueness and stable basis-pursuit recovery from uniformly random samples using eigenvector boundedness~\cite{emmrich}; Huang et al.\ give RIP guarantees for sparse bandlimited graph diffusion fields with a weighted coherence, which for a static signal reads $\nu^2=\sum_t\max_jU_{tj}^2$; they show that sampling vertex $t$ with probability proportional to $\max_jU_{tj}^2$ minimizes it, recover with CoSaMP, and report that on the Minnesota graph uniform sampling needs more samples while on a ring graph both coincide~\cite{huang}. This is the rule we study. They draw samples with replacement and reweight, whereas we use independent Bernoulli sampling without reweighting. Hashemi et al.\ select a deterministic sampling set greedily for bandlimited signals with known support and measure success by the invertibility of the sampled basis~\cite{hashemi}, the same identifiability criterion as ours. Spectral proxies avoid the eigendecomposition for sampling-set selection of bandlimited signals~\cite{anis}. We are not aware of an evaluation of coherence-weighted sampling with IMAT-type recovery on graphs with localized eigenvectors, but our search was limited.
+
+\begin{table*}[t]\centering\small
+\caption{Prior work at a glance.}\label{tab:prior}
+\begin{tabular}{p{3.3cm}p{4.2cm}p{4.6cm}p{4.6cm}}\toprule
+Approach & Idea & Limit & This paper\\\midrule
+IMAT~\cite{marvasti,subnyquist} & DFT, white leakage & needs a flat basis & test it on graphs\\
+IMATGI~\cite{imatgi} & IMAT with the GFT & premise unchecked; hand-tuned threshold & test premise, study failures\\
+ITCSR~\cite{cao} & tuned threshold function & threshold only & threshold is not the bottleneck\\
+Bandlimited sampling~\cite{puy,chen} & coherence-weighted sampling & signal not sparse & same idea, sparse signals\\
+Sparse-GFT recovery~\cite{emmrich,huang} & BP; CoSaMP with weighted sampling~\cite{huang} & not IMAT-type; localized eigenvectors not studied & empirical study with IMATGI, OMP, IHT\\\bottomrule
+\end{tabular}
+\end{table*}
+
+%=====================================================================
+\section{Why Uniform Sampling Can Fail}\label{sec:why}
+\subsection{Leakage Variance}
+\begin{proposition}\label{prop:var}
+For uniform $p_t=p$, coefficient $j$ of $\bm U^{\top}\bm M\bm x$ has mean $p\,c_j$ and variance
+\begin{equation}\label{eq:var}
+\operatorname{Var}_j=p(1-p)\sum_{t}U_{tj}^{2}\,x_t^{2}.
+\end{equation}
+\end{proposition}
+\begin{IEEEproof}
+$(\bm U^{\top}\bm M\bm x)_j=\sum_tU_{tj}x_t\omega_t$ is a sum of independent terms, and $\operatorname{Var}(\omega_t)=p(1-p)$.
+\end{IEEEproof}
+For the DFT, $|U_{tj}|^2=1/N$ and $\operatorname{Var}_j=p(1-p)\norm{\bm x}^2/N$ for every $j$: the leakage is white and one threshold level fits all coefficients. On a graph, $\operatorname{Var}_j$ depends on how the energy of $\bm x$ aligns with eigenvector $j$ and is non-uniform when eigenvectors are localized.
+
+\subsection{Identifiability}
+Noise-free recovery with support $S$ requires that the observed rows keep the columns of $\bm U_S$ independent, i.e., $\sigma_{\min}(\bm M\bm U_S)>0$ (the invertibility criterion of~\cite{chen}). This is a property of the mask, the support and the graph, and no threshold rule changes it.
+\begin{proposition}[lower bound]\label{prop:lb}
+If $S$ contains an index $j$ with $\supp(\bm u_j)\subset B$, then under independent sampling
+\[
+\Pr\big[\sigma_{\min}(\bm M\bm U_S)=0\big]\;\ge\;\prod_{t\in B}(1-p_t).
+\]
+\end{proposition}
+\begin{IEEEproof}
+If $\omega_t=0$ for all $t\in B$, then $\bm M\bm u_j=\bm 0$ (Fig.~\ref{fig:ident}).
+\end{IEEEproof}
+Exactly localized eigenvectors occur: two degree-one vertices attached to the same neighbor give an eigenvector of the normalized Laplacian supported on those two vertices, with eigenvalue $1$. Under uniform sampling the bound is $(1-p)^{|B|}$.
+
+\begin{proposition}[upper bound]\label{prop:ub}
+Let all $p_t>0$ and let $\bm u_t^{\top}$ be row $t$ of $\bm U_S$. Then
+\begin{equation}\label{eq:ub}
+\Pr\big[\sigma_{\min}(\bm M\bm U_S)=0\big]\;\le\;K\exp\!\Big(-\min_t\frac{p_t}{\norm{\bm u_t}^2}\Big).
+\end{equation}
+\end{proposition}
+\begin{IEEEproof}
+Let $\bm G=\sum_t(\omega_t/p_t)\bm u_t\bm u_t^{\top}$. It has the same kernel as $\bm M\bm U_S$ (positive diagonal scaling), $\mathbb E\bm G=\bm U_S^{\top}\bm U_S=\bm I_K$, and the independent summands are positive semidefinite with largest eigenvalue at most $L=\max_t\norm{\bm u_t}^2/p_t$. The matrix Chernoff lower tail~\cite{tropp} gives $\Pr[\lambda_{\min}(\bm G)\le(1-\epsilon)]\le K[e^{-\epsilon}/(1-\epsilon)^{1-\epsilon}]^{1/L}$ for $\epsilon<1$; let $\epsilon\to1$.
+\end{IEEEproof}
+
+\begin{proposition}[design principle]\label{prop:design}
+For every support of size $K$, $\norm{\bm u_t}^2\le K\mu_t^2$ with $\mu_t^2=\max_jU_{tj}^2$. Hence the bound~\eqref{eq:ub} holds for all supports simultaneously with exponent $\min_tp_t/(K\mu_t^2)$. Among all $p_t$ with $\sum_tp_t=m$ this exponent is largest for $p_t=m\mu_t^2/\sum_s\mu_s^2$, when this is at most $1$. Uniform sampling gives the exponent $m/(KN\max_t\mu_t^2)$ and weighted sampling $m/(K\sum_t\mu_t^2)$. Failure probability below $\epsilon$ is therefore guaranteed for $m\ge K\,N\max_t\mu_t^2\ln(K/\epsilon)$ (uniform) and $m\ge K\sum_t\mu_t^2\ln(K/\epsilon)$ (weighted).
+\end{proposition}
+These two worst-case sample counts are the quantities of Table~\ref{tab:coh}. They correspond to the weighted coherence and the optimal distribution of~\cite{huang} for a static signal, whose RIP-based analysis is stronger; Proposition~\ref{prop:design} is a simpler, rank-only version. The bound covers identifiability only, not recovery by thresholding, and the factor $K$ and the worst case over supports make it loose (Section~\ref{sec:exp}-H).
+
+\begin{figure}[t]\centering
+\begin{tikzpicture}[every node/.style={font=\scriptsize}, obs/.style={circle, draw, fill=black!75, minimum size=4.5mm, inner sep=0}, mis/.style={circle, draw, dashed, minimum size=4.5mm, inner sep=0}]
+\node[obs] (c) at (0,0) {};
+\node[mis] (a) at (-1.6,0.9) {}; \node[mis] (b) at (-1.6,-0.9) {};
+\node[obs] (g) at (1.6,0) {}; \node[obs] (h) at (3.0,0.8) {}; \node[obs] (i) at (3.0,-0.8) {};
+\draw (a)--(c) (b)--(c) (c)--(g) (g)--(h) (g)--(i) (h)--(i);
+\node[blue!70!black, left=1mm of a] {$+1/\sqrt2$}; \node[blue!70!black, left=1mm of b] {$-1/\sqrt2$};
+\node[obs] at (4.6,0.55) {}; \node[right] at (4.8,0.55) {sampled};
+\node[mis] at (4.6,-0.05) {}; \node[right] at (4.8,-0.05) {missing};
+\node[blue!70!black, right] at (4.4,-0.65) {$\bm u_j$ entries};
+\node[red!60!black, below, font=\footnotesize] at (1.4,-1.3) {$\bm M\bm u_j=\bm 0$: component $j$ is invisible};
+\end{tikzpicture}
+\caption{Why a mask can make a signal unrecoverable. The eigenvector $\bm u_j$ is nonzero only on the two dashed vertices, and both are missing.}\label{fig:ident}
+\end{figure}
+
+\subsection{Local Coherence}
+Let $\mu_t^2=\max_jU_{tj}^2$. The uniform coherence $N\max_t\mu_t^2$ and the weighted coherence $\sum_t\mu_t^2$ are the two worst-case quantities of Proposition~\ref{prop:design}. For the full orthonormal basis the leverage scores are $\sum_jU_{tj}^2=1$ for every $t$, so leverage-score sampling coincides with uniform sampling here.
+
+%=====================================================================
+\section{Coherence-Weighted Vertex Sampling}\label{sec:method}
+We study the sampling rule of Huang et al.~\cite{huang} in a Bernoulli form with a uniform mixture. Sample vertex $t$ with probability
+\begin{equation}\label{eq:pt}
+p_t=\min\!\Big(1,\;a\Big[\tfrac{1-\eta}{N}+\eta\,\tfrac{\mu_t^2}{\sum_s\mu_s^2}\Big]\Big),
+\end{equation}
+where $a$ is chosen so that $\sum_tp_t=pN$ (same expected number of samples) and $\eta\in[0,1]$ mixes with uniform sampling (Algorithm~\ref{alg:cws}). In the noise-free case the recovery step needs no reweighting. The probabilities depend on the graph only. They apply when the sampled vertices can be chosen (e.g., sensor placement), not when missing data are imposed, and they need the eigenvectors.
+
+\begin{algorithm}[t]
+\caption{Coherence-weighted sampling and recovery}\label{alg:cws}
+\begin{algorithmic}[1]
+\Require graph, budget $m=pN$, mixing $\eta$
+\Ensure $\hat{\bm x}$
+\State $\bm U\gets$ eigenvectors of the normalized Laplacian
+\State $\mu_t^2\gets\max_jU_{tj}^2$ for all $t$
+\State $s_t\gets(1-\eta)/N+\eta\,\mu_t^2/\sum_r\mu_r^2$
+\State find $a$ with $\sum_t\min(1,as_t)=m$ \Comment{bisection}
+\State draw $\omega_t\sim\mathrm{Bernoulli}(\min(1,as_t))$; $\bm M\gets\operatorname{diag}(\omega)$
+\State measure $\bm y\gets\bm M\bm x$ \Comment{only chosen vertices are sensed}
+\State \Return Algorithm~\ref{alg:imatgi}$(\bm y,\bm M,\bm U,\dots)$
+\end{algorithmic}
+\end{algorithm}
+
+%=====================================================================
+\section{Experiments}\label{sec:exp}
+\subsection*{Setup}
+$N=500$, normalized Laplacian, $\lambda=1$, $\tau_k=T_0e^{-0.05k}$ with $T_0=\norm{\bm U^{\top}\bm y}_\infty/p$, $300$ iterations (a decay tuned over a small grid in B). Signals are $K$-sparse in the GFT with the support uniform over all frequencies (unless stated), magnitudes $\mathcal U[0.5,1.5]$, random signs, no noise. Success means SNR $>30$\,dB, reported with Wilson 95\% intervals. Graph families: Erd\H{o}s--R\'enyi (ER, $0.03$), Barab\'asi--Albert (BA, $m{=}2$), Watts--Strogatz (WS, $k{=}6$, $0.1$), random geometric (RGG, $r{=}0.09$, a sensor-like graph), plus grid and ring in A. In C--F, each cell uses $60$ independently drawn graphs and signals, and the masks of different sampling schemes share the same random numbers (paired comparison). All numbers come from one run of the scripts with fixed seeds.
+
+\subsection{Leakage Uniformity}
+Eq.~\eqref{eq:var} agreed with a Monte Carlo estimate (correlation $0.9998$). Table~\ref{tab:leak} lists the largest-to-mean ratio of the off-support leakage variance ($K{=}20$, $p{=}0.5$, $200$ signals). Only RGG is strongly non-uniform; BA is moderate; ER, grid and WS are close to the DCT. Table~\ref{tab:coh} shows the coherence summaries.
+
+\begin{table}[t]\centering\small
+\caption{How uneven the leakage is across coefficients ($1$ = perfectly even). IPR$\cdot N$: eigenvector localization ($1$ = flat).}\label{tab:leak}
+\begin{tabular}{lrr}\toprule
+Basis / graph & max / mean leakage var. & IPR$\cdot N$\\\midrule
+DCT & 1.20 & 1.50\\ Ring & 1.18 & 1.50\\ Grid $25{\times}20$ & 1.32 & 2.06\\ ER & 1.32 & 2.98\\
+WS & 1.64 & 4.01\\ BA & 2.24 & 6.23\\ RGG & 7.37 & 21.94\\\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[t]\centering\small
+\caption{Worst-case coherence of each basis (Proposition~\ref{prop:design}). The ratio compares the worst-case sample counts; it does not predict the benefit we observe (Section~\ref{sec:exp}-G).}\label{tab:coh}
+\begin{tabular}{lrrr}\toprule
+Basis / graph & $N\max_t\mu_t^2$ & $\sum_t\mu_t^2$ & ratio\\\midrule
+DCT & 2.0 & 2.0 & 1.0\\ ER & 21.0 & 10.5 & 2.0\\ WS & 69.1 & 17.0 & 4.1\\
+BA & 152.9 & 21.5 & 7.1\\ RGG & 325.4 & 51.3 & 6.3\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Leakage-Weighted Thresholds Do Not Help}
+We replaced $\tau_k$ by $\tau_kw_j$, $w_j=\sqrt{v_j/\bar v}$, $v_j=\sum_tU_{tj}^2\hat x_t^2$, clipped to $[0.5,3]$, with $\hat{\bm x}$ the current iterate (iter) or the true signal (oracle), and $\alpha$ tuned per cell from $\{0.03,0.06,0.1,0.2\}$ ($150$ iterations, $20$ trials per cell). On ER and BA all variants succeeded for $K\le40$. On RGG (Table~\ref{tab:thr}) weighting did not help, even with oracle weights. This is one heuristic weighting and does not rule out every coherence-aware threshold.
+\begin{table}[t]\centering\small
+\caption{Weighting the threshold does not help. Success rate on RGG ($p{=}0.5$), higher is better.}\label{tab:thr}
+\begin{tabular}{rccc}\toprule
+$K$ & global & weighted (iter) & weighted (oracle)\\\midrule
+10 & 0.95 & 0.95 & 0.80\\ 20 & 0.75 & 0.75 & 0.70\\ 30 & 0.55 & 0.50 & 0.55\\ 40 & 0.55 & 0.40 & 0.50\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Failures Follow Identifiability}
+On RGG with $K{=}30$, $p{=}0.5$, uniform sampling ($100$ trials), the success rate was $0.69$. Grouped by quartile of $\sigma_{\min}(\bm M\bm U_S)$ (ranges $[0,0.42]$, $[0.42,0.49]$, $[0.49,0.52]$, $[0.52,0.57]$), it was $0.04$, $0.80$, $0.92$, $1.00$. In $14$ trials $\sigma_{\min}<0.05$ and none was recovered. A further $17$ failures had $\sigma_{\min}\ge0.05$. They are not specific to IMATGI. In a separate exploratory run ($60$ instances, uniform sampling, same setting) basis pursuit (BP) succeeded where IMATGI failed in only $4$ of the $48$ identifiable instances, IMATGI never succeeded where BP failed, and both failed in $13$. The failures follow the largest correlation between an off-support atom and the span of the observed support columns: in the lowest tertile ($16$ instances) IMATGI, OMP, IHT and BP all succeeded, in the highest tertile (correlation above $0.99$) only $12\%$ to $31\%$ did. The cause of this near-ambiguity is not explained. BA showed no failures.
+
+\subsection{Phase Transitions and Baselines}
+We compare four schemes at equal expected budget (about $200$ realized samples at $p=0.4$ for all): uniform, degree-proportional, and~\eqref{eq:pt} with $\eta=0.5$ and $\eta=1$. Fig.~\ref{fig:phase} and Table~\ref{tab:phase} show RGG with $K{=}30$. Weighting moves the transition to a lower $p$: at $p=0.4$ the success rate is $0.43$ (uniform) versus $0.98$ ($\eta{=}0.5$) and $1.00$ ($\eta{=}1$), whereas uniform sampling reaches only $0.78$ at $p=0.6$; matching the success of $\eta{=}0.5$ therefore takes uniform sampling more than $0.6N$ samples, i.e., at least a third more (the uniform $0.98$ point was not measured). Degree-proportional sampling, a natural heuristic, gives no gain. The fraction of identifiable instances ($\sigma_{\min}>0.05$) rises from $0.38$--$0.93$ (uniform) to $0.95$--$1.00$ ($\eta{=}1$). Success also depends on $K$: at $p=0.4$ the rates for uniform and $\eta{=}0.5$ are $0.77/0.98$ ($K{=}10$), $0.72/1.00$ ($20$), $0.47/0.92$ ($40$), and $0.33/0.60$ ($50$).
+
+\begin{figure}[t]\centering
+\begin{tikzpicture}
+\begin{axis}[width=\columnwidth, height=5.6cm, xlabel={fraction of vertices sampled, $p$}, ylabel={success rate (SNR $>30$\,dB)}, ymin=-0.03, ymax=1.05, xmin=0.12, xmax=0.63,
+  legend style={font=\scriptsize, at={(0.5,-0.32)}, anchor=north, legend columns=2}, tick label style={font=\scriptsize}, label style={font=\footnotesize}, grid=both, grid style={gray!20}]
+\addplot[mark=o, thick, black] coordinates {(0.15,0.00) (0.2,0.02) (0.3,0.33) (0.4,0.43) (0.5,0.68) (0.6,0.78)};
+\addplot[mark=triangle, thick, gray, dashed] coordinates {(0.15,0.00) (0.2,0.02) (0.3,0.27) (0.4,0.43) (0.5,0.65) (0.6,0.75)};
+\addplot[mark=square, thick, blue!70!black] coordinates {(0.15,0.00) (0.2,0.00) (0.3,0.68) (0.4,0.98) (0.5,1.00) (0.6,1.00)};
+\addplot[mark=diamond, thick, red!70!black] coordinates {(0.15,0.00) (0.2,0.00) (0.3,0.52) (0.4,1.00) (0.5,1.00) (0.6,1.00)};
+\legend{uniform, degree-prop., coherence $\eta{=}0.5$, coherence $\eta{=}1$}
+\end{axis}
+\end{tikzpicture}
+\caption{Higher is better. Coherence-weighted sampling needs fewer samples than uniform. Random geometric graphs, $K{=}30$, IMATGI, $60$ graphs per point.}\label{fig:phase}
+\end{figure}
+
+\begin{table}[t]\centering\small
+\caption{Success rate of IMATGI on RGG, $K{=}30$, higher is better. Best per row in bold.}\label{tab:phase}
+\begin{tabular}{rcccc}\toprule
+$p$ & uniform & degree-prop. & coh.\ $\eta{=}0.5$ & coh.\ $\eta{=}1$\\\midrule
+0.30 & 0.33 & 0.27 & \textbf{0.68} & 0.52\\ 0.40 & 0.43 & 0.43 & 0.98 & \textbf{1.00}\\ 0.50 & 0.68 & 0.65 & \textbf{1.00} & \textbf{1.00}\\ 0.60 & 0.78 & 0.75 & \textbf{1.00} & \textbf{1.00}\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Independence of the Recovery Algorithm}
+OMP and IHT are given $K$; IMATGI is not. On RGG ($K{=}30$, $p{=}0.4$), changing from uniform to $\eta{=}0.5$ / $\eta{=}1$ raises the success of IMATGI from $0.43$ to $0.98$ / $1.00$, of OMP from $0.53$ to $0.92$ / $0.92$, and of IHT from $0.40$ to $0.88$ / $0.88$. The gain is therefore a property of the sampling, not of IMAT.
+
+\subsection{When It Does Not Help}
+On BA, ER and WS the success rate is about $1.00$ for $p\ge0.4$ and $K\le40$ under all schemes. Weighting costs a little at large $K$ where nothing is gained: at $K{=}50$ (uniform / $\eta{=}0.5$ / $\eta{=}1$) BA gives $1.00/0.97/0.90$ and ER $0.98/0.98/0.92$, and degree-proportional sampling is worse on BA ($0.80$ at $K{=}50$, $0.75$ at $p{=}0.3$). When the support lies in the lowest $20\%$ of the frequencies ($K{=}30$, $p{=}0.4$), uniform sampling already gives $1.00$ on all four families. The benefit therefore requires a graph with localized eigenvectors \emph{and} a support that contains them. $\eta=0.5$ is the safer choice.
+
+\subsection{Graph Radius and the Cause of High Coherence}
+We varied the radius of the RGG ($N{=}500$, $K{=}30$, $p{=}0.4$, $40$ connected graphs per radius; the random draws differ from Section~\ref{sec:exp}-D). Table~\ref{tab:rad} shows that weighting helps at every radius, most on sparse graphs. The coherence ratio of Table~\ref{tab:coh} \emph{grows} with the radius ($4.1$ at $r{=}0.07$, $10.7$ at $r{=}0.20$) while the benefit shrinks, so this ratio does not predict the benefit.
+
+We also looked for the cause of high coherence ($30$ graphs, $r{=}0.09$). High-coherence vertices are not low-degree vertices: the top $5\%$ have mean degree $11.1$ against $11.8$ overall, and the rank correlation of $\mu_t^2$ with the degree is only $-0.32$ (clustering $0.22$, distance to the border $-0.38$). The ten most localized eigenvectors lie mid-spectrum (mean eigenvalue $1.12$ of $[0,2]$) and peak slightly closer to the border ($0.11$ versus $0.17$ on average). Consistently, sampling inversely to the degree gives no gain: success $0.32/0.57/0.70$ ($\eta{=}0.5$, $p{=}0.3/0.4/0.5$) versus $0.33/0.52/0.68$ for uniform and $0.63/0.98/1.00$ for coherence-weighted sampling ($60$ graphs). A simple structural rule does not replace the coherence computation yet.
+
+\begin{table}[t]\centering\small
+\caption{Success rate versus graph radius (RGG, $K{=}30$, $p{=}0.4$, IMATGI). Weighting helps most on sparse graphs.}\label{tab:rad}
+\begin{tabular}{rccc}\toprule
+radius $r$ & mean degree & uniform & coh.\ $\eta{=}0.5$\\\midrule
+0.07 & 7.2 & 0.40 & \textbf{0.88}\\ 0.09 & 11.7 & 0.45 & \textbf{0.97}\\ 0.12 & 20.3 & 0.62 & \textbf{1.00}\\
+0.15 & 30.9 & 0.62 & \textbf{1.00}\\ 0.20 & 52.6 & 0.88 & \textbf{1.00}\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Checking the Bounds}
+\emph{Lower bound.} On a toy graph (a random graph on $58$ vertices plus two degree-one vertices on one neighbor, $K{=}5$, $20{,}000$ masks per $p$), the simulated probability of rank deficiency was $0.492/0.248/0.094$ for $p=0.3/0.5/0.7$, against $(1-p)^2=0.49/0.25/0.09$: the bound is tight here.
+
+\emph{Upper bound.} At our scale it is vacuous. For $N{=}500$, $K{=}30$, $\epsilon{=}0.05$ and the RGG values of Table~\ref{tab:coh}, the sample counts of Proposition~\ref{prop:design} are about $6.2\cdot10^4$ (uniform) and $9.8\cdot10^3$ (weighted), far above $N$, and the realized value of $K\exp(-\min_tp_t/\norm{\bm u_t}^2)$ exceeded $1$ in all $120$ instances.
+
+%=====================================================================
+\section{Discussion and Limitations}\label{sec:disc}
+\emph{What is and is not new.} The sampling rule and its worst-case complexity are known~\cite{huang}. What this study adds is the IMAT angle (the white-leakage premise and the negative result for leakage-weighted thresholds), the identification of the failure as identifiability lost to localized eigenvectors, a simple lower bound for it, and evidence on when the rule helps with several recovery algorithms: on random geometric graphs and across radii, not on ER, BA and WS graphs, and not for low-frequency supports.
+
+The evidence supports the following. On a sensor-like random geometric family, uniform sampling fails in a sizeable fraction of cases because the support can contain localized eigenvectors that the mask erases, and coherence-weighted sampling removes these failures at equal budget, for three recovery algorithms. The evidence does not support more. The upper bound covers identifiability only, is vacuous at $N{=}500$, and does not explain the dependence on the radius. The main effect is shown on one graph family (RGG, $N{=}500$, radii $0.07$--$0.20$), noise-free, and with the support uniform over all frequencies, which is a stress case. The code has not been independently reviewed. The weighting needs the full eigendecomposition and applies only when the sampled vertices can be chosen. The failures with identifiable support are shared by BP and OMP and follow near-ambiguity of an off-support atom (Section~\ref{sec:exp}-C); their cause is not explained, and the exploratory run behind this statement is small. Designed sampling-set selection~\cite{anis,chen} was not compared, since those methods target bandlimited signals. The statement that no prior work covers this setting reflects a limited search.
+
+\emph{Next steps:} other graph sizes, noise and real graph data; an explanation of what makes local coherence large (degree alone is not the cause); a recovery guarantee beyond identifiability under coherence-proportional sampling, tighter than Proposition~\ref{prop:ub} and compared with~\cite{emmrich,huang}; the algorithmic failures, e.g., least-squares refitting on the identified support; and eigendecomposition-free coherence estimates~\cite{anis}.
+
+\section{Conclusion}
+IMAT's single global threshold rests on a premise inherited from the DFT: the leakage of a random mask is white. On graphs the premise mostly holds, but with localized eigenvectors it fails and recovery can become impossible rather than merely harder. In our tests the remedy is not a smarter threshold but a smarter sampling set: weighting vertices by local coherence removes the failure tail at equal budget, with IMATGI, OMP and IHT, on random geometric graphs. These findings are preliminary and need broader experiments and theory.
+
+\begin{thebibliography}{10}
+\bibitem{marvasti} F.~Marvasti \emph{et al.}, ``A unified approach to sparse signal processing,'' \emph{EURASIP J. Adv. Signal Process.}, 2012.
+\bibitem{subnyquist} ``Reconstruction of sub-Nyquist random sampling for sparse and multi-band signals,'' arXiv:1411.6587.
+\bibitem{imatgi} M.~Boloursaz~Mashhadi, M.~Fallah, and F.~Marvasti, ``Interpolation of sparse graph signals by sequential adaptive thresholds,'' arXiv:1607.06694 (SampTA 2017).
+\bibitem{cao} Y.~Cao, X.~Jiang, J.~Wang, S.~Zhou, and X.~Hou, ``An efficient algorithm with fast convergence rate for sparse graph signal reconstruction,'' \emph{EURASIP J. Adv. Signal Process.}, 2024.
+\bibitem{puy} G.~Puy, N.~Tremblay, R.~Gribonval, and P.~Vandergheynst, ``Random sampling of bandlimited signals on graphs,'' arXiv:1511.05118.
+\bibitem{chen} S.~Chen, R.~Varma, A.~Sandryhaila, and J.~Kova\v{c}evi\'c, ``Discrete signal processing on graphs: Sampling theory,'' \emph{IEEE Trans. Signal Process.}, 2015.
+\bibitem{emmrich} T.~Emmrich, M.~Juhnke-Kubitzke, and S.~Kunis, ``Sparse graph signals -- uncertainty principles and recovery,'' \emph{GAMM-Mitt.}, 2025.
+\bibitem{huang} L.~Huang, D.~Li, S.~Tang, and Q.~Yao, ``Random space-time sampling and reconstruction of sparse bandlimited graph diffusion field,'' \emph{J. Fourier Anal. Appl.}, 2025.
+\bibitem{tropp} J.~A. Tropp, ``An introduction to matrix concentration inequalities,'' \emph{Found. Trends Mach. Learn.}, 2015.
+\bibitem{hashemi} A.~Hashemi, R.~Shafipour, H.~Vikalo, and G.~Mateos, ``A novel scheme for support identification and iterative sampling of bandlimited graph signals,'' in \emph{Proc. IEEE GlobalSIP}, 2018.
+\bibitem{anis} A.~Anis, A.~Gadde, and A.~Ortega, ``Efficient sampling set selection for bandlimited graph signals using graph spectral proxies,'' \emph{IEEE Trans. Signal Process.}, 2016.
+\end{thebibliography}
+\end{document}

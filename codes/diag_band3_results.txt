@@ -1,0 +1,30 @@
+graph 0: corr(moment energy, exact energy)=0.957  corr(est count, exact count)=0.994  mean eigenvalues/window 3.3, max 43, bulk-median 1.0
+   moment/count kappa=2: D=  61 recall=0.60
+   moment/count kappa=4: D= 120 recall=0.67
+   moment/count kappa=8: D= 250 recall=0.87
+   moment/sqrt  kappa=2: D=  63 recall=0.53
+   moment/sqrt  kappa=4: D= 127 recall=0.67
+   moment/sqrt  kappa=8: D= 264 recall=0.87
+   exact/count  kappa=2: D=  67 recall=0.53
+   exact/count  kappa=4: D= 141 recall=0.67
+   exact/count  kappa=8: D= 257 recall=0.83
+graph 1: corr(moment energy, exact energy)=0.933  corr(est count, exact count)=0.993  mean eigenvalues/window 3.3, max 40, bulk-median 1.0
+   moment/count kappa=2: D=  74 recall=0.53
+   moment/count kappa=4: D= 119 recall=0.60
+   moment/count kappa=8: D= 269 recall=0.83
+   moment/sqrt  kappa=2: D=  71 recall=0.43
+   moment/sqrt  kappa=4: D= 126 recall=0.67
+   moment/sqrt  kappa=8: D= 260 recall=0.83
+   exact/count  kappa=2: D=  76 recall=0.53
+   exact/count  kappa=4: D= 132 recall=0.63
+   exact/count  kappa=8: D= 278 recall=0.73
+graph 2: corr(moment energy, exact energy)=0.978  corr(est count, exact count)=0.995  mean eigenvalues/window 3.3, max 42, bulk-median 1.0
+   moment/count kappa=2: D=  65 recall=0.27
+   moment/count kappa=4: D= 124 recall=0.47
+   moment/count kappa=8: D= 240 recall=0.77
+   moment/sqrt  kappa=2: D=  63 recall=0.23
+   moment/sqrt  kappa=4: D= 132 recall=0.37
+   moment/sqrt  kappa=8: D= 249 recall=0.67
+   exact/count  kappa=2: D=  63 recall=0.37
+   exact/count  kappa=4: D= 129 recall=0.50
+   exact/count  kappa=8: D= 257 recall=0.73

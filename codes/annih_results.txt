@@ -1,0 +1,8 @@
+N=500 RGG r=0.09, K=5, p=0.4, 20 graphs, 60 alternations; check ||q0(L)x||/||x|| = 2.7e-16
+oracle q               median SNR  225.1 dB   success(>30dB) 0.65
+oracle q + noise 0.3   median SNR    2.1 dB   success(>30dB) 0.20
+zero-fill init         median SNR    4.3 dB   success(>30dB) 0.15
+N=500 RGG r=0.09, K=10, p=0.4, 20 graphs, 60 alternations; check ||q0(L)x||/||x|| = 2.7e-16
+oracle q               median SNR   20.9 dB   success(>30dB) 0.45
+oracle q + noise 0.3   median SNR    0.3 dB   success(>30dB) 0.00
+zero-fill init         median SNR   -0.2 dB   success(>30dB) 0.00

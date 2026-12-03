@@ -1,0 +1,10 @@
+15 RGG graphs N=500 r=0.090 K=30 p=0.4 M=300 (window 2*pi/M)
+sampling   recovery      success  active eig. in windows  D (mean)
+uniform    full          0.60+-0.13                       -       500
+uniform    band k=2      0.00+-0.00                    0.30        72
+uniform    band k=4      0.00+-0.00                    0.47       132
+uniform    band k=8      0.00+-0.00                    0.74       248
+hutch-coh  full          0.93+-0.06                       -       500
+hutch-coh  band k=2      0.00+-0.00                    0.30        70
+hutch-coh  band k=4      0.00+-0.00                    0.48       132
+hutch-coh  band k=8      0.00+-0.00                    0.75       248

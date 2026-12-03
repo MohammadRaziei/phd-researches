@@ -1,0 +1,7 @@
+
+15 RGG graphs N=500 K=30 p=0.4 M=300 kappa/round=2, <= 10 rounds
+sampling   recovery    success  D final  rounds  active eig. covered
+uniform    full OMP    0.80+-0.10      500       -                    -
+uniform    lazy OMP    0.20+-0.10      391     8.9                 0.93
+hutch-coh  full OMP    1.00+-0.00      500       -                    -
+hutch-coh  lazy OMP    0.13+-0.09      402     9.3                 0.94
