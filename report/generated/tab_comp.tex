@@ -1,0 +1,35 @@
+\begin{tabular}{lrrr}\toprule
+Method & CAR & fail & time [s]\\\midrule
+\multicolumn{4}{l}{\emph{$m{=}30$, $N{=}10^4$, 8 seeds, oracle 0.934}}\\
+\quad GMM full cov., 1 init & 0.733 & 6/8 & 0.4\\
+\quad GMM full cov., 10 inits & 0.842 & 3/8 & 4.2\\
+\quad K-graphs (LTS4 package) & 0.922 & 0/8 & 1.4\\
+\quad GLMM (LTS4 package) & 0.792 & 4/8 & 8.5\\
+\quad K-graphs batch (ours) & 0.924 & 0/8 & 0.2\\
+\midrule
+\multicolumn{4}{l}{\emph{$m{=}30$, $N{=}10^5$, 7 seeds, oracle 0.935}}\\
+\quad GMM full cov., 1 init & 0.697 & 7/7 & 3.9\\
+\quad K-graphs (LTS4 package) & 0.922 & 0/7 & 12.6\\
+\quad GLMM (LTS4 package) & 0.753 & 5/7 & 63.6\\
+\quad K-graphs batch (ours) & 0.926 & 0/7 & 0.8\\
+\quad SPARK-graphs ($p{=}5\%$, $r{=}3$) & 0.926 & 0/7 & 0.8\\
+\midrule
+\multicolumn{4}{l}{\emph{$m{=}60$, $N{=}10^4$, 6 seeds, oracle 0.937}}\\
+\quad GMM full cov., 10 inits & 0.892 & 1/6 & 11.4\\
+\quad K-graphs (LTS4 package) & 0.902 & 1/6 & 4.0\\
+\quad GLMM (LTS4 package) & 0.897 & 1/6 & 24.7\\
+\quad K-graphs batch (ours) & 0.936 & 0/6 & 0.5\\
+\midrule
+\multicolumn{4}{l}{\emph{$m{=}60$, $N{=}10^5$, 2 seeds, oracle 0.940}}\\
+\quad GMM full cov., 10 inits & -- & -- & $>80$ (timeout)\\
+\quad K-graphs (LTS4 package) & 0.945 & 0/2 & 36.2\\
+\quad K-graphs batch (ours) & 0.940 & 0/2 & 2.2\\
+\quad SPARK-graphs ($p{=}5\%$, $r{=}3$) & 0.940 & 0/2 & 1.7\\
+\midrule
+\multicolumn{4}{l}{\emph{$m{=}90$, $N{=}10^4$, 3 seeds, oracle 0.952}}\\
+\quad GMM full cov., 10 inits & 0.950 & 0/3 & 30.4\\
+\quad K-graphs (LTS4 package) & 0.962 & 0/3 & 5.2\\
+\quad GLMM (LTS4 package) & 0.884 & 1/3 & 68.3\\
+\quad K-graphs batch (ours) & 0.947 & 0/3 & 1.0\\
+
+\bottomrule\end{tabular}
