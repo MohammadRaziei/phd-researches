@@ -15,5 +15,13 @@ Method & CAR & fail & time [s] & speed-up & $\Delta$CAR [90\% CI]\\\midrule
 \quad warm start ($p{=}5\%$, $r{=}1$) & 0.946 & 0/12 & 1.89 & 2.3$\times$ & +0.023 [-0.000, +0.069]\\
 \quad \method{} ($p{=}2\%$, $r{=}3$) & 0.946 & 0/12 & 3.35 & 1.3$\times$ & +0.023 [-0.000, +0.069]\\
 \quad \method{} ($p{=}5\%$, $r{=}3$) & 0.946 & 0/12 & 3.40 & 1.2$\times$ & +0.023 [-0.000, +0.069]\\
+\midrule
+\multicolumn{6}{l}{\emph{$m{=}120$, SNR $-2$\,dB, $N{=}10^5$, $K{=}5$, 6 seeds, oracle 0.936}}\\
+\quad batch K-graphs (reference) & 0.846 & 2/6 & 17.96 & 1.0$\times$ & --\\
+\quad exact pruning & 0.847 & 2/6 & 14.19 & 1.2$\times$ & +0.001 [-0.002, +0.005]\\
+\quad 5\% subsample only & 0.847 & 5/6 & 4.04 & 4.6$\times$ & +0.001 [-0.054, +0.062]\\
+\quad warm start ($p{=}5\%$, $r{=}1$) & 0.860 & 1/6 & 8.48 & 1.8$\times$ & +0.014 [-0.006, +0.047]\\
+\quad \method{} ($p{=}2\%$, $r{=}3$) & 0.889 & 1/6 & 14.13 & 1.2$\times$ & +0.044 [+0.000, +0.087]\\
+\quad \method{} ($p{=}5\%$, $r{=}3$) & 0.901 & 1/6 & 14.45 & 1.1$\times$ & +0.055 [+0.000, +0.115]\\
 
 \bottomrule\end{tabular}

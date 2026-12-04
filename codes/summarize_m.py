@@ -25,7 +25,7 @@ open("../report/generated/tab_msc.tex","w").write("\n".join(tab)+"\n"); print("\
 SRC=[("batch_t4","batch K-graphs (reference)"),("prune","exact pruning"),("sub5","5\\% subsample only"),("warm5","warm start ($p{=}5\\%$, $r{=}1$)"),
      ("warm2_r3","\\method{} ($p{=}2\\%$, $r{=}3$)"),("warm5_r3","\\method{} ($p{=}5\\%$, $r{=}3$)")]
 out=[r"\begin{tabular}{lrrrrr}\toprule",r"Method & CAR & fail & time [s] & speed-up & $\Delta$CAR [90\% CI]\\\midrule"]
-for tag,name in (("m60","$m{=}60$, SNR 2\\,dB"),("m90","$m{=}90$, SNR 0\\,dB")):
+for tag,name in (("m60","$m{=}60$, SNR 2\\,dB"),("m90","$m{=}90$, SNR 0\\,dB"),("m120","$m{=}120$, SNR $-2$\\,dB")):
     R=[json.loads(l) for l in open(f"exp7_{tag}.log")]; n=len(R); orc=np.mean([r["oracle"] for r in R]); thr=.95*orc
     bt=np.array([r["batch_t4"]["time"] for r in R]); bc=np.array([r["batch_t4"]["car"] for r in R])
     out.append(rf"\multicolumn{{6}}{{l}}{{\emph{{{name}, $N{{=}}10^5$, $K{{=}}5$, {n} seeds, oracle {orc:.3f}}}}}\\")
@@ -33,5 +33,5 @@ for tag,name in (("m60","$m{=}60$, SNR 2\\,dB"),("m90","$m{=}90$, SNR 0\\,dB")):
         c=np.array([r[k]["car"] for r in R]); t=np.array([r[k]["time"] for r in R])
         d="--" if k=="batch_t4" else "%+.3f [%+.3f, %+.3f]"%((c-bc).mean(),*ci(c-bc))
         out.append(rf"\quad {lab} & {c.mean():.3f} & {(c<thr).sum()}/{n} & {np.median(t):.2f} & {np.median(bt/t):.1f}$\times$ & {d}\\")
-    out.append(r"\midrule" if tag=="m60" else "")
+    out.append(r"\midrule" if tag!="m120" else "")
 out.append(r"\bottomrule\end{tabular}"); open("../report/generated/tab_m.tex","w").write("\n".join(out)+"\n")
