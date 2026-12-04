@@ -1,0 +1,210 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage{amsmath,amssymb,amsthm,mathtools,bm}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=green!40!black,urlcolor=blue!50!black]{hyperref}
+\usepackage[nameinlink,noabbrev]{cleveref}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\crefname{algorithm}{Algorithm}{Algorithms}
+\crefname{section}{Section}{Sections}
+\Crefname{section}{Section}{Sections}
+\crefname{subsection}{Section}{Sections}
+\crefname{figure}{Fig.}{Figs.}
+\Crefname{figure}{Fig.}{Figs.}
+\crefname{table}{Table}{Tables}
+\crefname{proposition}{Proposition}{Propositions}
+\crefformat{equation}{(#2#1#3)}
+\algrenewcommand{\algorithmicrequire}{\textbf{Input:}}
+\algrenewcommand{\algorithmicensure}{\textbf{Output:}}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Hs}{\mathcal{H}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand*{\hermition}{{\mathsf{H}}}
+
+\theoremstyle{plain}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\begin{document}
+
+\title{IMAT-R: A Support-Adaptive Step Size\\for the Iterative Method with Adaptive Thresholding}
+
+\author{\IEEEauthorblockN{Mohammad Raziei}
+\IEEEauthorblockA{Sharif University of Technology}}
+
+\maketitle
+
+\begin{abstract}
+The iterative method with adaptive thresholding (IMAT) recovers a signal that is sparse in a transform from randomly missing samples. Its relaxation parameter $\lambda$ is a constant chosen by hand, although the speed of the iteration on a settled support is governed by the conditioning of the operator restricted to that support, which changes as the support grows. We replace $\lambda$ by the optimal Richardson step $\gamma_S=2/(a_S+b_S)$ of the current support, where $a_S$ and $b_S$ are the extreme eigenvalues of the restricted operator. Under a random-support heuristic, the Jacobi (Wachter) law for two projections, this step has the closed form $\gamma_S=1/(p+s-2ps)$ in the mask density $p$ and the support density $s=|S|/N$, so it costs no transform and no eigenvalue computation. We call the result IMAT-R. In six exactly sparse noise-free scenarios with $N=1024$, with the threshold decay tuned for every step rule and an oracle stop, IMAT-R needs 57\% to 75\% of the transform pairs of IMAT with $\lambda=1.8$ and 29\% to 39\% of those with $\lambda=1$; it reached the target in 85\% to 100\% of the runs against 95\% to 100\% for the fixed steps. The closed form agrees with $2/(a_S+b_S)$ within a few percent for random supports, but it can exceed the stability limit $2/b_S$ for a clustered, ill-conditioned support. On a $256\times256$ image, IMAT-R was not better than the fixed steps: its PSNR after 60 iterations was 0.8 to 1.2\,dB lower. The threshold schedule and the stopping rule of IMAT remain hand-set.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Sparse recovery, missing samples, iterative thresholding, IMAT, Richardson iteration, step size.
+\end{IEEEkeywords}
+
+%=====================================================================
+\section{Introduction}\label{sec:intro}
+%=====================================================================
+A signal of $N$ samples is observed at a random subset of its time instants and is sparse in an orthonormal transform such as the DCT. The iterative method with adaptive thresholding (IMAT) \cite{marvasti-2012-unified-approach} alternates a data step, a transform, a hard threshold and the inverse transform. It uses fast transforms only, which makes it cheap per iteration, and it has been used for missing-sample interpolation, image reconstruction and compressed sensing.
+
+\emph{What is questionable in IMAT.} The data step carries a relaxation parameter $\lambda$ with $0<\lambda<2$ in the published description of the method. It is a single constant for the whole run. Two observations make this unsatisfactory. First, the iteration stops being a nonlinear mystery once the threshold keeps the same support for a while: it becomes a linear Richardson iteration whose speed depends on the extreme eigenvalues of the operator restricted to that support (\cref{lem:linear}). Second, the support is not constant over a run. It starts empty and grows towards the final size, so the best $\lambda$ at the beginning and at the end of the run are different, and a constant can be right for neither. The data-consistency form of the original demonstration corresponds to $\lambda=1$, and values up to almost 2 are admissible; the choice is left to the user.
+
+\emph{Related work.} The optimal relaxation $2/(a+b)$ for iterations of the form $x\leftarrow x+\gamma F(\cdot)$ is classical for the frame algorithm, together with Chebyshev and conjugate-gradient acceleration for a fixed operator \cite{grochenig-1993-frame-acceleration}. Normalized iterative hard thresholding computes its step from the gradient restricted to the current support \cite{blumensath-2010-niht} at the price of an extra application of the operator per iteration; hard thresholding pursuit \cite{foucart-2011-htp} and conjugate-gradient iterative hard thresholding \cite{blanchard-2015-cgiht} use the sparsity level $K$ to select the support. A nonlinear acceleration scheme for iterative algorithms, with IMAT among its examples, is described in \cite{shamsi-2019-nonlinear-acceleration}; it is not compared here. A literature search for a method that puts the Richardson step into IMAT did not find one, but the search was short and we did not read the full texts of the related papers, so we do not claim that none exists.
+
+\emph{Contributions.} (i) IMAT-R, IMAT with the Richardson step of the current support (\cref{sec:method}); (ii) the closed form of the step under a random-support heuristic and a numerical check of it, including the case where it fails (\cref{sec:rate}); (iii) an evaluation in seven scenarios and on an image that also reports where the step does not help (\cref{sec:experiments}). IMAT-R does not remove the hand-set decay and stopping rule of IMAT, and this paper does not claim to.
+
+%=====================================================================
+\section{Model and IMAT}\label{sec:background}
+%=====================================================================
+Let $\bm\Psi\in\F^{N\times N}$ be a unitary synthesis transform. The coefficients $\bm c^\star$ of the signal $\bm x^\star=\bm\Psi\bm c^\star$ are sparse (or compressible). A mask $\bm M=\diag(\bm\omega)$, $\omega_t\in\{0,1\}$, keeps $m$ samples, with density $p=m/N$, and optionally a transform-domain filter $\bm D=\diag(d_j)$, $0\le d_j\le1$, is applied first. With $\bm A=\bm M\bm\Psi\bm D$ the data are $\bm y=\bm A\bm c^\star$ (this paper treats noise-free data). A \emph{transform pair} is one analysis and one synthesis transform; every call of $\bm A$ or $\bm A^\hermition$ counts one half, and the cost of a run is the number of pairs.
+
+With the hard threshold $[\Hs_\tau(\bm u)]_j=u_j$ if $|u_j|>\tau$ and $0$ otherwise, IMAT computes, from $\bm c_0=\bm 0$,
+\begin{equation}\label{eq:imat}
+\bm c_i=\Hs_{\tau_i}\!\big(\bm c_{i-1}+\lambda_i\bm A^\hermition(\bm y-\bm A\bm c_{i-1})\big),\quad \tau_i=T_0e^{-\alpha(i-1)},
+\end{equation}
+with $\lambda_i\equiv\lambda$ in IMAT. \Cref{alg:imat} lists it with the step as a parameter, so that IMAT and IMAT-R differ in one line. We take $T_0=0.9\max_j|u_{1,j}|$ from the first gradient step. One iteration costs one pair, whatever the step.
+
+\begin{lemma}\label{lem:linear}
+If the threshold keeps the same support $S$ in two consecutive iterations, then on the coefficients in $S$ the step \cref{eq:imat} is the affine map $\bm c_i=(\bm I-\lambda_i\bm F_S)\bm c_{i-1}+\lambda_i\bm A_S^\hermition\bm y$ with $\bm F_S=\bm A_S^\hermition\bm A_S$, so the error to the least-squares solution on $S$ is multiplied by $\bm I-\lambda_i\bm F_S$.
+\end{lemma}
+\begin{proof}
+$\bm c_{i-1}$ vanishes outside $S$, so $\bm A\bm c_{i-1}=\bm A_S(\bm c_{i-1})_S$ and the entries of the argument of $\Hs_{\tau_i}$ in $S$ are $(\bm c_{i-1})_S+\lambda_i\bm A_S^\hermition(\bm y-\bm A_S(\bm c_{i-1})_S)$. All of them survive the threshold by assumption.
+\end{proof}
+
+\begin{algorithm}[!t]
+\caption{IMAT with a step rule (IMAT: $\lambda_i=\lambda$; IMAT-R: line 5)}\label{alg:imat}
+\begin{algorithmic}[1]
+\Require $\bm y$, $\bm A$, $p$, $T_0$, $\alpha$
+\State $\bm c_0\gets\bm 0$, \quad $S_0\gets\emptyset$
+\For{$i=1,2,\dots$ until the stop}
+  \State $\bm r\gets\bm y-\bm A\bm c_{i-1}$, \quad $\bm g\gets\bm A^\hermition\bm r$
+  \State $s\gets\min(|S_{i-1}|/N,\,0.95)$
+  \State $\lambda_i\gets 1/(p+s-2ps)$ \Comment{IMAT-R; IMAT: constant}
+  \State $\bm c_i\gets\Hs_{T_0e^{-\alpha(i-1)}}(\bm c_{i-1}+\lambda_i\bm g)$, \quad $S_i\gets\supp(\bm c_i)$
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+%=====================================================================
+\section{IMAT-R}\label{sec:method}
+%=====================================================================
+\subsection{The optimal step on a settled support}
+Let $\bm F_S$ have its eigenvalues in $[a_S,b_S]$ with $0<a_S\le b_S$ and put $\kappa_S=b_S/a_S$. \Cref{lem:linear} shows that the error contracts by $\varrho(\gamma)=\max(|1-\gamma a_S|,|1-\gamma b_S|)$ per step.
+
+\begin{proposition}[optimal Richardson step]\label{prop:rich}
+$\varrho(\gamma)$ is minimized by $\gamma_S=2/(a_S+b_S)$, with $\varrho^\ast=(\kappa_S-1)/(\kappa_S+1)$. Any $\gamma\ge2/b_S$ gives $\varrho\ge1$.
+\end{proposition}
+\begin{proof}
+For $\gamma\le2/(a+b)$ the maximum is $1-\gamma a$, which decreases in $\gamma$; for $\gamma\ge2/(a+b)$ it is $\gamma b-1$, which increases. The two are equal, $(b-a)/(a+b)$, at $\gamma=2/(a+b)$. For $\gamma\ge2/b$, $\gamma b-1\ge1$.
+\end{proof}
+This is the classical optimal relaxation of the frame algorithm \cite{grochenig-1993-frame-acceleration}; it is not new. The number of iterations for a given error reduction is proportional to $1/\ln(1/\varrho)$: with $\lambda=1$ and $b_S<1$ the rate is $1-a_S$, with the optimal step it is $1-2a_S/(a_S+b_S)$, which is faster, for small $a_S$, by about the factor $2/((a_S+b_S)\lambda)$ in the exponent.
+
+\subsection{A closed form without eigenvalues}\label{sec:cf}
+Computing $a_S,b_S$ at every iteration would cost many operator applications. We use a heuristic instead: if the columns of $\bm A_S$ behave like those of a random orthonormal basis restricted to a random support, $\bm F_S$ has asymptotically the spectrum of the product of two projections in generic position, of ranks $pN$ and $sN$, whose edges are $\big(\sqrt{p(1-s)}\pm\sqrt{s(1-p)}\big)^2$ (Jacobi or Wachter law). Then $a_S+b_S=2(p+s-2ps)$ and
+\begin{equation}\label{eq:cf}
+\gamma_S=\frac{2}{a_S+b_S}=\frac{1}{p+s-2ps},\qquad s=\frac{|S|}{N}.
+\end{equation}
+The formula needs the mask density $p$ and the support size, which the iteration knows. For $s>p$ the matrix $\bm F_S$ is singular and the edges describe its nonzero part only. We have no proof of \cref{eq:cf}; it is a heuristic whose accuracy is checked in \cref{sec:rate}, and it fails for some structured supports. It also shows that the step is large when the support is small ($1/p$ at $s=0$, i.e.\ $3.3$ for $p=0.3$) and decreases as the support grows, and that for $p=0.5$ it equals $2$ whatever $s$ is (\cref{fig:step}).
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[>=Stealth,x=14cm,y=1.05cm]
+\draw[->] (0,0) -- (0.53,0) node[below] {\small $s$}; \draw[->] (0,0) -- (0,3.9) node[left] {\small $\gamma_S$};
+\foreach \x in {0.1,0.2,0.3,0.4,0.5} \draw (\x,0.06) -- (\x,-0.06) node[below] {\scriptsize \x};
+\foreach \y in {1,2,3} \draw (0.004,\y) -- (-0.004,\y) node[left] {\scriptsize \y};
+\draw[dashed,gray] (0,2) -- (0.5,2) node[right,font=\scriptsize] {$2$};
+\draw[thick,blue!70!black,domain=0:0.5,samples=60,smooth,variable=\s] plot ({\s},{1/(0.3+\s-0.6*\s)});
+\draw[thick,red!70!black,domain=0:0.5,samples=60,smooth,variable=\s] plot ({\s},{1/(0.4+\s-0.8*\s)});
+\draw[thick,green!40!black,domain=0:0.5,samples=2,variable=\s] plot ({\s},{2});
+\node[blue!70!black,font=\scriptsize] at (0.07,3.55) {$p=0.3$}; \node[red!70!black,font=\scriptsize] at (0.37,2.45) {$p=0.4$}; \node[green!40!black,font=\scriptsize,above] at (0.44,2.0) {$p=0.5$};
+\end{tikzpicture}
+\caption{The step \cref{eq:cf} against the support density $s$ for three mask densities. The dashed line is $2$, the upper bound of the published description; for $p=0.5$ the step equals $2$ for every $s$.}\label{fig:step}
+\end{figure}
+
+\subsection{IMAT-R}
+IMAT-R is \cref{alg:imat} with $\lambda_i=1/(p+s_{i-1}-2ps_{i-1})$, $s_{i-1}=|S_{i-1}|/N$, capped at $s=0.95$ so that the denominator stays positive. It costs one scalar update per iteration, no transform and no eigenvalue, so its cost per iteration equals that of IMAT. The steps are larger than the bound $\lambda<2$ of the published description for small supports. That bound ensures stability of the iteration on the whole space, where $\norm{\bm A}\le1$; on a support $S$ only $\bm F_S$ matters (\cref{prop:rich}). The proposition does not cover the iteration while the support changes, so the behaviour there is only checked experimentally.
+
+%=====================================================================
+\section{Numerical Evaluation}\label{sec:experiments}
+%=====================================================================
+\subsection{Simulation Scenarios}\label{sec:scen}
+The signal length is $N=1024$ and $\bm\Psi$ is the orthonormal inverse DCT-II. A \emph{Bernoulli} mask keeps each sample independently with probability $p$. A \emph{burst} mask removes blocks of 8 consecutive samples (cyclically) at random positions until the fraction of kept samples is at most $p$. All data are noise-free. The coefficient signs are random.
+\begin{itemize}
+  \item \textbf{S1a} (sparse): $K=30$, $p=0.3$, magnitudes uniform in $[1,2]$, random support, Bernoulli mask.
+  \item \textbf{S1b} (denser): as S1a with $K=60$; the restricted operator is worse conditioned.
+  \item \textbf{S1c} (separated magnitudes): $K=40$, $p=0.3$, magnitudes $0.85^k$, $k=0,\dots,39$, in random order (a range of $55$\,dB), random support, Bernoulli mask.
+  \item \textbf{S1d} (compressible): $p=0.4$, all $N$ coefficients nonzero with sorted magnitudes $i^{-1.2}$, $i=1,\dots,N$, at random positions; the target is $20$\,dB instead of $40$\,dB because there is no finite support.
+  \item \textbf{S3a} (low-pass support): $K=40$, $p=0.3$, magnitudes uniform in $[1,2]$, support equal to the first 40 coefficients, so that the columns of $\bm A_S$ are far from random columns.
+  \item \textbf{S3b} (burst loss): $K=30$, $p=0.4$, flat magnitudes, random support, burst mask.
+  \item \textbf{S4} (filtered): $K=30$, $p=0.4$, flat magnitudes, Bernoulli mask and the transform-domain filter $d_j=1/(1+(j/(0.35N))^8)$, support drawn from the first $\lfloor0.35N\rfloor$ coefficients; $\bm A=\bm M\bm\Psi\bm D$ has columns of unequal norm.
+\end{itemize}
+\emph{Image.} The $512\times512$ grayscale Lena image is reduced to $256\times256$ by averaging $2\times2$ blocks, scaled to $[0,1]$ and represented in the orthonormal 2-D DCT-II ($N=65536$). A Bernoulli pixel mask keeps a fraction $p\in\{0.5,0.3\}$ of the pixels. The image is not sparse; the PSNR is $-10\log_{10}\mathrm{MSE}$ with peak value 1.
+
+\subsection{Protocol}\label{sec:protocol}
+\emph{Cost and success.} A run reaches the target if its SNR in the coefficients is at least 40\,dB (20\,dB for S1d) within 300 iterations; its cost is the number of transform pairs at that moment. The stop is an oracle (it uses the true signal) and serves only to isolate the effect of the step; it is not a practical rule. Medians are taken over the successful runs, and the success rate is given when it is below 100\%.
+
+\emph{Methods.} IMAT with $\lambda=1$ and with $\lambda=1.8$ (a value in the admissible range $0<\lambda<2$) and IMAT-R, all with the same threshold \cref{eq:imat}; for every scenario and every step rule the decay $\alpha\in\{0.05,0.07,0.1,0.14,0.2,0.28,0.4,0.57,0.8\}$ was chosen on 8 tuning seeds for the highest success and then the lowest median cost, and the tables use 20 fresh test seeds. ``Exact $\gamma_S$'' uses $2/(a_S+b_S)$ from dense eigenvalues of $\bm F_S$ at every iteration, with the $\alpha$ of IMAT-R; its eigenvalue work is not counted, so it is a diagnostic and not a method. NIHT \cite{blumensath-2010-niht}, HTP \cite{foucart-2011-htp} and restarted CGIHT \cite{blanchard-2015-cgiht} are given the exact $K$ (not available for S1d) and the same oracle stop.
+
+\subsection{Is the Closed Form Close to the Optimal Step?}\label{sec:rate}
+\Cref{tab:rate} compares \cref{eq:cf} with $2/(a_S+b_S)$ on fixed supports ($N=1024$, five random masks for every row; medians). For random supports the two steps agree within 5\% for $s\le0.1$ and within 2\% at $s=0.2$, and the error after 50 steps is smaller than for the fixed steps. For the clustered low-pass support the heuristic degrades: for $p=0.3$, $s=0.1$ the closed form exceeded the stability limit $2/b_S$ in one of five masks, and for $s=0.2$ in all five (the operator is then nearly singular, $\kappa_S\approx4\cdot10^5$), where the iteration diverges; for $p=0.5$, $s=0.2$ it happened in two of five masks. The final supports of the scenarios below have $s\le0.06$, but the supports during a run can be larger and we did not record them. The failure is real and IMAT-R has no safeguard against it.
+
+\begin{table}[!t]
+\centering\scriptsize
+\caption{Fixed supports. $\gamma^\ast=2/(a_S+b_S)$, $\gamma_{\mathrm{cf}}=1/(p+s-2ps)$, $\varrho^\ast$ is the optimal rate. The last four columns: $\norm{\bm e_{50}}/\norm{\bm e_0}$ after 50 steps with $\lambda=1$, $\lambda=1.8$, $\gamma_{\mathrm{cf}}$, and the number of masks (of 5) with $\gamma_{\mathrm{cf}}\ge2/b_S$.}\label{tab:rate}
+\input{tables/rate.tex}
+\end{table}
+
+\subsection{Cost to Reach the Target}\label{sec:cost}
+\Cref{tab:cost} gives the median number of transform pairs. In the six exactly sparse scenarios IMAT-R needs between 57\% (S1c) and 75\% (S3b) of the pairs of $\lambda=1.8$ and between 29\% and 39\% of those of $\lambda=1$; in S1d, the compressible case, it equals $\lambda=1.8$ (6 pairs) and is 67\% of $\lambda=1$. The price is robustness: IMAT-R reached the target in 85\% of the runs in S1b and 90\% in S3a, where the fixed steps reached it in 95\% to 100\%. The exact step does not improve on the closed form (it is within two pairs, and its success is 80\% and 90\% in S1b and S3a), so the loss is not due to the approximation. Compared with the methods that adapt the step or the support and are given the exact $K$, IMAT-R is cheaper than all three in S1c (8 against 20 to 21 pairs) and comparable in S1a and S3b, and CGIHT-R is cheaper in S1b, S3a and S4 (12.5, 8 and 8 against 18, 11 and 14).
+
+\begin{table}[!t]
+\centering\scriptsize
+\caption{Median transform pairs to reach the target (success rate in brackets when below 100\%), 20 test seeds. The three methods on the right are given the exact $K$.}\label{tab:cost}
+\input{tables/cost.tex}
+\end{table}
+
+\subsection{Sensitivity to the Threshold Decay}\label{sec:alpha}
+\Cref{tab:alpha} shows the cost and success of the three step rules as a function of $\alpha$ for S1a and S1b (10 seeds each). In S1a IMAT-R succeeds in every run up to $\alpha=0.57$, against $0.2$ for $\lambda=1$ and $0.28$ for $\lambda=1.8$, so it tolerates a faster decay. In S1b this advantage is absent: IMAT-R succeeds in 80\% to 100\% of the runs for $\alpha\le0.2$ and in 40\% at $0.28$; its success is lower than that of $\lambda=1.8$ for $\alpha\le0.1$ (90\% against 100\% at $0.05$ and $0.1$) and higher for $\alpha\ge0.14$. The decay is therefore still a parameter that has to be tuned.
+
+\begin{table}[!t]
+\centering\scriptsize
+\caption{Median pairs (success in brackets when below 100\%) against the decay $\alpha$; 10 seeds.}\label{tab:alpha}
+\input{tables/alpha.tex}
+\end{table}
+
+\subsection{An Image}\label{sec:image}
+\Cref{tab:image} gives the PSNR after 20, 40 and 60 iterations (one pair each), mean over 5 test masks, with $\alpha$ chosen on three other masks to maximize the PSNR at 60 iterations. IMAT-R is \emph{not} better than the fixed steps here: after 60 iterations its PSNR is lower by 1.2\,dB (against $\lambda=1$) and 0.95\,dB (against $\lambda=1.8$) for $p=0.5$, and by 0.9\,dB and 0.8\,dB for $p=0.3$. At 20 iterations and $p=0.3$ it is better than $\lambda=1$ (23.0 against 18.1\,dB) but not better than $\lambda=1.8$ (25.8\,dB). We did not investigate the cause. Two candidates are that the support of an image iterate soon exceeds the mask density ($s>p$, where $\bm F_S$ is singular and \cref{eq:cf} describes only its nonzero part) and that the support of an image is not random; for $p=0.5$ the step equals $2$ for every $s$ (\cref{fig:step}), at the border of the stable range of the plain iteration. These are hypotheses that were not tested.
+
+\begin{table}[!t]
+\centering\scriptsize
+\caption{PSNR (dB) of the $256\times256$ image, mean of 5 masks.}\label{tab:image}
+\input{tables/image.tex}
+\end{table}
+
+\subsection{Limitations}
+\begin{itemize}
+  \item The heuristic \cref{eq:cf} has no proof and fails for clustered ill-conditioned supports (\cref{tab:rate}); there is no safeguard.
+  \item The gain is in exactly sparse, noise-free problems with an oracle stop. It was not tested with noise, and the stop and the decay remain hand-set. On the image there is no gain.
+  \item IMAT-R lost some robustness in two scenarios (success 85\% and 90\%), at a median over 20 seeds only.
+  \item One-dimensional signals of length 1024 (and one image), the DCT, Bernoulli and burst masks. Other transforms, larger sizes and real data were not tested. $\alpha$ was tuned on 8 seeds for each scenario and step rule.
+  \item The nonlinear acceleration of \cite{shamsi-2019-nonlinear-acceleration}, which can also be applied to IMAT, was not compared.
+\end{itemize}
+
+%=====================================================================
+\section{Conclusion}
+%=====================================================================
+On a settled support IMAT is a Richardson iteration, and the best step depends on the support size. Taking the step from a closed form of the Jacobi law, which costs nothing, halves the number of transform pairs of IMAT in exactly sparse noise-free scenarios, but it did not help on an image, it can be unstable on clustered supports, and it leaves the threshold decay and the stopping rule untouched. Open points are a safeguard for the step, a test with noise, and an explanation of the image result.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

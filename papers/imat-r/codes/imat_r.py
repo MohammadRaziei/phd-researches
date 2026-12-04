@@ -10,11 +10,23 @@ def richardson_step(p, s):
     return 1.0 / (p + s - 2 * p * s)
 
 
+def _psi(prob):
+    """Dense synthesis matrix of the transform (cached; diagnostic use only)."""
+    if not hasattr(prob, "_Psi"):
+        prob._Psi = np.column_stack([prob._syn(e) for e in np.eye(prob.N)])
+    return prob._Psi
+
+
+def restricted_operator(prob, idx):
+    """Dense A_S = M Psi D restricted to the columns idx (diagnostic only; no transform pairs are counted)."""
+    return (prob.mask[:, None] * _psi(prob))[:, idx] * prob.d[idx]
+
+
 def spectral_edges(prob, idx):
-    """Exact extreme eigenvalues (a_S, b_S) of F_S = A_S^T A_S; diagnostic only, pairs are restored."""
-    saved = prob.pairs
-    F = np.column_stack([prob.Fmv(idx, e) for e in np.eye(len(idx))]); prob.pairs = saved
-    ev = np.linalg.eigvalsh((F + F.T) / 2); return ev[0], ev[-1]
+    """Extreme eigenvalues (a_S, b_S) of F_S = A_S^T A_S on the range of F_S (zero eigenvalues of a rank-deficient F_S are ignored: with consistent data the error has no
+    component there that the iteration could change).  Diagnostic only."""
+    AS = restricted_operator(prob, idx); ev = np.linalg.eigvalsh(AS.T @ AS); ev = ev[ev > 1e-9 * ev[-1]]
+    return ev[0], ev[-1]
 
 
 def imat_r(prob, lam="richardson", alpha=0.1, t0frac=0.9, maxit=300, target_db=None, track=True):
