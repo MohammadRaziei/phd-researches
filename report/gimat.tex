@@ -18,18 +18,18 @@
   arr/.style={-{Stealth[length=2.4mm]}, thick}}
 
 \begin{document}
-\title{Coherence-Weighted Vertex Sampling for Iterative-Thresholding Recovery of Graph Signals Sparse in the GFT Domain: When Does It Help?}
+\title{Eigendecomposition-Free Coherence-Weighted Sampling and Band-Domain Recovery of Spectrally Sparse Graph Signals: When Does It Help?}
 \author{Mohammad~Raziei and Arash~Amini%
 \thanks{The authors are with Sharif University of Technology.}%
 \thanks{Working draft, December 2026. Not a final manuscript.}}
-\markboth{Working draft}{Raziei and Amini: Coherence-Weighted Vertex Sampling}
+\markboth{Working draft}{Raziei and Amini: Eigendecomposition-Free Coherence-Weighted Sampling}
 \maketitle
 
 \begin{abstract}
-We study the recovery of graph signals that are sparse in the graph Fourier transform (GFT) domain from a random subset of vertices, using iterative thresholding without knowledge of the sparsity level. IMAT, and its graph version IMATGI, rely on a premise inherited from the Fourier case: the leakage caused by random sampling is white, so one global threshold schedule suffices. We give the leakage variance of each GFT coefficient in closed form and show that it is uniform for the DFT but can be strongly non-uniform on graphs with localized eigenvectors. A leakage-weighted threshold did not improve recovery in our tests. The dominant failure is instead loss of identifiability: a localized eigenvector in the support is erased by the mask, which no threshold can repair. We therefore turn to the sampling and study coherence-weighted vertex sampling, a rule known from the compressed-sensing literature on graphs. On random geometric graphs, at an equal expected number of samples, it raised the success rate from $0.43$ to $0.98$ ($p=0.4$, $K=30$), also with OMP and IHT as recovery algorithms. It brought no gain on three other graph families, nor when the support is low-frequency. The evidence is preliminary: numerical, noise-free, one graph model for the main effect, and with only partial, worst-case theory.
+We study the recovery of graph signals that are sparse in the graph Fourier transform (GFT) domain from a random subset of vertices, using iterative thresholding without knowledge of the sparsity level, and ask how much of the pipeline survives without the eigendecomposition. IMAT, and its graph version IMATGI, rely on a premise inherited from the Fourier case: the leakage caused by random sampling is white, so one global threshold schedule suffices. We give the leakage variance of each GFT coefficient in closed form and show that it is uniform for the DFT but can be strongly non-uniform on graphs with localized eigenvectors. A leakage-weighted threshold did not improve recovery in our tests. The dominant failure is instead loss of identifiability: a localized eigenvector in the support is erased by the mask, which no threshold can repair. We therefore study coherence-weighted vertex sampling, a rule known from the compressed-sensing literature on graphs. On random geometric graphs, at an equal expected number of samples, it raised the success rate from $0.43$ to $0.98$ ($p=0.4$, $K=30$), also with OMP and IHT as recovery algorithms, but not on three other graph families nor when the support is low-frequency. The weights can be estimated without eigenvectors by Hutchinson probing of Chebyshev moments of the local density of states: at $N=500$ the success rate rises from $0.57$ (uniform) to $0.87$, against $0.98$ for the exact weights, and at $N=2000$ ($K=120$) from $0.33$ to $0.97$, against $1.00$. For signals sparse in spectral bands (a spectral interval or the low-pass part), IMAT on a polynomial band transform recovers the signal without eigenvectors and with $O(N)$ memory, with success rates comparable to exact-GFT IMAT ($N=2000$: $0.83$ and $0.83$ against $0.67$ and $0.83$). It fails when the support is scattered over the dense bulk of the spectrum, it is slower than a dense implementation at $N=2000$, and two other eigendecomposition-free recoveries failed. The evidence is preliminary: numerical, noise-free, one graph family, and with only partial, worst-case theory.
 \end{abstract}
 \begin{IEEEkeywords}
-Graph signal processing, sparse recovery, vertex sampling, local coherence, iterative thresholding, IMAT.
+Graph signal processing, sparse recovery, vertex sampling, local coherence, kernel polynomial method, iterative thresholding, IMAT.
 \end{IEEEkeywords}
 
 %=====================================================================
@@ -38,7 +38,7 @@ Graph signal processing, sparse recovery, vertex sampling, local coherence, iter
 
 IMAT works on the DFT for a structural reason: random sampling keeps the spectral support and adds approximately white leakage~\cite{subnyquist}, so a single threshold level suits every coefficient. IMATGI keeps the iteration but changes the basis; whether this premise survives was not examined, and the thresholds are tuned empirically.
 
-We examine the premise and follow the evidence (Fig.~\ref{fig:story}). The premise mostly holds, but fails on graphs with localized eigenvectors. The natural remedy, a threshold that follows the leakage, gave no gain. The failures turn out to be about identifiability, which no threshold can repair, so we change which vertices are sampled.
+We examine the premise and follow the evidence (Fig.~\ref{fig:story}). The premise mostly holds, but fails on graphs with localized eigenvectors. The natural remedy, a threshold that follows the leakage, gave no gain. The failures turn out to be about identifiability, which no threshold can repair, so we change which vertices are sampled. The sampling weights are defined through the eigenvectors, and so is the recovery, which limits the size of the graph; we therefore also ask how much of the pipeline survives without the eigendecomposition, and where it stops working.
 
 \begin{figure*}[t]\centering
 \begin{tikzpicture}[node distance=6mm and 8mm]
@@ -47,7 +47,7 @@ We examine the premise and follow the evidence (Fig.~\ref{fig:story}). The premi
 \node[box, right=of b] (c) {\textbf{Q1:} measure the leakage\\ mostly uniform, not with\\ localized eigenvectors};
 \node[bad, below=of c] (d) {\textbf{Q2a:} leakage-weighted threshold\\ no gain, even with oracle weights};
 \node[box, left=of d] (e) {\textbf{Q2b:} diagnose the failures\\ $\sigma_{\min}(\bm M\bm U_S)\approx 0$:\\ identifiability, not threshold};
-\node[good, left=of e] (f) {\textbf{This paper:}\\ coherence-weighted\\ vertex sampling};
+\node[good, left=of e] (f) {\textbf{This paper:}\\ coherence-weighted vertex\\ sampling, estimated and\\ recovered without $\bm U$ (bands)};
 \draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d); \draw[arr] (d)--(e); \draw[arr] (e)--(f);
 \end{tikzpicture}
 \caption{Storyline of the paper. Each arrow is the next question. Red: an attempt that failed. Green: our proposal.}\label{fig:story}
@@ -60,6 +60,9 @@ We examine the premise and follow the evidence (Fig.~\ref{fig:story}). The premi
 \item A diagnosis of the failures via $\sigma_{\min}(\bm M\bm U_S)$ (Section~\ref{sec:exp}-C).
 \item Two bounds on the probability that the mask destroys identifiability: a lower bound, tight in a toy example, for localized eigenvectors, and a matrix-Chernoff upper bound that leads to the same weighting as the RIP analysis of~\cite{huang}, with weaker constants (Sections~\ref{sec:why}-B and~\ref{sec:exp}-H).
 \item An empirical study of coherence-weighted vertex sampling, a rule due to Huang et al.~\cite{huang} in a related setting, with IMATGI, OMP and IHT: phase-transition curves over $60$ graphs per family, comparison with uniform and degree-proportional sampling, dependence on the graph radius, and the regimes where it does not help (Section~\ref{sec:exp}). We do not claim the sampling rule itself as new.
+\item An eigendecomposition-free estimate of the coherence weights by Hutchinson probing of Chebyshev (kernel-polynomial) moments of the local density of states, which applies the filtered-random-vector idea of Puy et al.~\cite{puy} to spectral windows and takes a maximum over windows because the support is unknown (Sections~\ref{sec:scal}-A and~\ref{sec:exp}-I).
+\item A recovery that needs no eigenvectors for signals sparse in spectral bands: IMAT on a polynomial band transform with $O(N)$ memory, compared with exact-GFT IMAT at $N=500$ and $N=2000$ (Sections~\ref{sec:scal}-B and~\ref{sec:exp}-J,K).
+\item Negative results: the band transform fails for eigenvalues scattered over the dense bulk of the spectrum, and two other eigendecomposition-free recoveries (an annihilating filter, spectral moments with ESPRIT) failed in our tests (Section~\ref{sec:exp}-L).
 \end{enumerate}
 
 %=====================================================================
@@ -106,7 +109,7 @@ where $\mathcal T_\tau$ is the hard threshold (Algorithm~\ref{alg:imatgi}, Fig.~
 \subsection{Related Work}
 \emph{Thresholds.} ITCSR~\cite{cao} proposes a threshold function with metaheuristically tuned parameters and an RIP-based convergence analysis; its focus is the threshold, not the choice of sampled vertices (to our reading of its abstract).
 
-\emph{Sampling on graphs.} For bandlimited signals, local graph coherence and coherence-proportional random sampling are well developed~\cite{puy,chen}. For signals sparse in the GFT, Emmrich et al.\ show uniqueness and stable basis-pursuit recovery from uniformly random samples using eigenvector boundedness~\cite{emmrich}; Huang et al.\ give RIP guarantees for sparse bandlimited graph diffusion fields with a weighted coherence, which for a static signal reads $\nu^2=\sum_t\max_jU_{tj}^2$; they show that sampling vertex $t$ with probability proportional to $\max_jU_{tj}^2$ minimizes it, recover with CoSaMP, and report that on the Minnesota graph uniform sampling needs more samples while on a ring graph both coincide~\cite{huang}. This is the rule we study. They draw samples with replacement and reweight, whereas we use independent Bernoulli sampling without reweighting. Hashemi et al.\ select a deterministic sampling set greedily for bandlimited signals with known support and measure success by the invertibility of the sampled basis~\cite{hashemi}, the same identifiability criterion as ours. Spectral proxies avoid the eigendecomposition for sampling-set selection of bandlimited signals~\cite{anis}. We are not aware of an evaluation of coherence-weighted sampling with IMAT-type recovery on graphs with localized eigenvectors, but our search was limited.
+\emph{Sampling on graphs.} For bandlimited signals, local graph coherence and coherence-proportional random sampling are well developed~\cite{puy,chen}. For signals sparse in the GFT, Emmrich et al.\ show uniqueness and stable basis-pursuit recovery from uniformly random samples using eigenvector boundedness~\cite{emmrich}; Huang et al.\ give RIP guarantees for sparse bandlimited graph diffusion fields with a weighted coherence, which for a static signal reads $\nu^2=\sum_t\max_jU_{tj}^2$; they show that sampling vertex $t$ with probability proportional to $\max_jU_{tj}^2$ minimizes it, recover with CoSaMP, and report that on the Minnesota graph uniform sampling needs more samples while on a ring graph both coincide~\cite{huang}. This is the rule we study. They draw samples with replacement and reweight, whereas we use independent Bernoulli sampling without reweighting. Hashemi et al.\ select a deterministic sampling set greedily for bandlimited signals with known support and measure success by the invertibility of the sampled basis~\cite{hashemi}, the same identifiability criterion as ours. Eigendecomposition-free methods exist for bandlimited signals: spectral proxies~\cite{anis}; localization operators with arbitrary spectral kernels~\cite{sakiyama} (read at the level of the abstract only); and the estimation of the local coherence of the first $k$ eigenvectors by polynomial filtering of random vectors, with a bound on the number of vectors~\cite{puy}. Our estimator applies the same idea to spectral windows and takes the maximum over windows, because the support is unknown. Polynomial filters are the tool of the kernel polynomial method~\cite{kpm}, and probing with random vectors is a standard estimator of the diagonal of a matrix function~\cite{hutch}. For recovery without the eigendecomposition, Emmrich et al.\ recover the support of a sparse graph signal by a Prony-type method from the values in a neighbourhood of one vertex~\cite{emmrich2}, in the spirit of sampling by successive local aggregations~\cite{marques}; these methods need samples in a connected neighbourhood, not scattered vertices, which is the setting here. We are not aware of an evaluation of coherence-weighted sampling with IMAT-type recovery on graphs with localized eigenvectors, but our search was limited.
 
 \begin{table*}[t]\centering\small
 \caption{Prior work at a glance.}\label{tab:prior}
@@ -116,7 +119,9 @@ IMAT~\cite{marvasti,subnyquist} & DFT, white leakage & needs a flat basis & test
 IMATGI~\cite{imatgi} & IMAT with the GFT & premise unchecked; hand-tuned threshold & test premise, study failures\\
 ITCSR~\cite{cao} & tuned threshold function & threshold only & threshold is not the bottleneck\\
 Bandlimited sampling~\cite{puy,chen} & coherence-weighted sampling & signal not sparse & same idea, sparse signals\\
-Sparse-GFT recovery~\cite{emmrich,huang} & BP; CoSaMP with weighted sampling~\cite{huang} & not IMAT-type; localized eigenvectors not studied & empirical study with IMATGI, OMP, IHT\\\bottomrule
+Sparse-GFT recovery~\cite{emmrich,huang} & BP; CoSaMP with weighted sampling~\cite{huang} & not IMAT-type; localized eigenvectors not studied & empirical study with IMATGI, OMP, IHT\\
+Coherence estimation~\cite{puy,sakiyama} & polynomial filters, random vectors & bandlimited (low-pass) model & band-pass windows, maximum over windows, unknown support\\
+Prony-type recovery~\cite{emmrich2,marques} & samples in a neighbourhood & not scattered vertices & band-domain IMAT, scattered samples\\\bottomrule
 \end{tabular}
 \end{table*}
 
@@ -186,7 +191,7 @@ We study the sampling rule of Huang et al.~\cite{huang} in a Bernoulli form with
 \begin{equation}\label{eq:pt}
 p_t=\min\!\Big(1,\;a\Big[\tfrac{1-\eta}{N}+\eta\,\tfrac{\mu_t^2}{\sum_s\mu_s^2}\Big]\Big),
 \end{equation}
-where $a$ is chosen so that $\sum_tp_t=pN$ (same expected number of samples) and $\eta\in[0,1]$ mixes with uniform sampling (Algorithm~\ref{alg:cws}). In the noise-free case the recovery step needs no reweighting. The probabilities depend on the graph only. They apply when the sampled vertices can be chosen (e.g., sensor placement), not when missing data are imposed, and they need the eigenvectors.
+where $a$ is chosen so that $\sum_tp_t=pN$ (same expected number of samples) and $\eta\in[0,1]$ mixes with uniform sampling (Algorithm~\ref{alg:cws}). In the noise-free case the recovery step needs no reweighting. The probabilities depend on the graph only. They apply when the sampled vertices can be chosen (e.g., sensor placement), not when missing data are imposed. Computed exactly, they need the eigenvectors; Section~\ref{sec:scal} replaces them by an estimate.
 
 \begin{algorithm}[t]
 \caption{Coherence-weighted sampling and recovery}\label{alg:cws}
@@ -202,6 +207,42 @@ where $a$ is chosen so that $\sum_tp_t=pN$ (same expected number of samples) and
 \State \Return Algorithm~\ref{alg:imatgi}$(\bm y,\bm M,\bm U,\dots)$
 \end{algorithmic}
 \end{algorithm}
+
+%=====================================================================
+\section{Without the Eigendecomposition}\label{sec:scal}
+Let $\tilde{\bm L}=\bm L-\bm I$ with $\bm L$ the normalized Laplacian, so that its eigenvalues $\lambda_j$ lie in $[-1,1]$; write $\theta_j=\arccos\lambda_j$. Then $T_n(\tilde{\bm L})=\bm U\cos(n\bm\Theta)\bm U^{\top}$ for the Chebyshev polynomials $T_n$, and $T_n(\tilde{\bm L})\bm v$ costs one sparse product per degree through the three-term recursion. We denote the polynomial degree by $R$.
+
+\subsection{Estimating the Coherence}
+The local density of states of vertex $t$ is $\rho_t(\theta)=\sum_jU_{tj}^2\delta(\theta-\theta_j)$, with Chebyshev moments $m_n(t)=[T_n(\tilde{\bm L})]_{tt}=\sum_jU_{tj}^2\cos(n\theta_j)$. For Rademacher probes $\bm z_1,\dots,\bm z_S$,
+\begin{equation}\label{eq:hutch}
+\hat m_n(t)=\frac1S\sum_{s=1}^{S}z_s(t)\,[T_n(\tilde{\bm L})\bm z_s](t)
+\end{equation}
+is unbiased and costs $R$ sparse products per probe. A Jackson-damped series gives a smoothed density $\tilde\rho_t$, and we set
+\begin{equation}\label{eq:w}
+w_t=\max_{\theta}\int_{\theta}^{\theta+2\pi/R}\tilde\rho_t(\vartheta)\,d\vartheta .
+\end{equation}
+If the window separates the eigenvalues, $w_t\approx\mu_t^2$; otherwise $w_t$ is the energy of the heaviest window, a coherence of a band rather than of one eigenvector. The sampling probabilities of Eq.~\eqref{eq:pt} use $w_t$ in place of $\mu_t^2$. The cost is $O(SR|\mathcal E|)$ operations. The moments of all vertices occupy $O(RN)$ numbers; recomputing the recursion for blocks of $b$ vertices reduces this to $O(Rb)$ at a time cost of $N/b$.
+
+\subsection{Recovery in a Band Domain}
+Without eigenvectors there are no individual coefficients to threshold. We therefore use a band transform: partition $[0,\pi]$ into $B=R/2$ equal intervals, and let $\bm P_b$ be the Jackson-damped polynomial indicator of interval $b$, of degree $R$. The model is a signal whose energy lies in a few bands, which includes a spectral interval and the low-pass signals. The band energy $e_b(\bm f)=\bm f^{\top}\bm P_b\bm f$ is a linear function of the moments $\mu_n(\bm f)=\bm f^{\top}T_n(\tilde{\bm L})\bm f$, so all $B$ energies cost $R$ sparse products and one FFT. The projection $\bm P_{\mathcal S}=\sum_{b\in\mathcal S}\bm P_b$ onto a set of bands is a single polynomial, applied by the same recursion. No $N\times N$ matrix and no tables of size $R\times B$ are stored (the coefficients are obtained by FFTs), so the memory is $O(N+R)$ besides the sparse matrix. Algorithm~\ref{alg:band} is IMAT in this domain; the score of a band is its rms amplitude per eigenvalue, with the eigenvalue count $\hat c_b$ of each band estimated from the same probing as in Eq.~\eqref{eq:hutch}.
+
+\begin{algorithm}[t]
+\caption{IMAT on a polynomial band transform}\label{alg:band}
+\begin{algorithmic}[1]
+\Require sparse $\tilde{\bm L}$, mask $\bm M$, $\bm y=\bm M\bm x$, $p$, counts $\hat c_b$, decay $0.1$, $150$ iterations
+\Ensure $\hat{\bm x}$
+\State $s_b(\bm f)\gets\sqrt{e_b(\bm f)/\max(1,\hat c_b)}$ \Comment{$R$ products and an FFT}
+\State $\bm f\gets\bm y$, $\ \tau_0\gets\max_bs_b(\bm y)/p$
+\For{$k=0,1,\dots$}
+\State $\mathcal S_k\gets\{b:\ s_b(\bm f)>\tau_0e^{-0.1k}\}$
+\State $\bm f\gets\bm y+(\bm I-\bm M)\,\bm P_{\mathcal S_k}\bm f$ \Comment{one polynomial}
+\EndFor
+\State \Return $\bm f$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Cost}
+Each iteration takes $2R$ sparse products. The bands must separate the eigenvalues that carry the signal, so $R$ has to grow with $N$ (we use $R=0.6N$ below), and the time per iteration is $O(N|\mathcal E|)$: the same order as a dense $N\times N$ product when $|\mathcal E|\propto N$, with a larger constant. What is saved is memory and the $O(N^3)$ eigendecomposition, not time at moderate $N$ (Section~\ref{sec:exp}-K).
 
 %=====================================================================
 \section{Experiments}\label{sec:exp}
@@ -292,15 +333,66 @@ radius $r$ & mean degree & uniform & coh.\ $\eta{=}0.5$\\\midrule
 \emph{Upper bound.} At our scale it is vacuous. For $N{=}500$, $K{=}30$, $\epsilon{=}0.05$ and the RGG values of Table~\ref{tab:coh}, the sample counts of Proposition~\ref{prop:design} are about $6.2\cdot10^4$ (uniform) and $9.8\cdot10^3$ (weighted), far above $N$, and the realized value of $K\exp(-\min_tp_t/\norm{\bm u_t}^2)$ exceeded $1$ in all $120$ instances.
 
 %=====================================================================
+\subsection{Estimated Coherence}
+Scripts: \texttt{kpm\_hutch.py}, \texttt{kpm\_scale.py}. RGG, $K{=}30$, $p{=}0.4$, $\eta{=}0.5$, IMATGI, $60$ graphs; the draws differ from Section~\ref{sec:exp}-D, hence uniform gives $0.57$ here and $0.43$ there. Table~\ref{tab:est} shows that $S{=}50$ probes at $R{=}300$ reach the success of the deterministic estimate ($0.87$ against $0.88$), although the rank agreement with the exact $\mu_t^2$ is moderate (Spearman $0.55$, recall of the top $5\%$ of vertices $0.41$). Why a coarse ranking suffices is not explained. At $N{=}2000$ (constant mean degree, $K{=}120$, $30$ graphs, $S{=}50$) uniform sampling gives $0.33\pm0.09$, the exact weights $1.00$, and the estimate $0.90\pm0.05$ at $R{=}600$ and $0.97\pm0.03$ at $R{=}1200$; $R{=}300$ gave $0.50$ in a two-graph test. The estimation time with $R{=}300$ is $0.2$\,s ($S{=}10$) and $0.5$\,s ($S{=}50$) at $N{=}2000$, against $1.8$\,s for \texttt{eigh}, and $0.4$/$0.9$\,s against $23$\,s at $N{=}5000$ (timing only; quality was not tested at $N{=}5000$).
+
+\begin{table}[t]\centering\small\setlength{\tabcolsep}{3pt}
+\caption{Estimated coherence, $N{=}500$, RGG, $K{=}30$, $p{=}0.4$, $60$ graphs: success of IMATGI and agreement with the exact $\mu_t^2$.}\label{tab:est}
+\begin{tabular}{lccc}\toprule
+weights & success & Spearman & top-$5\%$ recall\\\midrule
+uniform & $0.57\pm0.06$ & -- & --\\
+exact $\mu_t^2$ & $0.98\pm0.02$ & -- & --\\
+deterministic, $R{=}300$ & $0.88\pm0.04$ & $0.61$ & $0.43$\\
+Hutch.\ $R{=}300$, $S{=}10$ & $0.78\pm0.05$ & $0.43$ & $0.39$\\
+Hutch.\ $R{=}300$, $S{=}50$ & $0.87\pm0.04$ & $0.55$ & $0.41$\\
+Hutch.\ $R{=}300$, $S{=}200$ & $0.88\pm0.04$ & $0.59$ & $0.42$\\
+Hutch.\ $R{=}200$, $S{=}50$ & $0.77\pm0.05$ & $0.49$ & $0.40$\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Recovery on Band-Sparse Signals}
+Scripts: \texttt{bandimat.py}, \texttt{bandq.py}. Three support models with $K{=}30$ eigenvalues at $N{=}500$: random indices over the whole spectrum (as elsewhere), $K$ consecutive eigenvalues from a random start (interval), and the $K$ lowest frequencies. Table~\ref{tab:band} ($14$ graphs, $R{=}300$, $B{=}150$, $p{=}0.4$) compares Algorithm~\ref{alg:band} with exact IMAT (the schedule of the Setup), under uniform sampling and under the estimated weights of Section~\ref{sec:exp}-I. For the interval and low-pass supports the band version is comparable to exact IMAT (differences of one to two standard errors); for random indices it fails. At $N{=}2000$ ($K{=}120$, $R{=}1200$, $12$ graphs per model, estimated weights, success $=$ SNR $>30$\,dB) the band version reaches $0.83\pm0.11$ on both models, and exact IMAT ($300$ iterations, decay $0.05$) $0.67\pm0.14$ (interval) and $0.83\pm0.11$ (low-pass); over the $24$ signals both succeed in $18$ cases, exact IMAT alone in $0$, the band version alone in $2$, neither in $4$. The median SNR is $46$\,dB (interval) and $80$\,dB (low-pass) for the band version, against about $200$\,dB for exact IMAT, which is the leakage floor of the smoothed bands. The four joint failures were not diagnosed. With a faster schedule ($150$ iterations, decay $0.1$) exact IMAT drops to $0.58$ and $0.67$, so the choice of baseline schedule matters.
+
+\begin{table}[t]\centering\small
+\caption{Success rate of exact IMAT and of band IMAT (Algorithm~\ref{alg:band}), $N{=}500$, $K{=}30$, $p{=}0.4$, $14$ graphs (standard error about $0.09$--$0.13$).}\label{tab:band}
+\begin{tabular}{llcc}\toprule
+support & method & uniform & estimated coh.\\\midrule
+random & exact IMAT & $0.36$ & $0.86$\\
+ & band IMAT & $0.00$ & $0.00$\\
+interval & exact IMAT & $0.50$ & $0.86$\\
+ & band IMAT & $0.64$ & $0.64$\\
+low-pass & exact IMAT & $0.64$ & $0.86$\\
+ & band IMAT & $0.79$ & $0.86$\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Memory and Time}
+Scripts: \texttt{memcheck.py}, \texttt{memcheck2.py}. Table~\ref{tab:mem} gives the peak extra resident memory of one process per point ($R{=}0.6N$, $S{=}50$). A first implementation, which stored a table of band coefficients and a cosine matrix, grew as $N^2$ (recovery $6$, $22$, $88$, $352$\,MB at $N{=}500,1000,2000,4000$; design $25$, $88$, $318$, $1235$\,MB); the version in Table~\ref{tab:mem} computes band energies and projector coefficients by FFTs and agrees with it to machine precision (outputs differ by $10^{-13}$, the same SNR). The recovery is flat in $N$ at the resolution of the measurement. The design still grows roughly as $N^2$ because the moments of all vertices are stored; with blocks of $N/4$ vertices it needs $60$\,MB at $N{=}4000$ at about $2.5$ times the time ($18$ against $7$\,s). Time is the weak point: at $N{=}2000$ band IMAT takes $10.7$\,s per signal, against $0.4$\,s for the dense iterations plus $1.8$\,s for one \texttt{eigh}. Our extrapolation, not a measurement, is that the dense version stays faster up to $N$ of order $10^4$ and that the benefit appears when $\bm U$ no longer fits in memory. One graph per size, no recovery timing at $N\ge4000$.
+
+\begin{table}[t]\centering\small
+\caption{Peak extra memory in MB (one RGG per $N$, $R{=}0.6N$, $S{=}50$). Dense: \texttt{eigh} and one $\bm U$ product.}\label{tab:mem}
+\begin{tabular}{rrrr}\toprule
+$N$ & dense & estimated coh. & band IMAT\\\midrule
+500 & 13 & 6 & 1\\ 1000 & 42 & 14 & 1\\ 2000 & 159 & 36 & 2\\ 4000 & 621 & 107 & 2\\ 8000 & -- & 348 & 1\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Eigendecomposition-Free Recoveries That Did Not Work}
+All at $N{=}500$ on RGG with $p{=}0.4$ (scripts \texttt{dbg\_res.py}, \texttt{annih.py}, \texttt{moments\_esprit.py}).
+\emph{Bands for random supports.} The median gap between eigenvalues is $1.2\cdot10^{-3}$\,rad against a band width of about $0.02$ at $R{=}300$. The bands that contain the $K{=}30$ active eigenvalues (and their neighbours) hold about $400$ of the $500$ eigenvalues, with about $209$ samples, and least squares on these bands reaches only $2.6$--$5$\,dB even with the bands given. At $R{=}2000$ one graph reached $29$\,dB with about $179$ eigenvalues inside. The bulk is too dense for bands at $R$ of order $N$.
+\emph{Annihilating filter.} Alternating between $x$ with $q(\tilde{\bm L})x=0$ and the polynomial $q$ of degree $K$, with scattered samples: with the true $q$ given the success is $0.65$ ($K{=}5$) and $0.45$ ($K{=}10$), with $q$ perturbed by $30\%$ it is $0.20$ and $0.00$, and from a zero-filled start $0.15$ and $0.00$ ($20$ graphs); $K{=}30$ failed on $3$ graphs.
+\emph{Spectral moments and ESPRIT.} The moments $\mu_n=\bm x^{\top}T_n(\tilde{\bm L})\bm x=\sum_jc_j^2\cos(n\theta_j)$ have the unbiased estimate $[\bm y^{\top}T_n\bm y-(1-p)\sum_t(T_n)_{tt}y_t^2]/p^2$, but its relative error is $0.65$--$0.73$ (one random mask). ESPRIT recovers $61\%$ of the frequencies to $10^{-3}$ from exact moments at $R{=}300$ and $12\%$ from the estimated ones; at $R{=}1000$ it recovers all from exact moments (end-to-end success $0.17$, not diagnosed) and $48\%$ from estimated ones. Success from estimated moments was $0.00$.
+
+%=====================================================================
 \section{Discussion and Limitations}\label{sec:disc}
-\emph{What is and is not new.} The sampling rule and its worst-case complexity are known~\cite{huang}. What this study adds is the IMAT angle (the white-leakage premise and the negative result for leakage-weighted thresholds), the identification of the failure as identifiability lost to localized eigenvectors, a simple lower bound for it, and evidence on when the rule helps with several recovery algorithms: on random geometric graphs and across radii, not on ER, BA and WS graphs, and not for low-frequency supports.
+\emph{What is and is not new.} The sampling rule and its worst-case complexity are known~\cite{huang}. What this study adds is the IMAT angle (the white-leakage premise and the negative result for leakage-weighted thresholds), the identification of the failure as identifiability lost to localized eigenvectors, a simple lower bound for it, and evidence on when the rule helps with several recovery algorithms: on random geometric graphs and across radii, not on ER, BA and WS graphs, and not for low-frequency supports. The eigendecomposition-free estimate of the weights extends the estimator of Puy et al.~\cite{puy} from a low-pass band to windows with a maximum, and the band-domain recovery is IMAT on a polynomial filter bank; both are combinations of known tools, whose novelty we have not established by a systematic search.
 
-The evidence supports the following. On a sensor-like random geometric family, uniform sampling fails in a sizeable fraction of cases because the support can contain localized eigenvectors that the mask erases, and coherence-weighted sampling removes these failures at equal budget, for three recovery algorithms. The evidence does not support more. The upper bound covers identifiability only, is vacuous at $N{=}500$, and does not explain the dependence on the radius. The main effect is shown on one graph family (RGG, $N{=}500$, radii $0.07$--$0.20$), noise-free, and with the support uniform over all frequencies, which is a stress case. The code has not been independently reviewed. The weighting needs the full eigendecomposition and applies only when the sampled vertices can be chosen. The failures with identifiable support are shared by BP and OMP and follow near-ambiguity of an off-support atom (Section~\ref{sec:exp}-C); their cause is not explained, and the exploratory run behind this statement is small. Designed sampling-set selection~\cite{anis,chen} was not compared, since those methods target bandlimited signals. The statement that no prior work covers this setting reflects a limited search.
+The evidence supports the following. On a sensor-like random geometric family, uniform sampling fails in a sizeable fraction of cases because the support can contain localized eigenvectors that the mask erases, and coherence-weighted sampling removes these failures at equal budget, for three recovery algorithms. The evidence does not support more. The upper bound covers identifiability only, is vacuous at $N{=}500$, and does not explain the dependence on the radius. The main effect is shown on one graph family (RGG, $N{=}500$, radii $0.07$--$0.20$), noise-free, and with the support uniform over all frequencies, which is a stress case. The code has not been independently reviewed. In its exact form the weighting needs the full eigendecomposition; the estimated form does not, but it needs $R$ of order $N$ and stores $O(RN)$ numbers (or recomputes them), and it applies only when the sampled vertices can be chosen. The band-domain recovery covers spectral intervals and low-pass supports, not eigenvalues scattered over the bulk, is slower than a dense implementation at $N{=}2000$, and was tested on $14$ graphs ($N{=}500$) and $12$ graphs per model ($N{=}2000$) of one family, without noise. The failures with identifiable support are shared by BP and OMP and follow near-ambiguity of an off-support atom (Section~\ref{sec:exp}-C); their cause is not explained, and the exploratory run behind this statement is small. Designed sampling-set selection~\cite{anis,chen} was not compared, since those methods target bandlimited signals. The statement that no prior work covers this setting reflects a limited search.
 
-\emph{Next steps:} other graph sizes, noise and real graph data; an explanation of what makes local coherence large (degree alone is not the cause); a recovery guarantee beyond identifiability under coherence-proportional sampling, tighter than Proposition~\ref{prop:ub} and compared with~\cite{emmrich,huang}; the algorithmic failures, e.g., least-squares refitting on the identified support; and eigendecomposition-free coherence estimates~\cite{anis}.
+\emph{Next steps:} other graph sizes, noise and real graph data; an explanation of what makes local coherence large (degree alone is not the cause); a recovery guarantee beyond identifiability under coherence-proportional sampling, tighter than Proposition~\ref{prop:ub} and compared with~\cite{emmrich,huang}; the algorithmic failures, e.g., least-squares refitting on the identified support; and, for the eigendecomposition-free part, a guarantee for the windowed estimator (the bound of~\cite{puy} concerns a fixed low-pass band), quality at $N\ge4000$, noise, other graph families, and a faster implementation of the band recovery.
 
 \section{Conclusion}
-IMAT's single global threshold rests on a premise inherited from the DFT: the leakage of a random mask is white. On graphs the premise mostly holds, but with localized eigenvectors it fails and recovery can become impossible rather than merely harder. In our tests the remedy is not a smarter threshold but a smarter sampling set: weighting vertices by local coherence removes the failure tail at equal budget, with IMATGI, OMP and IHT, on random geometric graphs. These findings are preliminary and need broader experiments and theory.
+IMAT's single global threshold rests on a premise inherited from the DFT: the leakage of a random mask is white. On graphs the premise mostly holds, but with localized eigenvectors it fails and recovery can become impossible rather than merely harder. In our tests the remedy is not a smarter threshold but a smarter sampling set: weighting vertices by local coherence removes the failure tail at equal budget, with IMATGI, OMP and IHT, on random geometric graphs. The weights can be estimated without eigenvectors by probing Chebyshev moments, and for signals sparse in spectral bands the recovery can be run on a polynomial band transform with linear memory and comparable success, but not for eigenvalues scattered over the dense bulk of the spectrum, and not faster than a dense implementation at the sizes we tried. These findings are preliminary and need broader experiments and theory.
 
 \begin{thebibliography}{10}
 \bibitem{marvasti} F.~Marvasti \emph{et al.}, ``A unified approach to sparse signal processing,'' \emph{EURASIP J. Adv. Signal Process.}, 2012.
@@ -313,6 +405,11 @@ IMAT's single global threshold rests on a premise inherited from the DFT: the le
 \bibitem{huang} L.~Huang, D.~Li, S.~Tang, and Q.~Yao, ``Random space-time sampling and reconstruction of sparse bandlimited graph diffusion field,'' \emph{J. Fourier Anal. Appl.}, 2025.
 \bibitem{tropp} J.~A. Tropp, ``An introduction to matrix concentration inequalities,'' \emph{Found. Trends Mach. Learn.}, 2015.
 \bibitem{hashemi} A.~Hashemi, R.~Shafipour, H.~Vikalo, and G.~Mateos, ``A novel scheme for support identification and iterative sampling of bandlimited graph signals,'' in \emph{Proc. IEEE GlobalSIP}, 2018.
+\bibitem{sakiyama} A.~Sakiyama \emph{et al.}, ``Eigendecomposition-free sampling set selection for graph signals,'' arXiv:1809.01827.
+\bibitem{emmrich2} T.~Emmrich, M.~Juhnke-Kubitzke, and S.~Kunis, ``Two subspace methods for frequency sparse graph signals,'' arXiv:2310.11292.
+\bibitem{marques} A.~G. Marques, S.~Segarra, G.~Leus, and A.~Ribeiro, ``Sampling of graph signals with successive local aggregations,'' \emph{IEEE Trans. Signal Process.}, 2016.
+\bibitem{kpm} A.~Wei{\ss}e, G.~Wellein, A.~Alvermann, and H.~Fehske, ``The kernel polynomial method,'' \emph{Rev. Mod. Phys.}, vol.~78, 2006.
+\bibitem{hutch} M.~F. Hutchinson, ``A stochastic estimator of the trace of the influence matrix for Laplacian smoothing splines,'' \emph{Commun. Statist. Simulation Comput.}, 1990.
 \bibitem{anis} A.~Anis, A.~Gadde, and A.~Ortega, ``Efficient sampling set selection for bandlimited graph signals using graph spectral proxies,'' \emph{IEEE Trans. Signal Process.}, 2016.
 \end{thebibliography}
 \end{document}
