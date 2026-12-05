@@ -1,5 +1,5 @@
-# Benchmark GIL (python3.14) vs free-threaded (python3.14t) for K-graphs / SPARK.
-#   make setup        install both interpreters + numpy/scipy/scikit-learn (needs uv: https://docs.astral.sh/uv/)
+# Benchmark free-threaded Python (3.14t) for K-graphs / SPARK. For a GIL control run too: make bench PYS="3.14 3.14t"
+#   make setup        install the interpreter(s) in PYS + numpy/scipy/scikit-learn (needs uv: https://docs.astral.sh/uv/)
 #   make bench        full run (N=1e6, 3 seeds, T=1,2,4,8,...)  -> results/*.jsonl, then prints summary
 #   make bench-quick  tiny smoke test (N=2e4)
 #   make summary      re-print summary of existing results
@@ -10,7 +10,7 @@ N       ?= 1000000
 SEEDS   ?= 100 101 102
 NCPU    := $(shell python3 -c "import os;print(os.cpu_count())")
 RS      ?= $(shell python3 -c "import os;n=os.cpu_count();print(','.join(str(t) for t in [1,2,4,8,16,32,64] if t<=n) or '1')")
-PYS     := 3.14 3.14t
+PYS     ?= 3.14t
 # one BLAS thread, so BLAS threads do not mix with our threads
 ENVV    := OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 
@@ -40,7 +40,7 @@ bench-quick:
 	@$(MAKE) --no-print-directory bench N=20000 SEEDS="100" RS=1,2
 
 summary:
-	@.venv-3.14/bin/python codes/bench_summary.py "results/N$(N)_*.jsonl"
+	@python3 codes/bench_summary.py "results/N$(N)_*.jsonl"
 
 clean:
 	rm -rf .venv-3.14 .venv-3.14t results
