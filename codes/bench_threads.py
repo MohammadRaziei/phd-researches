@@ -1,30 +1,31 @@
-"""bench_threads: GIL (3.14) vs free-threaded (3.14t) for K-graphs / SPARK.
-Prints one JSON line per run with:
+"""bench_threads: threads (free-threaded Python 3.14t) for K-graphs / SPARK. One JSON line per run:
   - single-thread baseline (batch, pruned) and share of graph-learning time
-  - for each thread count T in RS: sequential vs ThreadPoolExecutor(T) for
-      * T restarts on a p% subsample          (task-parallel, mostly Python-overhead + small BLAS)
-      * the assignment step split in T chunks (data-parallel, big BLAS/einsum calls)
-  - K independent graph solves, sequential vs K threads (pure-Python-overhead part)
-  Threaded restarts are checked to be identical to sequential ones; for the chunked assignment we report
-  label equality, bitwise equality and the max relative cost difference (BLAS may round differently per matrix shape).
-  Timings are medians over repeats after a warm-up.
+  - single-thread sweep of the assignment kernel: original (chunk=200000), blocked (smaller chunk), fused GEMM
+  - for each thread count T in RS:
+      * T restarts on a p% subsample: sequential vs T threads, per-start times (ceiling = sum/max from load imbalance)
+      * assignment split in T chunks for each variant: sequential vs T threads
+  - K independent graph solves, sequential vs K threads
+Threaded restarts must equal sequential ones; assignment is checked for label agreement with the original kernel,
+and bitwise/relative equality of threaded vs sequential result of the same variant.
 Usage: python bench_threads.py [N] [seed] [RS comma list]   e.g. 1000000 100 1,2,4,8
-Run with OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 so BLAS threads do not mix with ours."""
+Env: BCH = block size of the cache-friendly variants (default 1024). Run with OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1."""
 import sys, time, json, os
 import numpy as np
 from concurrent.futures import ThreadPoolExecutor
 from kg import GL, init_stats, kgraphs_batch, lap_from, assign_costs
 from fast import kgraphs_prune, cheap_obj
+from assign_fast import assign_costs_fused
 from exp_common import data
 
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 100000
 seed = int(sys.argv[2]) if len(sys.argv) > 2 else 100
 RS = [int(x) for x in sys.argv[3].split(',')] if len(sys.argv) > 3 else [1, 2, 4, 8]
+BCH = int(os.environ.get('BCH', 1024))
 m, K, snr, p = 30, 5, 15, 5
 rng, Ws, X, y = data(m, K, N, snr, seed)
 S0 = init_stats(X, K, 100, rng)
 out = dict(py=sys.version.split()[0], gil=sys._is_gil_enabled(), nproc=os.cpu_count(), N=N, seed=seed,
-           blas_threads=os.environ.get('OPENBLAS_NUM_THREADS'))
+           blas_threads=os.environ.get('OPENBLAS_NUM_THREADS'), bch=BCH)
 
 def timed(f):
     t = time.perf_counter(); r = f(); return time.perf_counter() - t, r
@@ -51,15 +52,29 @@ def one_start(j):
     rs = kgraphs_batch(Xs, K, gl, S0s[j], max_epochs=60)
     return cheap_obj(Xs, rs, gl), rs
 
-# data-parallel assignment step
+# assignment variants (all take a block of signals, return N x K float32 costs)
 Ls = [lap_from(W).astype(np.float32) for W in Ws]; trs = [float(np.trace(lap_from(W))) for W in Ws]
-def chunk(c, T):
-    b = np.linspace(0, N, T + 1).astype(int)
-    return assign_costs(X[b[c]:b[c + 1]], Ls, trs)
+VARIANTS = {
+    'orig':    lambda Xc: assign_costs(Xc, Ls, trs),                          # chunk=200000, as in the paper's code
+    'blocked': lambda Xc: assign_costs(Xc, Ls, trs, chunk=BCH),               # same arithmetic, cache-sized blocks
+    'fused':   lambda Xc: assign_costs_fused(Xc, Ls, trs, chunk=BCH),         # one GEMM per block, reused buffer
+}
+bounds = lambda T: np.linspace(0, N, T + 1).astype(int)
 
 # warm-up: thread pool start, BLAS init, page faults, first-call costs
-one_start(0); assign_costs(X[:2000], Ls, trs)
-with ThreadPoolExecutor(2) as ex: list(ex.map(lambda i: chunk(i, 2), range(2)))
+one_start(0)
+for f in VARIANTS.values(): f(X[:2000])
+with ThreadPoolExecutor(2) as ex: list(ex.map(lambda i: VARIANTS['orig'](X[:1000]), range(2)))
+
+# single-thread sweep of the assignment kernel
+Cref = VARIANTS['orig'](X); lab_ref = Cref.argmin(1); chunks = []
+def chunk_entry(name, ch, f):
+    t, C = med_timed(f, 5)
+    chunks.append(dict(variant=name, chunk=ch, ms=t * 1e3, maxrel=float(np.max(np.abs(C - Cref) / (np.abs(Cref) + 1e-30))),
+                       labels_same=bool(np.array_equal(C.argmin(1), lab_ref))))
+for ch in (200000, 65536, 16384, 4096, 1024): chunk_entry('blocked', ch, lambda: assign_costs(X, Ls, trs, chunk=ch))
+for ch in (16384, 4096, 1024):                chunk_entry('fused', ch, lambda: assign_costs_fused(X, Ls, trs, chunk=ch))
+out['assign_chunks'] = chunks
 
 sweep = []
 for T in RS:
@@ -68,16 +83,19 @@ for T in RS:
         with ThreadPoolExecutor(T) as ex: return list(ex.map(one_start, range(T)))
     tt, thr = med_timed(par, 3)
     same = all(abs(a[0] - b[0]) < 1e-9 and np.array_equal(a[1]['a'], b[1]['a']) for a, b in zip(seq, thr))
-    # assignment: one call on all data vs T chunks in T threads
-    ta, Cfull = med_timed(lambda: assign_costs(X, Ls, trs), 7)
-    def par_a():
-        with ThreadPoolExecutor(T) as ex: return np.concatenate(list(ex.map(lambda c: chunk(c, T), range(T))))
-    tat, Cthr = med_timed(par_a, 7)
-    rel = float(np.max(np.abs(Cfull - Cthr) / (np.abs(Cfull) + 1e-30)))
-    sweep.append(dict(T=T, restarts_seq=ts, restarts_thr=tt, restarts_same=bool(same),
-                      assign_seq=ta, assign_thr=tat,
-                      assign_labels_same=bool(np.array_equal(Cfull.argmin(1), Cthr.argmin(1))),
-                      assign_bitwise=bool(np.array_equal(Cfull, Cthr)), assign_maxrel=rel))
+    st_ = [rs['time'] for _, rs in seq]
+    entry = dict(T=T, restarts_seq=ts, restarts_thr=tt, restarts_same=bool(same), start_times=st_,
+                 start_epochs=[rs['epochs'] for _, rs in seq], assign={})
+    bd = bounds(T)
+    for name, f in VARIANTS.items():
+        ta, Cfull = med_timed(lambda: f(X), 7)
+        def par_a():
+            with ThreadPoolExecutor(T) as ex: return np.concatenate(list(ex.map(lambda c: f(X[bd[c]:bd[c + 1]]), range(T))))
+        tat, Cthr = med_timed(par_a, 7)
+        entry['assign'][name] = dict(seq=ta, thr=tat, labels_vs_orig=bool(np.array_equal(Cthr.argmin(1), lab_ref)),
+                                     bitwise=bool(np.array_equal(Cfull, Cthr)),
+                                     maxrel=float(np.max(np.abs(Cfull - Cthr) / (np.abs(Cfull) + 1e-30))))
+    sweep.append(entry)
 out['sweep'] = sweep
 
 # K independent graph solves

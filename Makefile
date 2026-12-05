@@ -2,6 +2,7 @@
 #   make setup        install the interpreter(s) in PYS + numpy/scipy/scikit-learn (needs uv: https://docs.astral.sh/uv/)
 #   make bench        full run (N=1e6, 3 seeds, T=1,2,4,8,...)  -> results/*.jsonl, then prints summary
 #   make bench-quick  tiny smoke test (N=2e4)
+#   make test         check the cache-friendly assignment kernels against assign_costs
 #   make summary      re-print summary of existing results
 #   make clean        remove venvs and results
 # Override anything on the command line, e.g.:  make bench N=500000 SEEDS="100 101" RS=1,2,4,8,16
@@ -14,7 +15,7 @@ PYS     ?= 3.14t
 # one BLAS thread, so BLAS threads do not mix with our threads
 ENVV    := OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 
-.PHONY: all setup bench bench-quick summary info clean
+.PHONY: all setup bench bench-quick summary info test clean
 all: bench
 
 info:
@@ -38,6 +39,9 @@ bench: info
 
 bench-quick:
 	@$(MAKE) --no-print-directory bench N=20000 SEEDS="100" RS=1,2
+
+test:
+	( cd codes && $(ENVV) $(CURDIR)/.venv-$(firstword $(PYS))/bin/python test_assign_fast.py )
 
 summary:
 	@python3 codes/bench_summary.py "results/N$(N)_*.jsonl"
