@@ -5,7 +5,9 @@ Prints one JSON line per run with:
       * T restarts on a p% subsample          (task-parallel, mostly Python-overhead + small BLAS)
       * the assignment step split in T chunks (data-parallel, big BLAS/einsum calls)
   - K independent graph solves, sequential vs K threads (pure-Python-overhead part)
-  Threaded results are checked to be identical to the sequential ones.
+  Threaded restarts are checked to be identical to sequential ones; for the chunked assignment we report
+  label equality, bitwise equality and the max relative cost difference (BLAS may round differently per matrix shape).
+  Timings are medians over repeats after a warm-up.
 Usage: python bench_threads.py [N] [seed] [RS comma list]   e.g. 1000000 100 1,2,4,8
 Run with OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 so BLAS threads do not mix with ours."""
 import sys, time, json, os
@@ -26,6 +28,13 @@ out = dict(py=sys.version.split()[0], gil=sys._is_gil_enabled(), nproc=os.cpu_co
 
 def timed(f):
     t = time.perf_counter(); r = f(); return time.perf_counter() - t, r
+
+def med_timed(f, reps):
+    """median wall time over reps runs (and the last result): single runs are too noisy for ms-scale work"""
+    ts = []; r = None
+    for _ in range(reps):
+        t = time.perf_counter(); r = f(); ts.append(time.perf_counter() - t)
+    return float(np.median(ts)), r
 
 # single-thread baseline
 tb, rb = timed(lambda: kgraphs_batch(X, K, GL(m, 5, 5), S0, max_epochs=60))
@@ -48,27 +57,34 @@ def chunk(c, T):
     b = np.linspace(0, N, T + 1).astype(int)
     return assign_costs(X[b[c]:b[c + 1]], Ls, trs)
 
+# warm-up: thread pool start, BLAS init, page faults, first-call costs
+one_start(0); assign_costs(X[:2000], Ls, trs)
+with ThreadPoolExecutor(2) as ex: list(ex.map(lambda i: chunk(i, 2), range(2)))
+
 sweep = []
 for T in RS:
-    ts, seq = timed(lambda: [one_start(j) for j in range(T)])
+    ts, seq = med_timed(lambda: [one_start(j) for j in range(T)], 3)
     def par():
         with ThreadPoolExecutor(T) as ex: return list(ex.map(one_start, range(T)))
-    tt, thr = timed(par)
+    tt, thr = med_timed(par, 3)
     same = all(abs(a[0] - b[0]) < 1e-9 and np.array_equal(a[1]['a'], b[1]['a']) for a, b in zip(seq, thr))
     # assignment: one call on all data vs T chunks in T threads
-    ta, Cfull = timed(lambda: assign_costs(X, Ls, trs))
+    ta, Cfull = med_timed(lambda: assign_costs(X, Ls, trs), 7)
     def par_a():
         with ThreadPoolExecutor(T) as ex: return np.concatenate(list(ex.map(lambda c: chunk(c, T), range(T))))
-    tat, Cthr = timed(par_a)
+    tat, Cthr = med_timed(par_a, 7)
+    rel = float(np.max(np.abs(Cfull - Cthr) / (np.abs(Cfull) + 1e-30)))
     sweep.append(dict(T=T, restarts_seq=ts, restarts_thr=tt, restarts_same=bool(same),
-                      assign_seq=ta, assign_thr=tat, assign_same=bool(np.array_equal(Cfull, Cthr))))
+                      assign_seq=ta, assign_thr=tat,
+                      assign_labels_same=bool(np.array_equal(Cfull.argmin(1), Cthr.argmin(1))),
+                      assign_bitwise=bool(np.array_equal(Cfull, Cthr)), assign_maxrel=rel))
 out['sweep'] = sweep
 
 # K independent graph solves
 def solve_k(k): return GL(m, 5, 5).solve(S0[k], None, 300)[0]
-ts2, a = timed(lambda: [solve_k(k) for k in range(K)])
+ts2, a = med_timed(lambda: [solve_k(k) for k in range(K)], 5)
 def par2():
     with ThreadPoolExecutor(K) as ex: return list(ex.map(solve_k, range(K)))
-tt2, b = timed(par2)
+tt2, b = med_timed(par2, 5)
 out.update(gl_seq=ts2, gl_thr=tt2, gl_same=all(np.allclose(x, z) for x, z in zip(a, b)))
 print(json.dumps(out))

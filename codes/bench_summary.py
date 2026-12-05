@@ -11,16 +11,18 @@ for k, lab in [('batch_time', 'batch K-graphs'), ('prune_time', 'pruned K-graphs
     print(f"  {lab:24s} {v[True]:8.3f} {v[False]:8.3f}   (noGIL/GIL = {v[False]/v[True]:.2f})")
 print(f"  graph-learning share      {med([r['batch_gl_share'] for r in rows]):.2f} of batch time")
 Ts = sorted({s['T'] for r in rows for s in r['sweep']})
-for key, title in [('restarts', 'restarts (T starts on a 5% subsample)'), ('assign', 'assignment step split in T chunks')]:
-    print(f"\nSpeed-up of threads over sequential, {title}")
-    print('   T      GIL    noGIL   identical')
-    for T in Ts:
-        sp, ok = {}, True
-        for g in (True, False):
-            v = [s[key + '_seq'] / s[key + '_thr'] for r in rows if r['gil'] == g for s in r['sweep'] if s['T'] == T]
-            sp[g] = med(v) if v else float('nan')
-        ok = all(s[key + '_same'] for r in rows for s in r['sweep'] if s['T'] == T)
-        print(f"  {T:2d}  {sp[True]:7.2f}  {sp[False]:7.2f}   {ok}")
+print("\nSpeed-up of threads over sequential, restarts (T starts on a 5% subsample)")
+print('   T      GIL    noGIL   identical')
+for T in Ts:
+    sp = {g: med([s['restarts_seq'] / s['restarts_thr'] for r in rows if r['gil'] == g for s in r['sweep'] if s['T'] == T] or [float('nan')]) for g in (True, False)}
+    ok = all(s['restarts_same'] for r in rows for s in r['sweep'] if s['T'] == T)
+    print(f"  {T:2d}  {sp[True]:7.2f}  {sp[False]:7.2f}   {ok}")
+print("\nSpeed-up of threads over sequential, assignment step split in T chunks")
+print('   T      GIL    noGIL   labels-equal  bitwise  max-rel-diff')
+for T in Ts:
+    ss = [s for r in rows for s in r['sweep'] if s['T'] == T]
+    sp = {g: med([s['assign_seq'] / s['assign_thr'] for r in rows if r['gil'] == g for s in r['sweep'] if s['T'] == T] or [float('nan')]) for g in (True, False)}
+    print(f"  {T:2d}  {sp[True]:7.2f}  {sp[False]:7.2f}   {all(s['assign_labels_same'] for s in ss)!s:12s}  {all(s['assign_bitwise'] for s in ss)!s:7s}  {max(s['assign_maxrel'] for s in ss):.1e}")
 print('\nK=5 independent graph solves, 5 threads vs sequential')
 for g, lab in [(True, 'GIL  '), (False, 'noGIL')]:
     v = [r['gl_seq'] / r['gl_thr'] for r in rows if r['gil'] == g]
