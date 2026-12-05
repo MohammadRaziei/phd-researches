@@ -48,6 +48,8 @@ latexmk -C                   # پاک کردن فایل‌های جانبی
 | VI-G ثابت هرس a | ۱۱ جفت (N,K) | `exp_rescue.py`: `grid_scan` |
 | VI-H ماتریس مختلط و m/K کم (مقدماتی) | پورت مختلط، OMP، ν=۰٫۶۶ (ρ=۵٪) با/بی‌هرس، لاگ هرس | `codes/complex/` (`cx.py`، `exp6.py`، `diag4.py`، `make_complex_table.py`) |
 | VI-H، `tables/rho.tex` | ν=۰٫۶۶ روی شش سناریوی خود مقاله | `exp_rho_real.py` ← `results/rho_real.json` |
+| VI-H، `tables/adapt.tex` | ν وابسته به چگالی p (مدل مختلط، seed تازه) | `codes/complex/exp7.py` ← `complex/results/exp7_*.json` |
+| VI-H، `tables/adapt_real.tex` | همان ν(p) روی شش سناریوی مقاله، seed تازه | `exp_adapt_real.py` ← `results/adapt_real.json` |
 | جدول‌های LaTeX | json ← tex | `make_tables.py` |
 | پایه‌ی DCT/… | | `bases.py` |
 
@@ -81,16 +83,19 @@ cd .. && latexmk -pdf main.tex
 ```bash
 cd papers/rescue/codes
 python3 exp_rho_real.py                         # ~۱ دقیقه؛ ν=۱ در برابر ν=۰٫۶۶ روی شش سناریو ← results/rho_real.json
+python3 exp_adapt_real.py                       # ~۱ دقیقه؛ ν=۱ در برابر ν(p) روی شش سناریو (seed تازه) ← results/adapt_real.json
 cd complex
 python3 sanity.py > results/sanity.txt          # پورت مختلط در برابر کد اصلی روی مسئله‌های حقیقی DCT
 python3 exp6.py pdft 0 5; python3 exp6.py pdft 5 8      # جدول `tables/complex.tex`: هر دستور باید زیر ~۵ دقیقه تمام شود
 python3 exp6.py phase 0 6; python3 exp6.py phase 6 12   # (دو آرگومان آخر: بازه‌ی سلول‌ها) ← results/exp6_{pdft,phase}.json
+python3 exp7.py pdft 0 5; python3 exp7.py pdft 5 8      # ν(p) روی مدل مختلط ← results/exp7_pdft.json
+python3 exp7.py phase 0 3; python3 exp7.py phase 3 8; python3 exp7.py phase 8 12   # ← results/exp7_phase.json
 python3 diag4.py > results/diag4.txt            # لاگ هرس روی سلول شکست
 python3 make_complex_table.py                   # json ← ../../tables/complex.tex و rho.tex
 ```
 
-- seedها: `exp6.py` و `diag4.py` روی ۶۰۰۰۰ به بعد (۴۰ seed)؛ `run_main.py` ۱۰۰۰۰+؛ `exp2.py` ۲۰۰۰۰+؛ `exp3.py` ۳۰۰۰۰+؛ `exp4.py` ۴۰۰۰۰+؛ `exp5.py` ۵۰۰۰۰+. `exp_rho_real.py` همان seedهای جدول ν را می‌گیرد.
-- **ذخیره شده:** `results/rho_real.json`، `complex/results/{exp6_pdft,exp6_phase}.json`، `cell_*.json` (خروجی `run_main.py`، ۳۰ seed)، `sanity.txt`، `diag4.txt`. دوباره‌اجراکردنشان در این نشست همان اعداد قبلی را داد.
+- seedها: `exp6.py` و `diag4.py` روی ۶۰۰۰۰ به بعد (۴۰ seed)؛ `exp7.py` روی ۷۰۰۰۰ به بعد (۴۰ seed)؛ `exp_adapt_real.py` روی ۵۰۰۰۰ تا ۵۰۰۱۹؛ `run_main.py` ۱۰۰۰۰+؛ `exp2.py` ۲۰۰۰۰+؛ `exp3.py` ۳۰۰۰۰+؛ `exp4.py` ۴۰۰۰۰+؛ `exp5.py` ۵۰۰۰۰+. `exp_rho_real.py` همان seedهای جدول ν را می‌گیرد.
+- **ذخیره شده:** `results/rho_real.json`، `results/adapt_real.json`، `complex/results/{exp6_pdft,exp6_phase,exp7_pdft,exp7_phase}.json`، `cell_*.json` (خروجی `run_main.py`، ۳۰ seed)، `sanity.txt`، `diag4.txt`. دوباره‌اجراکردنشان در این نشست همان اعداد قبلی را داد.
 - **ذخیره نشده:** خروجی `exp2.py` تا `exp5.py` و `diag.py`/`diag2.py`/`diag3.py`. اینها ایده‌های ردشده را نشان می‌دهند (kick-start، threshold با مقیاس robust، forward با آزمون F) و در مقاله نیامده‌اند؛ با اجرای اسکریپت‌ها قابل بازتولیدند ولی لاگ همراهشان نیست. `diag.py` روی همان seedهای `run_main.py` اجرا شده است، یعنی اعدادش مقدار معتبر برای انتخاب پارامتر نیست.
 
 ## ۵. اوضاع فعلی (۵ دسامبر ۲۰۲۶)
@@ -112,6 +117,7 @@ python3 make_complex_table.py                   # json ← ../../tables/complex.
 8. در مقاله، CGIHT-R با K غلط فقط موفقیت‌صفر نشان می‌دهد چون هرس ندارد؛ ممکن است داور بگوید خط‌پایه‌ی ضعیفی است.
 9. ملاحظه‌ی اصلی: متن عددها دستی است (بخش ۲ همین فایل). جدول‌های جدید (`tables/complex.tex`، `tables/rho.tex`) از json ساخته می‌شوند، ولی عددهای متن بخش VI-H دستی‌اند.
 10. **m/K کم (حدود ۴ و کمتر):** در بخش VI-H، با `ν=1` ثابت و K/N≈۵٪ و p=0.2، RESCUE در هیچ اجرا موفق نمی‌شود (OMP با K دقیق ۱۵ تا ۷۵٪). ν کوچک‌تر (ρ=۵٪، ν≈۰٫۶۶) همراه با هرس فقط در ۲۰ دسی‌بل کمک می‌کند و **روی شش سناریوی خود مقاله بدتر است (۵۱٫۱٪ در برابر ۷۶٫۹٪)**؛ پس به‌عنوان بهبود RESCUE نیامده است.
+10b. **ν وابسته به چگالی** ν(p)=min{1, √(p/((1−p)ρ))/√(2 ln N)} با ρ=۵٪ (همراه با هرس): در مدل مختلط، p=0.2 و ۲۰ دسی‌بل از ۰٪ به ۸۷٫۵٪ (DFT) و ۹۷٫۵٪ (فاز تصادفی) می‌رسد؛ روی شش سناریوی مقاله ۷۸٫۹٪ در برابر ۷۷٫۵٪ (۱۱ اجرا فقط ν(p) و ۶ اجرا فقط ν=۱؛ از نظر آماری قابل‌تشخیص نیست). **همه‌جا بهتر نیست:** S3a از ۹۸٫۳ به ۹۱٫۷، و دینامیک ۲۰dB با p=0.2 از ۲۰٪ به ۷٫۵٪ می‌رود؛ در ۱۰ دسی‌بل با p=0.2 حل نمی‌شود (۷٫۵٪ و ۰٪)؛ برای p=0.15 ν(p)=۰٫۵۰ می‌شود و هرس شکست می‌خورد؛ بدون هرس قابل‌استفاده نیست؛ به سقف K/N نیاز دارد. شکل قاعده و ρ بعد از آزمایش‌های قبلی انتخاب شد، فقط ارزیابی روی seed تازه بود، و هیچ قاعدهٔ دیگری امتحان نشد. جزو RESCUE تعریف‌شده در مقاله نیست.
 11. بخش VI-H فقط مقدماتی است: بردار تک، on-grid، N=1024، نویز مختلط گاوسی؛ بدون off-grid، coherence، ساختار چندکاربره/Kronecker، ورودی نویز خالص (مثبت کاذب)، و مقایسه‌ی معتبر با روش‌های بیزی (SBL ساده‌ای که امتحان شد رقابتی نبود و گزارش نشده؛ این حرفی دربارهٔ SBL نیست).
 12. علت شکست هرس در سلول DFT با p=0.2 و ۱۰ دسی‌بل لاگ شده (`diag4.txt`)، ولی اینکه `a` کوچک‌تر برای ضریب مختلط کمک می‌کند **تست نشده**. استدلال «نسبت قله به leakage» در متن یک تخمین سرانگشتی است، نه اثبات.
 13. پورت مختلط روی ۵۴ اجرای حقیقی با کد اصلی مقایسه شده: در ۳۶ اجرای نویزی خروجی و هزینه یکی است؛ در ۵ اجرای بدون نویز (با هرس) هزینه فرق دارد و علتش بررسی نشده.
