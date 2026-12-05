@@ -1,0 +1,3653 @@
+{
+ "rho": 0.05,
+ "nu_rho": 0.6574137277915151,
+ "n": 360,
+ "rows": [
+  {
+   "sc": "S1a sparse K=30",
+   "L": 40,
+   "seed": 20000,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 49.0,
+   "pairsr": 1696.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 40,
+   "seed": 20001,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 48.0,
+   "pairsr": 2582.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 40,
+   "seed": 20002,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 49.0,
+   "pairsr": 3389.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 40,
+   "seed": 20003,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 49.0,
+   "pairsr": 848.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 40,
+   "seed": 20004,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 48.0,
+   "pairsr": 2908.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 40,
+   "seed": 20005,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 60.0,
+   "pairsr": 3377.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 40,
+   "seed": 20006,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 47.0,
+   "pairsr": 3994.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 40,
+   "seed": 20007,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 38.0,
+   "pairsr": 4062.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 40,
+   "seed": 20008,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 45.0,
+   "pairsr": 2593.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 40,
+   "seed": 20009,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 48.0,
+   "pairsr": 1908.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 40,
+   "seed": 20010,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 48.0,
+   "pairsr": 1056.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 40,
+   "seed": 20011,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 60.0,
+   "pairsr": 2726.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 40,
+   "seed": 20012,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 46.0,
+   "pairsr": 8083.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 40,
+   "seed": 20013,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 49.0,
+   "pairsr": 10115.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 40,
+   "seed": 20014,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 49.0,
+   "pairsr": 3238.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 40,
+   "seed": 20015,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 60.0,
+   "pairsr": 7372.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 40,
+   "seed": 20016,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 51.0,
+   "pairsr": 7601.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 40,
+   "seed": 20017,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 46.0,
+   "pairsr": 1419.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 40,
+   "seed": 20018,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 49.0,
+   "pairsr": 4729.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 40,
+   "seed": 20019,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 45.0,
+   "pairsr": 3581.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 20,
+   "seed": 20000,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 50.0,
+   "pairsr": 6864.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 20,
+   "seed": 20001,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 54.0,
+   "pairsr": 6604.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 20,
+   "seed": 20002,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 51.0,
+   "pairsr": 6574.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 20,
+   "seed": 20003,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 54.0,
+   "pairsr": 5953.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 20,
+   "seed": 20004,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 55.0,
+   "pairsr": 5366.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 20,
+   "seed": 20005,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 66.0,
+   "pairsr": 5106.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 20,
+   "seed": 20006,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 52.0,
+   "pairsr": 6423.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 20,
+   "seed": 20007,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 38.0,
+   "pairsr": 5583.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 20,
+   "seed": 20008,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 50.0,
+   "pairsr": 6006.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 20,
+   "seed": 20009,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 52.0,
+   "pairsr": 6871.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 20,
+   "seed": 20010,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 52.0,
+   "pairsr": 4763.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 20,
+   "seed": 20011,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 108.0,
+   "pairsr": 8431.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 20,
+   "seed": 20012,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 49.0,
+   "pairsr": 8728.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 20,
+   "seed": 20013,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 52.0,
+   "pairsr": 6735.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 20,
+   "seed": 20014,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 51.0,
+   "pairsr": 5917.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 20,
+   "seed": 20015,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 65.0,
+   "pairsr": 7057.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 20,
+   "seed": 20016,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 60.0,
+   "pairsr": 6449.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 20,
+   "seed": 20017,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 50.0,
+   "pairsr": 4051.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 20,
+   "seed": 20018,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 57.0,
+   "pairsr": 6182.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 20,
+   "seed": 20019,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 52.0,
+   "pairsr": 10148.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 10,
+   "seed": 20000,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 68.0,
+   "pairsr": 1878.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 10,
+   "seed": 20001,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 64.0,
+   "pairsr": 664.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 10,
+   "seed": 20002,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 59.0,
+   "pairsr": 824.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 10,
+   "seed": 20003,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 70.0,
+   "pairsr": 9128.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 10,
+   "seed": 20004,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 60.0,
+   "pairsr": 3478.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 10,
+   "seed": 20005,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 70.0,
+   "pairsr": 1715.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 10,
+   "seed": 20006,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 57.0,
+   "pairsr": 1715.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 10,
+   "seed": 20007,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 54.0,
+   "pairsr": 6744.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 10,
+   "seed": 20008,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 79.0,
+   "pairsr": 3538.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 10,
+   "seed": 20009,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 57.0,
+   "pairsr": 257.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 10,
+   "seed": 20010,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 51.0,
+   "pairsr": 1715.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 10,
+   "seed": 20011,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 122.0,
+   "pairsr": 500.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 10,
+   "seed": 20012,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 59.0,
+   "pairsr": 1472.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 10,
+   "seed": 20013,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 75.0,
+   "pairsr": 4534.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 10,
+   "seed": 20014,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 71.0,
+   "pairsr": 7852.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 10,
+   "seed": 20015,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 72.0,
+   "pairsr": 3496.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 10,
+   "seed": 20016,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 78.0,
+   "pairsr": 661.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 10,
+   "seed": 20017,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 61.0,
+   "pairsr": 11579.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 10,
+   "seed": 20018,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 64.0,
+   "pairsr": 3823.5
+  },
+  {
+   "sc": "S1a sparse K=30",
+   "L": 10,
+   "seed": 20019,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 59.0,
+   "pairsr": 500.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 40,
+   "seed": 20000,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 86.0,
+   "pairsr": 240.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 40,
+   "seed": 20001,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 110.0,
+   "pairsr": 418.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 40,
+   "seed": 20002,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 66.0,
+   "pairsr": 8934.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 40,
+   "seed": 20003,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 96.0,
+   "pairsr": 258.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 40,
+   "seed": 20004,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 68.0,
+   "pairsr": 8062.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 40,
+   "seed": 20005,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 79.0,
+   "pairsr": 11681.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 40,
+   "seed": 20006,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 73.0,
+   "pairsr": 8856.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 40,
+   "seed": 20007,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 188.0,
+   "pairsr": 661.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 40,
+   "seed": 20008,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 84.0,
+   "pairsr": 255.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 40,
+   "seed": 20009,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 68.0,
+   "pairsr": 1228.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 40,
+   "seed": 20010,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 109.0,
+   "pairsr": 10162.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 40,
+   "seed": 20011,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 230.0,
+   "pairsr": 1473.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 40,
+   "seed": 20012,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 82.0,
+   "pairsr": 337.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 40,
+   "seed": 20013,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 66.0,
+   "pairsr": 4460.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 40,
+   "seed": 20014,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 120.0,
+   "pairsr": 5576.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 40,
+   "seed": 20015,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 80.0,
+   "pairsr": 8331.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 40,
+   "seed": 20016,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 73.0,
+   "pairsr": 1391.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 40,
+   "seed": 20017,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 85.0,
+   "pairsr": 8383.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 40,
+   "seed": 20018,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 100.0,
+   "pairsr": 337.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 40,
+   "seed": 20019,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 65.0,
+   "pairsr": 3480.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 20,
+   "seed": 20000,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 97.0,
+   "pairsr": 418.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 20,
+   "seed": 20001,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 134.0,
+   "pairsr": 336.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 20,
+   "seed": 20002,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 74.0,
+   "pairsr": 985.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 20,
+   "seed": 20003,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 88.0,
+   "pairsr": 7717.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 20,
+   "seed": 20004,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 75.0,
+   "pairsr": 661.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 20,
+   "seed": 20005,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 101.0,
+   "pairsr": 337.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 20,
+   "seed": 20006,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 93.0,
+   "pairsr": 257.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 20,
+   "seed": 20007,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": true,
+   "pairs1": 129.0,
+   "pairsr": 7331.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 20,
+   "seed": 20008,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 111.0,
+   "pairsr": 237.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 20,
+   "seed": 20009,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 78.0,
+   "pairsr": 581.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 20,
+   "seed": 20010,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 119.0,
+   "pairsr": 8289.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 20,
+   "seed": 20011,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 114.0,
+   "pairsr": 500.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 20,
+   "seed": 20012,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 74.0,
+   "pairsr": 256.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 20,
+   "seed": 20013,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 77.0,
+   "pairsr": 8643.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 20,
+   "seed": 20014,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 158.0,
+   "pairsr": 2443.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 20,
+   "seed": 20015,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 85.0,
+   "pairsr": 7378.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 20,
+   "seed": 20016,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 79.0,
+   "pairsr": 500.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 20,
+   "seed": 20017,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 96.0,
+   "pairsr": 3821.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 20,
+   "seed": 20018,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 128.0,
+   "pairsr": 824.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 20,
+   "seed": 20019,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 71.0,
+   "pairsr": 10914.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 10,
+   "seed": 20000,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 597.0,
+   "pairsr": 338.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 10,
+   "seed": 20001,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 50.0,
+   "pairsr": 500.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 10,
+   "seed": 20002,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 102.0,
+   "pairsr": 500.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 10,
+   "seed": 20003,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 120.0,
+   "pairsr": 324.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 10,
+   "seed": 20004,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 146.0,
+   "pairsr": 255.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 10,
+   "seed": 20005,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 152.0,
+   "pairsr": 1016.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 10,
+   "seed": 20006,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 177.0,
+   "pairsr": 1196.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 10,
+   "seed": 20007,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 63.0,
+   "pairsr": 743.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 10,
+   "seed": 20008,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 196.0,
+   "pairsr": 155.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 10,
+   "seed": 20009,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 440.0,
+   "pairsr": 338.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 10,
+   "seed": 20010,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 109.0,
+   "pairsr": 299.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 10,
+   "seed": 20011,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 202.0,
+   "pairsr": 246.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 10,
+   "seed": 20012,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 145.0,
+   "pairsr": 418.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 10,
+   "seed": 20013,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 744.0,
+   "pairsr": 238.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 10,
+   "seed": 20014,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 45.0,
+   "pairsr": 1229.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 10,
+   "seed": 20015,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 850.0,
+   "pairsr": 256.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 10,
+   "seed": 20016,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 351.0,
+   "pairsr": 864.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 10,
+   "seed": 20017,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 105.0,
+   "pairsr": 2363.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 10,
+   "seed": 20018,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 120.0,
+   "pairsr": 743.5
+  },
+  {
+   "sc": "S1b sparse K=60",
+   "L": 10,
+   "seed": 20019,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 191.0,
+   "pairsr": 338.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 40,
+   "seed": 20000,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 39.0,
+   "pairsr": 4240.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 40,
+   "seed": 20001,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 51.0,
+   "pairsr": 4314.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 40,
+   "seed": 20002,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 42.0,
+   "pairsr": 4872.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 40,
+   "seed": 20003,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 41.0,
+   "pairsr": 5725.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 40,
+   "seed": 20004,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 51.0,
+   "pairsr": 4760.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 40,
+   "seed": 20005,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 41.0,
+   "pairsr": 6918.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 40,
+   "seed": 20006,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 49.0,
+   "pairsr": 5652.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 40,
+   "seed": 20007,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 57.0,
+   "pairsr": 4441.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 40,
+   "seed": 20008,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 39.0,
+   "pairsr": 4529.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 40,
+   "seed": 20009,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 39.0,
+   "pairsr": 3522.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 40,
+   "seed": 20010,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 52.0,
+   "pairsr": 6593.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 40,
+   "seed": 20011,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 40.0,
+   "pairsr": 2972.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 40,
+   "seed": 20012,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 50.0,
+   "pairsr": 4206.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 40,
+   "seed": 20013,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 52.0,
+   "pairsr": 4223.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 40,
+   "seed": 20014,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 39.0,
+   "pairsr": 4284.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 40,
+   "seed": 20015,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 53.0,
+   "pairsr": 8293.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 40,
+   "seed": 20016,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 48.0,
+   "pairsr": 4667.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 40,
+   "seed": 20017,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 39.0,
+   "pairsr": 4552.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 40,
+   "seed": 20018,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 50.0,
+   "pairsr": 5304.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 40,
+   "seed": 20019,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 52.0,
+   "pairsr": 5017.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 20,
+   "seed": 20000,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 58.0,
+   "pairsr": 4825.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 20,
+   "seed": 20001,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 63.0,
+   "pairsr": 5044.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 20,
+   "seed": 20002,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 50.0,
+   "pairsr": 4597.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 20,
+   "seed": 20003,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 66.0,
+   "pairsr": 6223.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 20,
+   "seed": 20004,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 75.0,
+   "pairsr": 5594.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 20,
+   "seed": 20005,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 49.0,
+   "pairsr": 6428.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 20,
+   "seed": 20006,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 66.0,
+   "pairsr": 6657.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 20,
+   "seed": 20007,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 90.0,
+   "pairsr": 4895.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 20,
+   "seed": 20008,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 51.0,
+   "pairsr": 7070.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 20,
+   "seed": 20009,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 61.0,
+   "pairsr": 5718.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 20,
+   "seed": 20010,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 52.0,
+   "pairsr": 5647.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 20,
+   "seed": 20011,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 70.0,
+   "pairsr": 5860.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 20,
+   "seed": 20012,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 50.0,
+   "pairsr": 6578.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 20,
+   "seed": 20013,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 57.0,
+   "pairsr": 5566.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 20,
+   "seed": 20014,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 49.0,
+   "pairsr": 4454.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 20,
+   "seed": 20015,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 61.0,
+   "pairsr": 9848.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 20,
+   "seed": 20016,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 52.0,
+   "pairsr": 5474.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 20,
+   "seed": 20017,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 59.0,
+   "pairsr": 5507.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 20,
+   "seed": 20018,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 52.0,
+   "pairsr": 4796.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 20,
+   "seed": 20019,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 71.0,
+   "pairsr": 5593.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 10,
+   "seed": 20000,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 44.0,
+   "pairsr": 7674.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 10,
+   "seed": 20001,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 60.0,
+   "pairsr": 6207.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 10,
+   "seed": 20002,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 45.0,
+   "pairsr": 7708.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 10,
+   "seed": 20003,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 78.0,
+   "pairsr": 8867.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 10,
+   "seed": 20004,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 72.0,
+   "pairsr": 1634.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 10,
+   "seed": 20005,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 53.0,
+   "pairsr": 8507.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 10,
+   "seed": 20006,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 60.0,
+   "pairsr": 7178.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 10,
+   "seed": 20007,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 47.0,
+   "pairsr": 8559.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 10,
+   "seed": 20008,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 51.0,
+   "pairsr": 662.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 10,
+   "seed": 20009,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 58.0,
+   "pairsr": 7906.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 10,
+   "seed": 20010,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 45.0,
+   "pairsr": 7282.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 10,
+   "seed": 20011,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 80.0,
+   "pairsr": 7799.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 10,
+   "seed": 20012,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 57.0,
+   "pairsr": 8798.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 10,
+   "seed": 20013,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 79.0,
+   "pairsr": 5340.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 10,
+   "seed": 20014,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 48.0,
+   "pairsr": 7323.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 10,
+   "seed": 20015,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 67.0,
+   "pairsr": 8260.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 10,
+   "seed": 20016,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 58.0,
+   "pairsr": 7249.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 10,
+   "seed": 20017,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 58.0,
+   "pairsr": 7918.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 10,
+   "seed": 20018,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 44.0,
+   "pairsr": 5899.5
+  },
+  {
+   "sc": "S1c separated mags K=40",
+   "L": 10,
+   "seed": 20019,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 42.0,
+   "pairsr": 4841.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 40,
+   "seed": 20000,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 58.0,
+   "pairsr": 1579.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 40,
+   "seed": 20001,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 54.0,
+   "pairsr": 2259.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 40,
+   "seed": 20002,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 50.0,
+   "pairsr": 7232.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 40,
+   "seed": 20003,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 53.0,
+   "pairsr": 417.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 40,
+   "seed": 20004,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 53.0,
+   "pairsr": 3103.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 40,
+   "seed": 20005,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 52.0,
+   "pairsr": 5470.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 40,
+   "seed": 20006,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 54.0,
+   "pairsr": 1716.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 40,
+   "seed": 20007,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 56.0,
+   "pairsr": 2907.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 40,
+   "seed": 20008,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 50.0,
+   "pairsr": 5544.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 40,
+   "seed": 20009,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 68.0,
+   "pairsr": 2936.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 40,
+   "seed": 20010,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 56.0,
+   "pairsr": 6125.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 40,
+   "seed": 20011,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 63.0,
+   "pairsr": 742.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 40,
+   "seed": 20012,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 56.0,
+   "pairsr": 7671.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 40,
+   "seed": 20013,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 53.0,
+   "pairsr": 3644.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 40,
+   "seed": 20014,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 46.0,
+   "pairsr": 5743.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 40,
+   "seed": 20015,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 58.0,
+   "pairsr": 3526.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 40,
+   "seed": 20016,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 96.0,
+   "pairsr": 3583.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 40,
+   "seed": 20017,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 49.0,
+   "pairsr": 6232.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 40,
+   "seed": 20018,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 57.0,
+   "pairsr": 850.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 40,
+   "seed": 20019,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 58.0,
+   "pairsr": 1654.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 20,
+   "seed": 20000,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 61.0,
+   "pairsr": 4334.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 20,
+   "seed": 20001,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 64.0,
+   "pairsr": 6451.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 20,
+   "seed": 20002,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 55.0,
+   "pairsr": 9156.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 20,
+   "seed": 20003,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 80.0,
+   "pairsr": 7026.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 20,
+   "seed": 20004,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 71.0,
+   "pairsr": 5344.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 20,
+   "seed": 20005,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 57.0,
+   "pairsr": 581.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 20,
+   "seed": 20006,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 59.0,
+   "pairsr": 7862.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 20,
+   "seed": 20007,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 66.0,
+   "pairsr": 8873.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 20,
+   "seed": 20008,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 54.0,
+   "pairsr": 5032.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 20,
+   "seed": 20009,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 71.0,
+   "pairsr": 9499.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 20,
+   "seed": 20010,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 62.0,
+   "pairsr": 6683.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 20,
+   "seed": 20011,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 70.0,
+   "pairsr": 5695.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 20,
+   "seed": 20012,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 58.0,
+   "pairsr": 7930.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 20,
+   "seed": 20013,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 91.0,
+   "pairsr": 5414.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 20,
+   "seed": 20014,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 46.0,
+   "pairsr": 6694.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 20,
+   "seed": 20015,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 62.0,
+   "pairsr": 6427.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 20,
+   "seed": 20016,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 108.0,
+   "pairsr": 8631.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 20,
+   "seed": 20017,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 55.0,
+   "pairsr": 8424.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 20,
+   "seed": 20018,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 61.0,
+   "pairsr": 5304.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 20,
+   "seed": 20019,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 61.0,
+   "pairsr": 7470.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 10,
+   "seed": 20000,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 91.0,
+   "pairsr": 9409.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 10,
+   "seed": 20001,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 73.0,
+   "pairsr": 3990.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 10,
+   "seed": 20002,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 62.0,
+   "pairsr": 661.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 10,
+   "seed": 20003,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 105.0,
+   "pairsr": 257.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 10,
+   "seed": 20004,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 147.0,
+   "pairsr": 258.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 10,
+   "seed": 20005,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 67.0,
+   "pairsr": 339.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 10,
+   "seed": 20006,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 99.0,
+   "pairsr": 234.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 10,
+   "seed": 20007,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 103.0,
+   "pairsr": 2525.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 10,
+   "seed": 20008,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 72.0,
+   "pairsr": 2444.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 10,
+   "seed": 20009,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 94.0,
+   "pairsr": 257.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 10,
+   "seed": 20010,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 61.0,
+   "pairsr": 258.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 10,
+   "seed": 20011,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 83.0,
+   "pairsr": 419.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 10,
+   "seed": 20012,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 65.0,
+   "pairsr": 743.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 10,
+   "seed": 20013,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 73.0,
+   "pairsr": 1958.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 10,
+   "seed": 20014,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 88.0,
+   "pairsr": 6775.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 10,
+   "seed": 20015,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 123.0,
+   "pairsr": 9344.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 10,
+   "seed": 20016,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 118.0,
+   "pairsr": 258.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 10,
+   "seed": 20017,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 61.0,
+   "pairsr": 337.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 10,
+   "seed": 20018,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 99.0,
+   "pairsr": 256.5
+  },
+  {
+   "sc": "S3a low-pass support K=40",
+   "L": 10,
+   "seed": 20019,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 69.0,
+   "pairsr": 500.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 40,
+   "seed": 20000,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 45.0,
+   "pairsr": 10102.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 40,
+   "seed": 20001,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 43.0,
+   "pairsr": 14060.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 40,
+   "seed": 20002,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 42.0,
+   "pairsr": 821.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 40,
+   "seed": 20003,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 42.0,
+   "pairsr": 7344.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 40,
+   "seed": 20004,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 42.0,
+   "pairsr": 3737.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 40,
+   "seed": 20005,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 41.0,
+   "pairsr": 4189.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 40,
+   "seed": 20006,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 41.0,
+   "pairsr": 253.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 40,
+   "seed": 20007,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 40.0,
+   "pairsr": 11507.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 40,
+   "seed": 20008,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 44.0,
+   "pairsr": 10604.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 40,
+   "seed": 20009,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 42.0,
+   "pairsr": 335.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 40,
+   "seed": 20010,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 43.0,
+   "pairsr": 2221.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 40,
+   "seed": 20011,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 44.0,
+   "pairsr": 8272.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 40,
+   "seed": 20012,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 41.0,
+   "pairsr": 4469.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 40,
+   "seed": 20013,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 65.5,
+   "pairsr": 254.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 40,
+   "seed": 20014,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 49.0,
+   "pairsr": 4619.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 40,
+   "seed": 20015,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 41.0,
+   "pairsr": 4877.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 40,
+   "seed": 20016,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 55.5,
+   "pairsr": 6956.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 40,
+   "seed": 20017,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 41.0,
+   "pairsr": 5005.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 40,
+   "seed": 20018,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 44.5,
+   "pairsr": 5175.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 40,
+   "seed": 20019,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 44.0,
+   "pairsr": 12671.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 20,
+   "seed": 20000,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 55.0,
+   "pairsr": 336.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 20,
+   "seed": 20001,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 49.0,
+   "pairsr": 9915.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 20,
+   "seed": 20002,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 47.0,
+   "pairsr": 4955.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 20,
+   "seed": 20003,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 51.0,
+   "pairsr": 1487.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 20,
+   "seed": 20004,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 43.0,
+   "pairsr": 11549.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 20,
+   "seed": 20005,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 44.0,
+   "pairsr": 7486.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 20,
+   "seed": 20006,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 45.0,
+   "pairsr": 431.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 20,
+   "seed": 20007,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 45.0,
+   "pairsr": 10464.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 20,
+   "seed": 20008,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 50.0,
+   "pairsr": 416.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 20,
+   "seed": 20009,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 46.0,
+   "pairsr": 335.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 20,
+   "seed": 20010,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 73.0,
+   "pairsr": 7889.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 20,
+   "seed": 20011,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 56.0,
+   "pairsr": 336.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 20,
+   "seed": 20012,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 48.0,
+   "pairsr": 6838.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 20,
+   "seed": 20013,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 52.0,
+   "pairsr": 417.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 20,
+   "seed": 20014,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 49.0,
+   "pairsr": 739.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 20,
+   "seed": 20015,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 49.0,
+   "pairsr": 3746.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 20,
+   "seed": 20016,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 68.0,
+   "pairsr": 2360.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 20,
+   "seed": 20017,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 49.0,
+   "pairsr": 336.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 20,
+   "seed": 20018,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 49.0,
+   "pairsr": 9693.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 20,
+   "seed": 20019,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 63.0,
+   "pairsr": 254.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 10,
+   "seed": 20000,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 72.0,
+   "pairsr": 196.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 10,
+   "seed": 20001,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 48.0,
+   "pairsr": 323.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 10,
+   "seed": 20002,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 52.0,
+   "pairsr": 116.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 10,
+   "seed": 20003,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 71.0,
+   "pairsr": 364.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 10,
+   "seed": 20004,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 48.0,
+   "pairsr": 197.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 10,
+   "seed": 20005,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 70.0,
+   "pairsr": 293.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 10,
+   "seed": 20006,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 55.0,
+   "pairsr": 134.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 10,
+   "seed": 20007,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 49.0,
+   "pairsr": 139.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 10,
+   "seed": 20008,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 52.0,
+   "pairsr": 106.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 10,
+   "seed": 20009,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 52.0,
+   "pairsr": 219.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 10,
+   "seed": 20010,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 87.0,
+   "pairsr": 292.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 10,
+   "seed": 20011,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 74.0,
+   "pairsr": 109.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 10,
+   "seed": 20012,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 53.0,
+   "pairsr": 217.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 10,
+   "seed": 20013,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 63.0,
+   "pairsr": 128.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 10,
+   "seed": 20014,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 65.0,
+   "pairsr": 228.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 10,
+   "seed": 20015,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 44.0,
+   "pairsr": 141.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 10,
+   "seed": 20016,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 61.0,
+   "pairsr": 201.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 10,
+   "seed": 20017,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 48.0,
+   "pairsr": 143.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 10,
+   "seed": 20018,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 63.0,
+   "pairsr": 279.5
+  },
+  {
+   "sc": "S3b burst loss K=30",
+   "L": 10,
+   "seed": 20019,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": false,
+   "pairs1": 98.0,
+   "pairsr": 145.5
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 40,
+   "seed": 20000,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 45.0,
+   "pairsr": 50.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 40,
+   "seed": 20001,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 46.0,
+   "pairsr": 52.5
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 40,
+   "seed": 20002,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 59.0,
+   "pairsr": 66.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 40,
+   "seed": 20003,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 70.0,
+   "pairsr": 87.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 40,
+   "seed": 20004,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 38.0,
+   "pairsr": 87.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 40,
+   "seed": 20005,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 51.0,
+   "pairsr": 79.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 40,
+   "seed": 20006,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 51.0,
+   "pairsr": 53.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 40,
+   "seed": 20007,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 42.0,
+   "pairsr": 58.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 40,
+   "seed": 20008,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 52.0,
+   "pairsr": 64.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 40,
+   "seed": 20009,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 45.0,
+   "pairsr": 65.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 40,
+   "seed": 20010,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 42.0,
+   "pairsr": 58.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 40,
+   "seed": 20011,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 51.0,
+   "pairsr": 53.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 40,
+   "seed": 20012,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 50.0,
+   "pairsr": 64.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 40,
+   "seed": 20013,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 48.0,
+   "pairsr": 61.5
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 40,
+   "seed": 20014,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 54.0,
+   "pairsr": 59.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 40,
+   "seed": 20015,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 52.0,
+   "pairsr": 62.5
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 40,
+   "seed": 20016,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 44.0,
+   "pairsr": 61.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 40,
+   "seed": 20017,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 41.0,
+   "pairsr": 56.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 40,
+   "seed": 20018,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 45.0,
+   "pairsr": 60.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 40,
+   "seed": 20019,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 37.0,
+   "pairsr": 52.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 20,
+   "seed": 20000,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 48.0,
+   "pairsr": 54.5
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 20,
+   "seed": 20001,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 49.0,
+   "pairsr": 98.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 20,
+   "seed": 20002,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 64.0,
+   "pairsr": 92.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 20,
+   "seed": 20003,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 72.0,
+   "pairsr": 109.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 20,
+   "seed": 20004,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 44.0,
+   "pairsr": 93.5
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 20,
+   "seed": 20005,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 71.0,
+   "pairsr": 90.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 20,
+   "seed": 20006,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 55.0,
+   "pairsr": 91.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 20,
+   "seed": 20007,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 42.0,
+   "pairsr": 62.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 20,
+   "seed": 20008,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 52.0,
+   "pairsr": 134.5
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 20,
+   "seed": 20009,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 45.0,
+   "pairsr": 73.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 20,
+   "seed": 20010,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 57.0,
+   "pairsr": 83.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 20,
+   "seed": 20011,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 53.0,
+   "pairsr": 157.5
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 20,
+   "seed": 20012,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 52.0,
+   "pairsr": 73.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 20,
+   "seed": 20013,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 50.0,
+   "pairsr": 110.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 20,
+   "seed": 20014,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 56.0,
+   "pairsr": 177.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 20,
+   "seed": 20015,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 59.0,
+   "pairsr": 90.5
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 20,
+   "seed": 20016,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 44.0,
+   "pairsr": 68.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 20,
+   "seed": 20017,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 41.0,
+   "pairsr": 62.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 20,
+   "seed": 20018,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 52.0,
+   "pairsr": 85.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 20,
+   "seed": 20019,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 51.0,
+   "pairsr": 92.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 10,
+   "seed": 20000,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 53.0,
+   "pairsr": 71.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 10,
+   "seed": 20001,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 54.0,
+   "pairsr": 114.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 10,
+   "seed": 20002,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 70.0,
+   "pairsr": 103.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 10,
+   "seed": 20003,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": true,
+   "pairs1": 69.0,
+   "pairsr": 170.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 10,
+   "seed": 20004,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 35.0,
+   "pairsr": 152.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 10,
+   "seed": 20005,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": true,
+   "pairs1": 51.0,
+   "pairsr": 144.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 10,
+   "seed": 20006,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 55.0,
+   "pairsr": 122.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 10,
+   "seed": 20007,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 49.0,
+   "pairsr": 94.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 10,
+   "seed": 20008,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 50.0,
+   "pairsr": 160.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 10,
+   "seed": 20009,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 62.0,
+   "pairsr": 120.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 10,
+   "seed": 20010,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 62.0,
+   "pairsr": 105.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 10,
+   "seed": 20011,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 59.0,
+   "pairsr": 237.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 10,
+   "seed": 20012,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 53.0,
+   "pairsr": 95.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 10,
+   "seed": 20013,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 68.0,
+   "pairsr": 116.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 10,
+   "seed": 20014,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 61.0,
+   "pairsr": 254.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 10,
+   "seed": 20015,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 60.0,
+   "pairsr": 123.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 10,
+   "seed": 20016,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 52.0,
+   "pairsr": 122.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 10,
+   "seed": 20017,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 41.0,
+   "pairsr": 129.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 10,
+   "seed": 20018,
+   "nu_rho": 0.6574137277915151,
+   "ok1": false,
+   "okr": false,
+   "pairs1": 47.0,
+   "pairsr": 153.0
+  },
+  {
+   "sc": "S4 filtered (fc=0.35N)",
+   "L": 10,
+   "seed": 20019,
+   "nu_rho": 0.6574137277915151,
+   "ok1": true,
+   "okr": true,
+   "pairs1": 53.0,
+   "pairsr": 73.0
+  }
+ ],
+ "pooled": {
+  "nu1": 76.94444444444444,
+  "rho": 51.11111111111111,
+  "only_nu1": 96,
+  "only_rho": 3
+ },
+ "by_level": {
+  "40": {
+   "nu1": 80.83333333333333,
+   "rho": 69.16666666666667
+  },
+  "20": {
+   "nu1": 84.16666666666667,
+   "rho": 60.0
+  },
+  "10": {
+   "nu1": 65.83333333333333,
+   "rho": 24.166666666666668
+  }
+ },
+ "by_scenario": {
+  "S1a sparse K=30": {
+   "nu1": 100.0,
+   "rho": 75.0
+  },
+  "S1b sparse K=60": {
+   "nu1": 60.0,
+   "rho": 23.333333333333332
+  },
+  "S1c separated mags K=40": {
+   "nu1": 16.666666666666664,
+   "rho": 11.666666666666666
+  },
+  "S3a low-pass support K=40": {
+   "nu1": 93.33333333333333,
+   "rho": 65.0
+  },
+  "S3b burst loss K=30": {
+   "nu1": 100.0,
+   "rho": 36.666666666666664
+  },
+  "S4 filtered (fc=0.35N)": {
+   "nu1": 91.66666666666666,
+   "rho": 95.0
+  }
+ }
+}

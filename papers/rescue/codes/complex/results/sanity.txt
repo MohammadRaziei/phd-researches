@@ -1,0 +1,7 @@
+cases 54 mismatches 5
+('S1a', None, 0, True, np.float64(8.673920539897739e-10), 40.0, 26.0, True, True)
+('S1a', None, 2, True, np.float64(9.827882294859489e-10), 37.0, 24.0, True, True)
+('S3b burst', None, 0, True, np.float64(4.667681351332184e-10), 33.0, 21.0, True, True)
+('S3b burst', None, 1, True, np.float64(5.71805064638413e-10), 35.0, 23.0, True, True)
+('S4 filt', None, 1, True, np.float64(8.303661781495228e-10), 40.0, 26.0, True, True)
+max |c diff| 9.827882294859489e-10

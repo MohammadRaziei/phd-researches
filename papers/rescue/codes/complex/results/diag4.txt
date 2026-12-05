@@ -1,0 +1,24 @@
+cases 40 | pruning result ok: 3
+
+[ok] n=3  median: core support 123 (true in it 51/51), sigma_hat^2/sigma^2 before pruning 0.20
+   batch step: dropped 25 (true among them 0); after batch: support 96, true 51
+   loop removals 47 (median); final support 51, true 51
+
+[failed] n=37  median: core support 106 (true in it 51/51), sigma_hat^2/sigma^2 before pruning 0.21
+   batch step: dropped 19 (true among them 0); after batch: support 86, true 50
+   loop removals 81 (median); final support 1, true 1
+
+example failed seed: s0=104 true0=51 sig2/sigma2=0.23 batch dropped 22 (true 0) -> s1=82 true1=51
+   first/last loop steps (s, removed_is_true, sig2/true_sigma2, F, thr):
+    (82, False, np.float64(0.45), 0.93, np.float64(12.62))
+    (81, False, np.float64(0.45), 2.82, np.float64(12.69))
+    (80, False, np.float64(0.45), 3.26, np.float64(12.75))
+    (79, False, np.float64(0.46), 3.55, np.float64(12.81))
+    (4, True, np.float64(9.37), 7.99, np.float64(27.73))
+    (3, True, np.float64(9.71), 8.07, np.float64(29.16))
+    (2, True, np.float64(10.06), 8.42, np.float64(31.19))
+
+--- first removal of a TRUE coefficient (failed cases) ---
+n=37  support size at that moment: median 51 (K=51) | sigma_hat^2/sigma^2: median 1.01 | F 8.2 vs threshold 15.0
+one step later: sigma_hat^2/sigma^2 median 1.06, F median 9.1 (threshold barely changes) | all false entries removed before it in 37/37 cases
+sigma_hat^2/sigma^2 while support is 50..56 (about K): median 0.98
