@@ -39,3 +39,6 @@ vscode-user-data/
 # Lean specific files
 *.olean
 hax/
+# benchmark artifacts
+.venv-*/
+results/
