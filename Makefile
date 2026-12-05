@@ -5,6 +5,8 @@
 #   make test         check the cache-friendly assignment kernels against assign_costs
 #   make test-par     check thread-parallel SPARK (codes/spark_par.py) against the serial code
 #   make exp-par      batch vs SPARK serial vs SPARK parallel: time + CAR.  make exp-par TAG=A2 S0=0 S1=3 RS=1,2,4,8,16
+#   make test-gpu     check SPARK on the GPU (codes/spark_gpu.py); uses GPUPY (python with torch+CUDA, scipy, scikit-learn)
+#   make exp-gpu      like exp-par plus GPU rows:  make exp-gpu GPUPY=python TAG=A2 S0=0 S1=3
 #   make summary      re-print summary of existing results
 #   make clean        remove venvs and results
 # Override anything on the command line, e.g.:  make bench N=500000 SEEDS="100 101" RS=1,2,4,8,16
@@ -17,7 +19,7 @@ PYS     ?= 3.14t
 # one BLAS thread, so BLAS threads do not mix with our threads
 ENVV    := OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 
-.PHONY: all setup bench bench-quick summary info test test-par exp-par clean
+.PHONY: all setup bench bench-quick summary info test test-par exp-par exp-gpu test-gpu clean
 all: bench
 
 info:
@@ -54,6 +56,15 @@ test-par:
 
 exp-par:
 	( cd codes && $(ENVV) $(CURDIR)/.venv-$(firstword $(PYS))/bin/python exp_par.py $(TAG) $(S0) $(S1) $(RS) )
+
+GPUPY ?= python
+GRS   ?= 1
+
+test-gpu:
+	( cd codes && $(ENVV) $(GPUPY) test_spark_gpu.py )
+
+exp-gpu:
+	( cd codes && SPARK_GPU=cuda $(ENVV) $(GPUPY) exp_par.py $(TAG) $(S0) $(S1) $(GRS) )
 
 summary:
 	@python3 codes/bench_summary.py "results/N$(N)_*.jsonl"

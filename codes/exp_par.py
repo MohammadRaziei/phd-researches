@@ -1,7 +1,8 @@
-"""exp_par: batch K-graphs vs SPARK (warm5_r3, as exp6) serial vs SPARK thread-parallel (spark_par.py).
+"""exp_par: batch K-graphs vs SPARK (warm5_r3, as exp6) serial vs SPARK thread-parallel (spark_par.py) [vs SPARK on the GPU].
 Usage: python exp_par.py TAG s0 s1 [W1,W2,...]      TAG in A1,B,A2 (as exp6).  Prints one JSON line per seed and a summary.
-Run with the free-threaded interpreter and OPENBLAS_NUM_THREADS=1 (the Makefile does this: make exp-par)."""
-import sys, time, statistics as st
+Run with the free-threaded interpreter and OPENBLAS_NUM_THREADS=1 (the Makefile does this: make exp-par).
+GPU rows: set SPARK_GPU=cuda (needs torch with CUDA; Makefile: make exp-gpu). Both statistics modes are timed."""
+import sys, os, time, statistics as st
 import numpy as np
 from kg import GL, init_stats, kgraphs_batch, evaluate
 from fast import kgraphs_prune, graphs_from, cheap_obj
@@ -11,6 +12,10 @@ CFG = dict(A1=(30, 5, 100000, 15), B=(30, 8, 200000, 10), A2=(30, 5, 1000000, 15
 tag, s0, s1 = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]); m, K, N, snr = CFG[tag]
 WL = [int(x) for x in sys.argv[4].split(',')] if len(sys.argv) > 4 else [1, 2, 4, 8, 16]
 p, R = 5, 3
+GPU = os.environ.get('SPARK_GPU')
+if GPU:
+    from spark_gpu import spark_gpu, warmup
+    warmup(GPU)
 ev = lambda X, y, Ws, r, g: float(evaluate(X, y, Ws, r, g)['car'])
 rows = []
 for seed in range(s0, s1):
@@ -31,6 +36,12 @@ for seed in range(s0, s1):
         pr = spark_par(X, K, S0, p=p, R=R, seed=seed, workers=W)
         out['par'][W] = dict(time=pr['time'], t_restarts=pr['time_restarts'], t_refine=pr['time_refine'], epochs=pr['epochs'],
                              car=ev(X, y, Ws, pr, pr['gl']), same_labels=float((pr['a'] == ser['a']).mean()))
+    if GPU:
+        out['gpu'] = {}
+        for mode in ('f64', 'f32chunk'):
+            gr = spark_gpu(X, K, S0, p=p, R=R, seed=seed, device=GPU, stats=mode)
+            out['gpu'][mode] = dict(time=gr['time'], t_transfer=gr['t_transfer'], t_restarts=gr['time_restarts'], t_refine=gr['time_refine'],
+                                    epochs=gr['epochs'], car=ev(X, y, Ws, gr, gr['gl']), same_labels=float((gr['a'] == ser['a']).mean()))
     emit(**out); rows.append(out)
 med = lambda xs: st.median(xs)
 print(f"\n=== {tag}  N={N}  seeds={len(rows)}  (median over seeds; BLAS 1 thread) ===")
@@ -42,3 +53,9 @@ for W in WL:
     q = [r['par'][W] for r in rows]; t = med([x['time'] for x in q])
     print(f"                 {W:7d} {t:9.2f} {med([x['t_restarts'] for x in q]):11.2f} {med([x['t_refine'] for x in q]):10.2f} "
           f"{sT / t:13.2f}x {bt / t:9.2f}x   {med([x['car'] for x in q]):.4f}   {min(x['same_labels'] for x in q):.6f}")
+if GPU:
+    print("SPARK GPU        stats        time s   transfer s  restarts s   refine s   x serial-SPARK   x batch    CAR      labels==serial(min)")
+    for mode in ('f64', 'f32chunk'):
+        q = [r['gpu'][mode] for r in rows]; t = med([x['time'] for x in q])
+        print(f"                 {mode:9s} {t:9.2f} {med([x['t_transfer'] for x in q]):11.3f} {med([x['t_restarts'] for x in q]):10.2f} "
+              f"{med([x['t_refine'] for x in q]):10.2f} {sT / t:13.2f}x {bt / t:9.2f}x   {med([x['car'] for x in q]):.4f}   {min(x['same_labels'] for x in q):.6f}")
