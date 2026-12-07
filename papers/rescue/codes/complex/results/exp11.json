@@ -1,0 +1,186 @@
+{
+ "0": {
+  "cell": [
+   "pdft",
+   2048,
+   102,
+   20,
+   0.3
+  ],
+  "res": {
+   "A nu1,a5": {
+    "succ": 97.5,
+    "med_support": 102.0
+   },
+   "D nu.71,a2.5": {
+    "succ": 100.0,
+    "med_support": 103.0
+   },
+   "OMP-K": {
+    "succ": 100.0,
+    "med_support": 102.0
+   }
+  }
+ },
+ "1": {
+  "cell": [
+   "pdft",
+   2048,
+   102,
+   10,
+   0.3
+  ],
+  "res": {
+   "A nu1,a5": {
+    "succ": 65.0,
+    "med_support": 101.0
+   },
+   "D nu.71,a2.5": {
+    "succ": 100.0,
+    "med_support": 103.0
+   },
+   "OMP-K": {
+    "succ": 100.0,
+    "med_support": 102.0
+   }
+  }
+ },
+ "2": {
+  "cell": [
+   "pdft",
+   2048,
+   102,
+   20,
+   0.2
+  ],
+  "res": {
+   "A nu1,a5": {
+    "succ": 0.0,
+    "med_support": 1.0
+   },
+   "D nu.71,a2.5": {
+    "succ": 100.0,
+    "med_support": 103.5
+   },
+   "OMP-K": {
+    "succ": 70.0,
+    "med_support": 102.0
+   }
+  }
+ },
+ "3": {
+  "cell": [
+   "pdft",
+   2048,
+   102,
+   10,
+   0.2
+  ],
+  "res": {
+   "A nu1,a5": {
+    "succ": 0.0,
+    "med_support": 1.0
+   },
+   "D nu.71,a2.5": {
+    "succ": 85.0,
+    "med_support": 102.0
+   },
+   "OMP-K": {
+    "succ": 62.5,
+    "med_support": 102.0
+   }
+  }
+ },
+ "4": {
+  "cell": [
+   "pdft",
+   1024,
+   51,
+   20,
+   0.15
+  ],
+  "res": {
+   "A nu1,a5": {
+    "succ": 0.0,
+    "med_support": 0.0
+   },
+   "D nu.71,a2.5": {
+    "succ": 67.5,
+    "med_support": 51.0
+   },
+   "OMP-K": {
+    "succ": 7.5,
+    "med_support": 51.0
+   }
+  }
+ },
+ "5": {
+  "cell": [
+   "pdft",
+   1024,
+   51,
+   10,
+   0.15
+  ],
+  "res": {
+   "A nu1,a5": {
+    "succ": 0.0,
+    "med_support": 0.0
+   },
+   "D nu.71,a2.5": {
+    "succ": 0.0,
+    "med_support": 1.0
+   },
+   "OMP-K": {
+    "succ": 0.0,
+    "med_support": 51.0
+   }
+  }
+ },
+ "6": {
+  "cell": [
+   "phase",
+   1024,
+   51,
+   20,
+   0.15
+  ],
+  "res": {
+   "A nu1,a5": {
+    "succ": 0.0,
+    "med_support": 1.0
+   },
+   "D nu.71,a2.5": {
+    "succ": 30.0,
+    "med_support": 1.0
+   },
+   "OMP-K": {
+    "succ": 2.5,
+    "med_support": 51.0
+   }
+  }
+ },
+ "7": {
+  "cell": [
+   "phase",
+   1024,
+   51,
+   10,
+   0.15
+  ],
+  "res": {
+   "A nu1,a5": {
+    "succ": 0.0,
+    "med_support": 1.0
+   },
+   "D nu.71,a2.5": {
+    "succ": 0.0,
+    "med_support": 1.0
+   },
+   "OMP-K": {
+    "succ": 0.0,
+    "med_support": 51.0
+   }
+  }
+ }
+}

@@ -1,0 +1,374 @@
+{
+ "0": {
+  "cell": [
+   "pdft",
+   51,
+   0,
+   10,
+   0.3
+  ],
+  "res": {
+   "A nu1,a5": {
+    "succ": 85.0,
+    "med_support": 51.0
+   },
+   "B nu1,a2.5": {
+    "succ": 87.5,
+    "med_support": 51.0
+   },
+   "C nu.71,a5": {
+    "succ": 95.0,
+    "med_support": 51.0
+   },
+   "D nu.71,a2.5": {
+    "succ": 95.0,
+    "med_support": 51.5
+   },
+   "E nu(p),a2.5": {
+    "succ": 100.0,
+    "med_support": 51.0
+   }
+  }
+ },
+ "1": {
+  "cell": [
+   "pdft",
+   51,
+   0,
+   20,
+   0.2
+  ],
+  "res": {
+   "A nu1,a5": {
+    "succ": 0.0,
+    "med_support": 1.0
+   },
+   "B nu1,a2.5": {
+    "succ": 0.0,
+    "med_support": 1.0
+   },
+   "C nu.71,a5": {
+    "succ": 100.0,
+    "med_support": 51.0
+   },
+   "D nu.71,a2.5": {
+    "succ": 97.5,
+    "med_support": 52.0
+   },
+   "E nu(p),a2.5": {
+    "succ": 92.5,
+    "med_support": 51.0
+   }
+  }
+ },
+ "2": {
+  "cell": [
+   "pdft",
+   51,
+   0,
+   10,
+   0.2
+  ],
+  "res": {
+   "A nu1,a5": {
+    "succ": 0.0,
+    "med_support": 1.0
+   },
+   "B nu1,a2.5": {
+    "succ": 0.0,
+    "med_support": 1.0
+   },
+   "C nu.71,a5": {
+    "succ": 12.5,
+    "med_support": 1.0
+   },
+   "D nu.71,a2.5": {
+    "succ": 80.0,
+    "med_support": 51.0
+   },
+   "E nu(p),a2.5": {
+    "succ": 37.5,
+    "med_support": 53.5
+   }
+  }
+ },
+ "3": {
+  "cell": [
+   "phase",
+   51,
+   0,
+   10,
+   0.3
+  ],
+  "res": {
+   "A nu1,a5": {
+    "succ": 87.5,
+    "med_support": 51.0
+   },
+   "B nu1,a2.5": {
+    "succ": 97.5,
+    "med_support": 51.0
+   },
+   "C nu.71,a5": {
+    "succ": 90.0,
+    "med_support": 51.0
+   },
+   "D nu.71,a2.5": {
+    "succ": 100.0,
+    "med_support": 51.0
+   },
+   "E nu(p),a2.5": {
+    "succ": 100.0,
+    "med_support": 51.0
+   }
+  }
+ },
+ "4": {
+  "cell": [
+   "phase",
+   51,
+   0,
+   20,
+   0.2
+  ],
+  "res": {
+   "A nu1,a5": {
+    "succ": 0.0,
+    "med_support": 1.0
+   },
+   "B nu1,a2.5": {
+    "succ": 0.0,
+    "med_support": 1.0
+   },
+   "C nu.71,a5": {
+    "succ": 100.0,
+    "med_support": 51.0
+   },
+   "D nu.71,a2.5": {
+    "succ": 100.0,
+    "med_support": 51.0
+   },
+   "E nu(p),a2.5": {
+    "succ": 92.5,
+    "med_support": 51.0
+   }
+  }
+ },
+ "5": {
+  "cell": [
+   "phase",
+   51,
+   0,
+   10,
+   0.2
+  ],
+  "res": {
+   "A nu1,a5": {
+    "succ": 0.0,
+    "med_support": 1.0
+   },
+   "B nu1,a2.5": {
+    "succ": 0.0,
+    "med_support": 1.0
+   },
+   "C nu.71,a5": {
+    "succ": 7.5,
+    "med_support": 1.0
+   },
+   "D nu.71,a2.5": {
+    "succ": 65.0,
+    "med_support": 50.0
+   },
+   "E nu(p),a2.5": {
+    "succ": 30.0,
+    "med_support": 47.5
+   }
+  }
+ },
+ "6": {
+  "cell": [
+   "phase",
+   51,
+   20,
+   10,
+   0.3
+  ],
+  "res": {
+   "A nu1,a5": {
+    "succ": 0.0,
+    "med_support": 22.0
+   },
+   "B nu1,a2.5": {
+    "succ": 2.5,
+    "med_support": 33.0
+   },
+   "C nu.71,a5": {
+    "succ": 0.0,
+    "med_support": 22.0
+   },
+   "D nu.71,a2.5": {
+    "succ": 17.5,
+    "med_support": 37.0
+   },
+   "E nu(p),a2.5": {
+    "succ": 15.0,
+    "med_support": 37.0
+   }
+  }
+ },
+ "7": {
+  "cell": [
+   "phase",
+   51,
+   20,
+   20,
+   0.2
+  ],
+  "res": {
+   "A nu1,a5": {
+    "succ": 20.0,
+    "med_support": 45.0
+   },
+   "B nu1,a2.5": {
+    "succ": 25.0,
+    "med_support": 45.5
+   },
+   "C nu.71,a5": {
+    "succ": 55.00000000000001,
+    "med_support": 49.0
+   },
+   "D nu.71,a2.5": {
+    "succ": 90.0,
+    "med_support": 51.0
+   },
+   "E nu(p),a2.5": {
+    "succ": 12.5,
+    "med_support": 46.0
+   }
+  }
+ },
+ "8": {
+  "cell": [
+   "phase",
+   51,
+   20,
+   10,
+   0.2
+  ],
+  "res": {
+   "A nu1,a5": {
+    "succ": 0.0,
+    "med_support": 1.0
+   },
+   "B nu1,a2.5": {
+    "succ": 0.0,
+    "med_support": 19.5
+   },
+   "C nu.71,a5": {
+    "succ": 0.0,
+    "med_support": 1.0
+   },
+   "D nu.71,a2.5": {
+    "succ": 2.5,
+    "med_support": 30.0
+   },
+   "E nu(p),a2.5": {
+    "succ": 0.0,
+    "med_support": 28.5
+   }
+  }
+ },
+ "9": {
+  "cell": [
+   "pdft",
+   30,
+   0,
+   10,
+   0.3
+  ],
+  "res": {
+   "A nu1,a5": {
+    "succ": 100.0,
+    "med_support": 30.0
+   },
+   "B nu1,a2.5": {
+    "succ": 100.0,
+    "med_support": 30.0
+   },
+   "C nu.71,a5": {
+    "succ": 100.0,
+    "med_support": 30.0
+   },
+   "D nu.71,a2.5": {
+    "succ": 100.0,
+    "med_support": 30.0
+   },
+   "E nu(p),a2.5": {
+    "succ": 100.0,
+    "med_support": 30.0
+   }
+  }
+ },
+ "10": {
+  "cell": [
+   "phase",
+   30,
+   0,
+   20,
+   0.3
+  ],
+  "res": {
+   "A nu1,a5": {
+    "succ": 100.0,
+    "med_support": 30.0
+   },
+   "B nu1,a2.5": {
+    "succ": 100.0,
+    "med_support": 30.0
+   },
+   "C nu.71,a5": {
+    "succ": 100.0,
+    "med_support": 30.0
+   },
+   "D nu.71,a2.5": {
+    "succ": 100.0,
+    "med_support": 30.0
+   },
+   "E nu(p),a2.5": {
+    "succ": 100.0,
+    "med_support": 30.0
+   }
+  }
+ },
+ "11": {
+  "cell": [
+   "phase",
+   30,
+   0,
+   10,
+   0.3
+  ],
+  "res": {
+   "A nu1,a5": {
+    "succ": 100.0,
+    "med_support": 30.0
+   },
+   "B nu1,a2.5": {
+    "succ": 100.0,
+    "med_support": 30.0
+   },
+   "C nu.71,a5": {
+    "succ": 100.0,
+    "med_support": 30.0
+   },
+   "D nu.71,a2.5": {
+    "succ": 100.0,
+    "med_support": 30.0
+   },
+   "E nu(p),a2.5": {
+    "succ": 97.5,
+    "med_support": 30.0
+   }
+  }
+ }
+}

@@ -184,3 +184,9 @@ def rescue_fwd(prob, a=5.0, **kw):
 def omp_ftest(prob, a=5.0):
     """Baseline: same forward F-test selection started from the empty set (no K, no sigma, no RESCUE core)."""
     c, added = forward(prob, np.zeros(prob.N, dtype=prob.Am.dtype), a=a); return c
+
+
+def default_constants(complex_coefficients):
+    """(nu, a) used in the experiments: real data keeps nu = 1, a = 5; complex data nu = 1/sqrt2, a = 2.5 (see Sec. VI-H of the paper).
+    Only the complex pair was tested here, on on-grid single-vector models."""
+    return (2 ** -0.5, 2.5) if complex_coefficients else (1.0, 5.0)

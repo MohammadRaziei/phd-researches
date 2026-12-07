@@ -49,3 +49,42 @@ for k, v in d["by_scenario"].items(): L.append("%s & %.2f & %s & %s \\\\" % (nam
 L += ["\\midrule", "pooled (360 runs) &  & %s & %s \\\\" % (f(d["pooled"]["nu1"]), f(d["pooled"]["adapt"])), "\\bottomrule", "\\end{tabular}"]
 open(os.path.join(tabs, "adapt_real.tex"), "w").write("\n".join(L) + "\n")
 print("ok", d["pooled"], d["by_level"])
+
+# ---- aval.tex (pruning constant for complex coefficients, exp9 validation on new seeds 91000..91039)
+val = json.load(open(os.path.join(here, "results", "exp9_validate.json"))); sel = json.load(open(os.path.join(here, "results", "exp9_select.json")))
+mn = {"pdft": "partial DFT", "phase": "random phase"}
+L = ["\\begin{tabular}{lrrrrrr}", "\\toprule", "model & $K$ & $p$ & SNR & spread & $a=5$ & $a=2.5$ \\\\", "\\midrule"]
+for i in range(12):
+    kind, K, sp, snr, p = val[str(i)]["cell"]; s = val[str(i)]["succ"]
+    L.append("%s & %d & %.1f & %d & %s & %s & %s \\\\" % (mn[kind], K, p, snr, "20\\,dB" if sp else "flat", f(s["5.0"]), f(s["2.5"])))
+mean = lambda a: sum(val[str(i)]["succ"][a] for i in range(12)) / 12
+L += ["\\midrule", "mean over the 12 cells & & & & & %s & %s \\\\" % (f(round(mean("5.0"), 1)), f(round(mean("2.5"), 1))), "\\bottomrule", "\\end{tabular}"]
+open(os.path.join(tabs, "aval.tex"), "w").write("\n".join(L) + "\n")
+selm = {a: sum(sel[str(i)]["succ"][a] for i in range(12)) / 12 for a in ["1.5", "2.0", "2.5", "3.0", "4.0", "5.0"]}
+print("selection means", {a: round(v, 2) for a, v in selm.items()}); print("validation means a=5: %.2f  a=2.5: %.2f" % (mean("5.0"), mean("2.5")))
+
+# ---- half.tex / half2.tex (complex correction nu = 1/sqrt2, a = 2.5; exp10 and exp11, new seeds 92000.. and 93000..)
+e10 = json.load(open(os.path.join(here, "results", "exp10.json"))); e11 = json.load(open(os.path.join(here, "results", "exp11.json")))
+keys = ["A nu1,a5", "C nu.71,a5", "D nu.71,a2.5", "E nu(p),a2.5"]
+L = ["\\begin{tabular}{lrrrrrrrr}", "\\toprule", "model & $K$ & $p$ & SNR & spread & $\\nu\\!=\\!1,a\\!=\\!5$ & $\\nu\\!=\\!0.71,a\\!=\\!5$ & $\\nu\\!=\\!0.71,a\\!=\\!2.5$ & $\\nu(p),a\\!=\\!2.5$ \\\\", "\\midrule"]
+for i in range(12):
+    kind, K, sp, snr, p = e10[str(i)]["cell"]; r = e10[str(i)]["res"]
+    L.append("%s & %d & %.1f & %d & %s & " % (mn[kind], K, p, snr, "20\\,dB" if sp else "flat") + " & ".join(f(r[k]["succ"]) for k in keys) + " \\\\")
+m10 = {k: sum(e10[str(i)]["res"][k]["succ"] for i in range(12)) / 12 for k in keys}
+L += ["\\midrule", "mean over the 12 cells & & & & & " + " & ".join(f(round(m10[k], 1)) for k in keys) + " \\\\", "\\bottomrule", "\\end{tabular}"]
+open(os.path.join(tabs, "half.tex"), "w").write("\n".join(L) + "\n")
+L = ["\\begin{tabular}{lrrrrrrr}", "\\toprule", "model & $N$ & $K$ & $p$ & SNR & $\\nu\\!=\\!1,a\\!=\\!5$ & $\\nu\\!=\\!0.71,a\\!=\\!2.5$ & OMP, exact $K$ \\\\", "\\midrule"]
+for i in range(8):
+    kind, N_, K, snr, p = e11[str(i)]["cell"]; r = e11[str(i)]["res"]
+    L.append("%s & %d & %d & %.2f & %d & %s & %s & %s \\\\" % (mn[kind], N_, K, p, snr, f(r["A nu1,a5"]["succ"]), f(r["D nu.71,a2.5"]["succ"]), f(r["OMP-K"]["succ"])))
+L += ["\\bottomrule", "\\end{tabular}"]
+open(os.path.join(tabs, "half2.tex"), "w").write("\n".join(L) + "\n")
+print("means over 12 cells:", {k: round(v, 1) for k, v in m10.items()})
+
+# ---- real_half.tex (complex constants applied to the six REAL scenarios; ../exp_real_half.py, seeds 94000..94019)
+rh = json.load(open(os.path.join(here, "..", "results", "real_half.json"))); kk = ["nu1_a5", "nu1_a2.5", "nu0.71_a5", "nu0.71_a2.5"]
+L = ["\\begin{tabular}{lcccc}", "\\toprule", "scenario & $\\nu\\!=\\!1,a\\!=\\!5$ & $\\nu\\!=\\!1,a\\!=\\!2.5$ & $\\nu\\!=\\!0.71,a\\!=\\!5$ & $\\nu\\!=\\!0.71,a\\!=\\!2.5$ \\\\", "\\midrule"]
+for k, v in rh["by_scenario"].items(): L.append("%s & " % names[k.split()[0]] + " & ".join(f(round(v[x], 1)) for x in kk) + " \\\\")
+L += ["\\midrule", "pooled (360 runs) & " + " & ".join(f(round(rh["pooled"][x], 1)) for x in kk) + " \\\\", "\\bottomrule", "\\end{tabular}"]
+open(os.path.join(tabs, "real_half.tex"), "w").write("\n".join(L) + "\n")
+print("real scenarios, pooled:", {k: round(v, 1) for k, v in rh["pooled"].items()})
