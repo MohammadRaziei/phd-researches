@@ -21,13 +21,16 @@ def imat(prob, lam=1.0, alpha=0.1, t0frac=0.9, maxit=300, target_db=None, stop_r
     res.info["stop_pairs"] = prob.pairs; res.c = c; return res
 
 
-def rescue_core(prob, nu=1.0, lam=1.0, tol=0.01, ncg=30, xi=1e-3, maxit=150, target_db=None, track=True, use_cg=True):
+def rescue_core(prob, nu=1.0, lam=1.0, tol=0.01, ncg=30, xi=1e-3, maxit=150, target_db=None, track=True, use_cg=True, nu_rule=False):
     """Residual-scaled threshold + CG + stop_rel, no pruning.
     tau_k = nu sqrt(2 ln N) lam sqrt((1-p)/N) ||r_{k-1}||;  when the support repeats, CG on F_S c = A_S^T y (at most ncg steps, relative tolerance xi)."""
     N = prob.N; prob.pairs = 0.0
     c = np.zeros(N); S = np.zeros(N, bool); stable, solved, bfull = 0, False, None
     res = Result(c); info = dict(stopped=False, cg_calls=0); res.info = info
     kappa = nu * np.sqrt(2 * np.log(N)) * lam * np.sqrt((1 - prob.p) / N)
+    # nu_rule: False (default of rescue_core) | True | "auto" (= True only when p > 0.5).  When active, kappa *= sqrt(0.7/(1-p)), i.e. the sqrt(1-p) factor is removed:
+    # kappa = nu sqrt(0.7) sqrt(2 ln N / N) lam.  Evidence: exp_nu.py, exp_nu_val.py, exp_nu_val2.py (needed for p >= 0.6) and exp_ablate.py (no effect or slightly worse for p <= 0.5).
+    if (nu_rule is True or (nu_rule == "auto" and prob.p > 0.5)) and prob.p < 1: kappa *= np.sqrt(0.7 / (1 - prob.p))
     for k in range(1, maxit + 1):
         g, r = prob.grad(c); u = c + lam * g
         c_new = np.where(np.abs(u) > kappa * np.linalg.norm(r), u, 0.0)
@@ -86,12 +89,14 @@ def prune(prob, c, a=5.0, tol=1e-9, ncg=80, fmax=60.0):
     return out, nb, ne
 
 
-def rescue(prob, nu=1.0, lam=1.0, tol=0.01, a=5.0, maxit=150, do_prune=True, use_cg=True):
+def rescue(prob, nu=1.0, lam=1.0, tol=0.01, a=5.0, maxit=150, do_prune=True, use_cg=True, nu_rule="auto", prune_tol=1e-3):
     """RESCUE with the fixed defaults nu = 1, lam = 1.0, tol = 0.01, a = 5: no K, no sigma, no per-problem tuning.
     do_prune=False skips the pruning (residual-scaled threshold + CG + stop only); everything else is unchanged.
+    Two defaults differ from the first version of this code: prune_tol=1e-3 (was 1e-9; exp_tol.py, exp_val.py, exp_scen.py, exp_ablate.py) and nu_rule="auto" (kappa is rescaled only when p > 0.5; unchanged for p <= 0.5).
+    The first version is rescue(prob, prune_tol=1e-9, nu_rule=False).
     Returns a Result with .c, .info['stopped'], .info['pairs'] (total transform pairs including pruning), .info['n_batch'], .info['n_exact']."""
-    R = rescue_core(prob, nu=nu, lam=lam, tol=tol, maxit=maxit, track=False, use_cg=use_cg)
+    R = rescue_core(prob, nu=nu, lam=lam, tol=tol, maxit=maxit, track=False, use_cg=use_cg, nu_rule=nu_rule)
     info = R.info; info.update(n_batch=0, n_exact=0, pairs=info["stop_pairs"])
     if do_prune and info["stopped"] is not None and np.count_nonzero(R.c) >= 2:
-        R.c, info["n_batch"], info["n_exact"] = prune(prob, R.c, a=a); info["pairs"] = prob.pairs
+        R.c, info["n_batch"], info["n_exact"] = prune(prob, R.c, a=a, tol=prune_tol); info["pairs"] = prob.pairs
     return R
