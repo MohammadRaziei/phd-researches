@@ -1,0 +1,14 @@
+All PSL values below use the first-null main-lobe definition (main lobe = between the first local minima of each realization).
+== predict_check.py: S(k)-based predictor [predicted | measured], 48 cases, mean |err| 0.30 dB, max 0.84 dB
+== sweep31b.py (N=31, L=30, hard-core dmin=0.5 + coincident-distance penalty, 3 seeds): PSL at u0=0,.5,.707,.9 | worst | kurt-far | ESS
+eps=0.1 g=0.00: -11.31 -8.19 -7.49 -7.26 | -7.26 | 1.94 | 513
+eps=0.1 g=0.10: -10.28 -8.92 -8.54 -8.42 | -8.42 | 1.74 | 394
+eps=0.1 g=0.25:  -9.56 -9.21 -9.00 -8.91 | -8.91 | 1.63 |  78
+eps=0.1 g=0.50: -11.50 -10.34 -10.00 -9.89 | -9.89 | 1.44 |  44
+eps=0.2 g=0.25:  -8.96 -8.92 -8.83 -8.79 | -8.79 | 1.54 |  13   (seed spread 0.23: unreliable)
+eps=0.2 g=0.50: -11.67 -10.68 -10.29 -10.05 | -10.05 | 1.40 | 79
+== sweep101.py (N=101, L=100, eps=0.1, 2 seeds): baseline g=0: -13.36 -11.88 -11.39 -11.25 (ESS 220); g=0.08: ~-12.2 flat (ESS 3); g=0.12: ~-13.2 flat (ESS 3); g=0.20: ~-13.3 flat (ESS 4). Chains freeze: floor is the -13.26 dB uniform-aperture first sidelobe.
+== cumcheck.py: measured dPSL vs S-only vs S+kurtosis (u0=.707): g=.1: -1.07|+0.26|-0.76 ; g=.25: -1.45|+0.60|-0.67 ; g=.5: -2.46|+0.12|-1.99 ; eps=.2 g=.5: -2.85|-0.05|-2.15
+== twoD.py (N=61, v0=0, PSL dB at u0=0,.5,.707,.9; main lobe excluded |d|<0.61/a)
+spacing 1.0 lambda (a=4.41): Hex -5.48 -0.09 -0.01 -0.02 | Poisson -9.37 -9.15 -9.08 -9.02 | Ginibre -10.45 -9.76 -9.59 -9.51 | OCP b=1 -10.09 -9.57 -9.45 -9.34 | b=2 -10.23 -9.65 -9.51 -9.40 | b=4 -10.35 -9.53 -9.36 -9.25 | b=6 -10.34 -9.40 -9.27 -9.22
+spacing 0.6 lambda (a=2.64): Hex -16.24 -16.35 -16.23 -5.37 | Poisson -10.01 -9.72 -9.65 -9.61 | Ginibre -12.89 -11.45 -11.14 -10.83 | OCP b=1 -12.00 -10.93 -10.66 -10.46 | b=2 -12.83 -11.34 -10.96 -10.70 | b=4 -13.98 -11.93 -11.27 -10.81 | b=6 -14.61 -12.12 -11.31 -10.78

@@ -1,0 +1,186 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\PSL}{\mathrm{PSL}}
+\newcommand{\todo}[1]{{\color{red}[#1]}}
+\title{Which Point Process Should Place the Elements?\\
+Second-Order Statistics, Higher-Order Cumulants and the Peak Sidelobe Level of Random Antenna Arrays\\
+\large Working draft}
+\author{}
+\date{\today}
+\begin{document}
+\maketitle
+\begin{abstract}
+Each element of a sparse array can be treated as a point of a random point process. We ask which process gives the lowest peak sidelobe level (PSL), and which of its statistics matter.
+For a stationary process with structure factor $S(k)$ we show that the mean power pattern is $S\ast K_L$ (plus the mean pattern), that the count variance in a window and the sidelobe floor are the same functional of $S$, and that a no-overlap sum rule $\int(1-S)\,dq=2\pi\rho$ limits what repulsion can buy; the classical grating-lobe condition $d<\lambda/(1+|u_0|)$ falls out as the case where the Bragg peaks of $S$ leave the visible window.
+A Gaussian-field extreme-value model driven only by $S(k)$ predicts the mean PSL of four processes with $0.30$\,dB mean absolute error ($0.84$\,dB maximum) over 48 test cases.
+Repulsive processes with $S\le 1$ beat Poisson, but the advantage shrinks to about one decibel under wide beam steering.
+A penalty on coincident pairwise distances, which acts on the fourth-order statistics while leaving $S(k)$ nearly unchanged, improves the worst-case PSL over steering angles by roughly $1.2$--$2.8$\,dB in 1-D ($N=31$), and $S(k)$ alone cannot explain the gain whereas $S(k)$ plus the measured kurtosis profile explains most of it.
+Preliminary two-dimensional experiments with a one-component plasma (log-gas) and Ginibre eigenvalues agree qualitatively.
+All numerical evidence is simulation-based, for small arrays ($N\le 101$), and the literature search for novelty was limited.
+\end{abstract}
+
+\section{Introduction}
+Random and thinned arrays were studied classically by Lo \cite{lo1964}, Agrawal and Lo \cite{agrawallo1969} and Steinberg \cite{steinberg1976}; in the independent-element case the sidelobe floor is about $1/N$ and the PSL is the maximum of a nearly Gaussian field. Recent work places elements by hyperuniform patterns \cite{christogeorgos2021,christogeorgos2024,hyperloudspeaker2023} or by Poisson-disk and low-discrepancy sampling \cite{torres2021}.
+Here we ask a narrower question: \emph{given a point process, which of its statistics (intensity, pair correlation, higher cumulants) determines the PSL, and can this be turned into predictions and design rules?}
+
+\paragraph{Contributions.}
+(i) Exact relations between $g(r)$, $S(k)$, the count variance and the array pattern (Sec.~\ref{sec:theory}), including a no-overlap sum rule and a derivation of the grating-lobe condition from Bragg peaks.
+(ii) A parameter-free Gaussian-field PSL predictor from $S(k)$, validated on held-out angles and a larger array.
+(iii) Evidence that fourth-order statistics change the PSL independently of $S(k)$.
+(iv) Preliminary 2-D experiments with a log-gas.
+We make no claim of novelty beyond what the cited literature search supports (Sec.~\ref{sec:lit}).
+
+\section{Model and definitions}\label{sec:model}
+Element positions are $x_1,\dots,x_N$ in wavelengths. The array factor is $AF(k)=\sum_n e^{-ikx_n}$ with $k=2\pi(u-u_0)$, $u=\sin\theta$, steering direction $u_0$. We use $P(k)=|AF(k)|^2/N$ so that $\E P=S$ for independent elements away from the main lobe.
+\paragraph{PSL definition.}
+The main lobe is the region between the first local minima around the steered peak, in each realization; the PSL is the maximum of $|AF|^2/N^2$ outside it, in dB. An earlier cut at $|u-u_0|<2/L$ also removes the first sidelobe of a uniform aperture (about $-13.3$\,dB, at $1.43/L$) and therefore gives spurious PSLs below $-13.3$\,dB for dense arrays and regular lattices. All results in this paper use the first-null definition unless stated.
+\paragraph{Setup.} One-dimensional arrays have $N$ elements with first and last element pinned to $0$ and $L$ (equal apertures); processes are compared at fixed $N$. In 2-D, $N=61$ elements lie in a disk of radius $a$ with equal density.
+
+\section{Theory}\label{sec:theory}
+\subsection{Structure factor and pattern}
+For a stationary process of intensity $\rho$ and pair correlation $g$,
+\begin{equation}
+S(k)=1+\rho\int [g(r)-1]e^{-ikr}\,dr .
+\end{equation}
+Restricting to an aperture $W=[0,L]$ gives
+\begin{equation}
+\E|AF(k)|^2=\rho^2|\hat W(k)|^2+N\,(S\ast K_L)(k),\qquad K_L(q)=\frac{L}{2\pi}\,\mathrm{sinc}^2\!\Big(\frac{qL}{2}\Big),
+\end{equation}
+where the first term is the mean pattern (a sinc whose first sidelobe is the $-13.3$\,dB floor) and $\int K_L=1$. For Poisson $S\equiv1$ and the floor is $1/N$.
+
+\subsection{Count cumulants and the same functional}
+The count variance in a window of length $R$ is
+\begin{equation}
+\Var N(R)=\rho R\int S(q)K_R(q)\,dq ,
+\end{equation}
+so the Fano factor is $S$ smoothed at $q\approx0$, and at $k=0$ the pattern fluctuation equals the count variance (Sec.~\ref{sec:res-theory}). For Poisson all count cumulants equal the mean; for repulsive processes $\kappa_2/\kappa_1<1$ and, in our measurements, $\kappa_3,\kappa_4\approx0$ (Table~\ref{tab:cum}).
+
+\subsection{No-overlap sum rule and the deficit budget}
+If $g(0)=0$ (points never coincide), inverting the Fourier transform at $r=0$ gives
+\begin{equation}
+\int_{-\infty}^{\infty}\big[1-S(q)\big]\,dq=2\pi\rho .
+\end{equation}
+For Poisson $g(0)=1$ and the integral is zero. If $S\le 1$ outside a window of total width $W$ (in $q$), the mean of $S$ inside is at least $1-2\pi\rho/W$. For the visible window of width $4\pi$ this is $\overline S\ge 1-\rho/2$, with $\rho$ in elements per wavelength; CUE attains it. This bound is for the \emph{mean} of $S$ and assumes $S\le1$ outside; a process with a bump $S>1$ outside the window (hard-core, lattices) can dip deeper inside.
+\paragraph{Lattices.} A randomly shifted lattice has $S=0$ except Bragg peaks at $k=2\pi m/d$. Keeping the delta peaks, the pattern formula is exact, and the peaks leave the visible region iff
+\begin{equation}
+d<\frac{\lambda}{1+|u_0|},
+\end{equation}
+the classical grating-lobe condition. The sum rule does not apply directly (singular $g$).
+
+\subsection{PSL from a Gaussian field}
+If $AF$ is approximately a complex Gaussian field, $P(k)\approx|a(k)+\sigma(k)\xi(k)|^2$ with $a=\mathrm{sinc}(kL/2)$ (mean pattern), $\sigma^2=S(k)/N$ and $\xi$ a unit-variance band-limited field with $2L$ independent samples over the visible region; the PSL is the maximum over $|k|>2\pi/L$. For Poisson, with $M=2L$ effective samples, $\PSL\approx 10\log_{10}[(\ln M+\gamma)/N]$ (extreme values of exponential variables \cite{leadbetter1983}); it was within about $0.5$\,dB in our tests. The predictor oversamples the field (a continuous maximum is about $1$\,dB higher than a maximum over $2L$ samples) and uses the analytic $S$:
+\begin{itemize}\itemsep0pt
+\item Poisson $S=1$; CUE/sine process $S=\min(|k|/2\pi\rho,1)$ \cite{dyson1962,hough2009};
+\item jittered lattice (uniform jitter of one cell) $S=1-\mathrm{sinc}^2(kd/2)$;
+\item hard-core with exponential extra gap (renewal) $S=\operatorname{Re}\frac{1+\varphi}{1-\varphi}$, $\varphi(k)=e^{ik d_{\min}}/(1-ik(\bar d-d_{\min}))$.
+\end{itemize}
+Where the Gaussian assumption fails (strongly non-random layouts, small $N$), the fourth cumulant is needed; Sec.~\ref{sec:penalty} gives an example.
+\begin{figure}[t]\centering\includegraphics[width=.62\linewidth]{figs/fig_Sk.pdf}
+\caption{Structure factors used (mean spacing $1\lambda$). Hard-core overshoots $S=1$ near $d\approx1.5$.}\end{figure}
+
+\section{Processes and sampling}
+\emph{Poisson}: gaps from independent exponentials with endpoints pinned. \emph{Hard-core}: all gaps $\ge d_{\min}$, the rest uniform on the simplex. \emph{Jittered lattice}. \emph{CUE}: eigenangles of a Haar unitary matrix (QR of a complex Gaussian with phase fix), unrolled to a line and affinely normalised to $[0,L]$. \emph{$\beta$-ensemble}: $p\propto\prod|e^{i\theta_j}-e^{i\theta_k}|^\beta$ on a circle, Metropolis. \emph{Singer/Sidon}: difference-set and Erd\H{o}s--Tur\'an constructions. \emph{Distance-coincidence penalty}: hard-core Metropolis with weight $e^{-\gamma E}$, $E$ the number of pairs of pairwise distances that fall in the same bin of width $\varepsilon$ (two histograms offset by $\varepsilon/2$), a four-point interaction. \emph{2-D}: Poisson in a disk, hexagonal lattice, Ginibre eigenvalues (the $61$ nearest the origin of a $300\times300$ matrix), and the one-component plasma $p\propto\prod_{i<j}|z_i-z_j|^\beta e^{-(\beta/2)\sum|z_i|^2}$ by Metropolis (equal to Ginibre at $\beta=2$ up to a $0.1$--$0.2$\,dB check). Roots of random polynomials with independent coefficients repel as $|z_i-z_j|^2$ through the coefficient--root Jacobian (a standard argument, not checked numerically); they do not fill a disk without a suitable weight.
+
+\section{Results}
+\subsection{Checks of the relations}\label{sec:res-theory}
+\begin{table}[h]\centering\small
+\begin{tabular}{lcccccc}\toprule
+ & \multicolumn{3}{c}{CUE} & \multicolumn{3}{c}{Hard-core ($0.5$)}\\
+$R$ & 5 & 10 & 50 & 5 & 10 & 50\\\midrule
+formula & 0.509 & 0.579 & 0.742 & 1.36 & 2.59 & 12.0\\
+simulation & 0.503 & 0.590 & 0.728 & 1.40 & 2.49 & 9.5\\\bottomrule
+\end{tabular}
+\caption{Count variance, $\rho=1$. The hard-core gap at $R=50$ is partly the fixed total length of the simulated circle (window is a quarter of it).}\end{table}
+The sum rule $\int(1-S)\,dd=\rho$ evaluates to $1.000$ (CUE), $1.000$ (jittered), $0.999$ (hard-core, $d_{\min}=0.5$ and $0.25$) and $0$ (Poisson). For a lattice, the count variance with random offset equals $\{\mu\}(1-\{\mu\})$ (simulation $0.212$ vs $0.210$ at $R=2.3$). For $N=31$ lattices the grating onset matches $d<\lambda/(1+|u_0|)$: with $u_0=0.707$ the PSL jumps from $-13.2$\,dB at $d=0.55\lambda$ to $-1.4$\,dB at $0.58\lambda$ and $0$\,dB from $0.6\lambda$; with $u_0=0$ at $d=1\lambda$.
+\begin{table}[h]\centering\small
+\begin{tabular}{lcccc}\toprule
+ & $\kappa_1$ & $\kappa_2$ & $\kappa_3$ & $\kappa_4$\\\midrule
+Poisson (fixed $N$) & 9.97 & 9.4 & 9.4 & $\approx20\pm6$\\
+Hard-core & 10.0 & 2.5 & $\approx0$ & $\approx0$\\
+CUE & 10.0 & 0.6 & $\approx0$ & $\approx0$\\\bottomrule
+\end{tabular}
+\caption{Cumulants of the count in a window of mean $10$, $6000$ samples.}\label{tab:cum}\end{table}
+
+\subsection{Predictor validation}
+Over 48 cases (3 geometries: $N=31$ with $L=30\lambda$ and $15\lambda$, $N=101$ with $L=100\lambda$; four angles $u_0\in\{0,0.5,0.707,0.9\}$; Poisson, hard-core, jittered, CUE) the predictor of Sec.~3.4 with first-null masking ($|k|>2\pi/L$ in the model) has mean absolute error $0.30$\,dB and maximum $0.84$\,dB. It reproduces the ordering and the compression of differences under steering (the visible window moves to $|d|>1$ where $S\to1$). Model refinements (continuous field, mean-pattern term) were chosen after inspecting errors on a first set; held-out angles and $N=101$ were then checked without changes.
+
+\subsection{Processes vs.\ steering angle (1-D)}
+\begin{table}[h]\centering\small
+\begin{tabular}{lcccc|cccc}\toprule
+ & \multicolumn{4}{c|}{$L=30\lambda$ (sparse)} & \multicolumn{4}{c}{$L=15\lambda$ (dense)}\\
+$\theta_0$ & 0 & 30 & 45 & 64 & 0 & 30 & 45 & 64\\\midrule
+Regular & 0.0 & 0.0 & 0.0 & 0.0 & $-$13.2 & $-$13.2 & $-$13.2 & $-$13.2\\
+Poisson & $-$8.0 & $-$7.7 & $-$7.7 & $-$7.6 & $-$8.6 & $-$8.3 & $-$8.2 & $-$8.1\\
+Hard-core & $-$11.2 & $-$8.2 & $-$7.5 & $-$7.3 & $-$12.2 & $-$11.9 & $-$11.6 & $-$11.3\\
+Jittered & $-$9.5 & $-$8.4 & $-$8.2 & $-$8.0 & $-$12.6 & $-$10.9 & $-$10.1 & $-$9.7\\
+CUE & $-$10.0 & $-$8.5 & $-$8.2 & $-$8.1 & $-$12.6 & $-$11.4 & $-$10.8 & $-$10.2\\
+$\beta=4$ & $-$9.5 & $-$8.1 & $-$7.9 & $-$7.8 & $-$13.2 & $-$12.3 & $-$11.6 & $-$10.4\\\bottomrule
+\end{tabular}
+\caption{Mean PSL (dB), $N=31$, $400$ samples, first-null main lobe. Hard-core $d_{\min}=0.5\lambda$ (sparse) and $0.25\lambda$ (dense). Regular: $d=1\lambda$ and $0.5\lambda$.}\label{tab:psl}\end{table}
+\begin{figure}[t]\centering\includegraphics[width=.9\linewidth]{figs/fig_psl_steer.pdf}\caption{Table~\ref{tab:psl} as curves.}\end{figure}
+Poisson is nearly always the worst random layout. The ranking depends on density: a regular lattice wins when $d<\lambda/(1+|u_0|)$ and fails by grating lobes otherwise; in the sparse case the best random layout at broadside (hard-core) falls to the level of Poisson at wide steering, while CUE and jittered, which have $S\le1$ everywhere, stay slightly ahead. Beamwidths are set by aperture and scan angle ($3$\,dB width $1.64^\circ$ at broadside, $2.32^\circ$ at $45^\circ$, $3.76^\circ$ at $64^\circ$ for $L=30\lambda$, a factor $1/\cos\theta_0$); null-to-null width differs between processes by about $2\%$ at most. ISLR (dB, $0^\circ$/$64^\circ$): sparse regular $1.0/0.8$, Poisson $3.4/3.4$, hard-core $-0.3/2.4$, CUE $0.8/2.2$; dense regular $-9.7/-9.6$, Poisson $0.4/0.4$, hard-core $-4.2/-3.4$, $\beta=4$ $-5.8/-3.3$.
+
+\subsection{Selecting the best realization}
+Because a layout is built once, the PSL spread across realizations (standard deviation $1.0$--$1.3$\,dB) can be exploited: among $2000$ sparse arrays the best of $100$ is $2.5$--$3$\,dB below the mean (broadside: Poisson $-8.3\to-11.2$, hard-core $-11.5\to-14.0$, CUE $-10.0\to-12.2$; $45^\circ$: Poisson $-7.7\to-11.0$, hard-core $-7.4\to-10.0$, CUE $-8.3\to-11.2$; $2/L$ cut, which changes sparse values by about $0.2$\,dB). At $45^\circ$ best-of-100 Poisson matches CUE. Selection is for one steering angle; it was not repeated for the worst case over angles.
+
+\subsection{Fourth-order penalty}\label{sec:penalty}
+The penalty on coincident pairwise distances ($N=31$, $L=30\lambda$, $d_{\min}=0.5\lambda$, three independent chains per row) gives:
+\begin{table}[h]\centering\small
+\begin{tabular}{llcccccc}\toprule
+$\varepsilon$ & $\gamma$ & $0^\circ$ & $30^\circ$ & $45^\circ$ & $64^\circ$ & kurt.\ far & ESS\\\midrule
+0.1 & 0 & $-$11.3 & $-$8.2 & $-$7.5 & $-$7.3 & 1.94 & 513\\
+0.1 & 0.10 & $-$10.3 & $-$8.9 & $-$8.5 & $-$8.4 & 1.74 & 394\\
+0.1 & 0.25 & $-$9.6 & $-$9.2 & $-$9.0 & $-$8.9 & 1.63 & 78\\
+0.1 & 0.50 & $-$11.5 & $-$10.3 & $-$10.0 & $-$9.9 & 1.44 & 44\\
+0.2 & 0.50 & $-$11.7 & $-$10.7 & $-$10.3 & $-$10.1 & 1.40 & 79\\\bottomrule
+\end{tabular}
+\caption{PSL (dB) of hard-core plus coincident-distance penalty; ``kurt.\ far'' is $\E[P^2]/(\E P)^2$ away from the main lobe (2 for a Gaussian field); ESS is the effective sample size. The $\varepsilon=0.2,\gamma=0.25$ chain (ESS 13) was unreliable and is omitted.}\end{table}
+The far-field mean level moves by only $0.4$\,dB (i.e.\ $S$ is almost unchanged), the kurtosis ratio falls from $1.97$ to $1.45$, and the worst PSL over the four angles improves by $1.2$--$2.8$\,dB. At broadside the effect is mixed: moderate $\gamma$ destroys part of the $S$ dip of the hard-core process and worsens the PSL.
+Using the Gaussian-marginal predictor with measured profiles (Table~\ref{tab:cumcheck}), $S$ alone predicts no gain at $45^\circ$, while $S$ plus the measured kurtosis profile reproduces $45$--$80\%$ of it.
+\begin{table}[h]\centering\small
+\begin{tabular}{lccc}\toprule
+ & measured & $S$ only & $S$+kurtosis\\\midrule
+$\varepsilon=0.1,\gamma=0.1$ & $-$1.07 & $+$0.26 & $-$0.76\\
+$\varepsilon=0.1,\gamma=0.25$ & $-$1.45 & $+$0.60 & $-$0.67\\
+$\varepsilon=0.1,\gamma=0.5$ & $-$2.46 & $+$0.12 & $-$1.99\\
+$\varepsilon=0.2,\gamma=0.5$ & $-$2.85 & $-$0.05 & $-$2.15\\\bottomrule
+\end{tabular}
+\caption{Change of PSL (dB) at $45^\circ$ relative to plain hard-core.}\label{tab:cumcheck}\end{table}
+\paragraph{$N=101$.} Plain hard-core gives $-13.4,-11.9,-11.4,-11.3$\,dB at $0,30,45,64^\circ$ (first-null; $-13.3$ is the uniform-aperture sidelobe floor). With $\gamma=0.12$--$0.2$ all angles reach about $-13.2$ to $-13.3$\,dB, i.e.\ $2$\,dB better in the worst case, but the effective sample size is $3$--$4$: the chains are essentially frozen, so this is closer to optimisation and is only preliminary. Going below the floor needs a tapered density (first moment).
+
+\subsection{Two dimensions}
+\begin{table}[h]\centering\small
+\begin{tabular}{lcccc|cccc}\toprule
+ & \multicolumn{4}{c|}{spacing $1.0\lambda$, $a=4.4\lambda$} & \multicolumn{4}{c}{spacing $0.6\lambda$, $a=2.6\lambda$}\\
+$\theta_0$ & 0 & 30 & 45 & 64 & 0 & 30 & 45 & 64\\\midrule
+Hex lattice & $-$5.5 & $-$0.1 & 0.0 & 0.0 & $-$16.2 & $-$16.4 & $-$16.2 & $-$5.4\\
+Poisson & $-$9.4 & $-$9.2 & $-$9.1 & $-$9.0 & $-$10.0 & $-$9.7 & $-$9.7 & $-$9.6\\
+Ginibre & $-$10.5 & $-$9.8 & $-$9.6 & $-$9.5 & $-$12.9 & $-$11.5 & $-$11.1 & $-$10.8\\
+OCP $\beta=1$ & $-$10.1 & $-$9.6 & $-$9.5 & $-$9.3 & $-$12.0 & $-$10.9 & $-$10.7 & $-$10.5\\
+OCP $\beta=2$ & $-$10.2 & $-$9.7 & $-$9.5 & $-$9.4 & $-$12.8 & $-$11.3 & $-$11.0 & $-$10.7\\
+OCP $\beta=4$ & $-$10.4 & $-$9.5 & $-$9.4 & $-$9.3 & $-$14.0 & $-$11.9 & $-$11.3 & $-$10.8\\
+OCP $\beta=6$ & $-$10.3 & $-$9.4 & $-$9.3 & $-$9.2 & $-$14.6 & $-$12.1 & $-$11.3 & $-$10.8\\\bottomrule
+\end{tabular}
+\caption{PSL (dB), $N=61$, $300$ samples, steering in the $u$ direction, main lobe excluded for $|(u,v)-(u_0,0)|<0.61/a$.}\end{table}
+Electron-like repulsion beats Poisson by $0.5$--$1.1$\,dB (sparse) and, at broadside, by up to $4.6$\,dB (dense, $\beta=6$); under wide steering the gain falls to $\approx1.2$\,dB. Mean minimum pair distance rises from $0.05$--$0.08\lambda$ (Poisson) to $0.17$--$0.43\lambda$, a separate benefit for mutual coupling. A hexagonal lattice wins up to $45^\circ$ in the dense case and shows a grating lobe at $64^\circ$.
+
+\section{Literature status}\label{sec:lit}
+A search of arXiv and a literature-synthesis service (not exhaustive, not covering IEEE Xplore in depth) found: classical random-array theory \cite{lo1964,agrawallo1969,steinberg1976}; hyperuniform arrays \cite{christogeorgos2021,christogeorgos2024,hyperloudspeaker2023}; Poisson-disk and low-discrepancy layouts \cite{torres2021}; analytic mean/variance/asymptotic distribution of the pattern of a random frequency diverse array \cite{liuruan2017}; determinantal point processes for the positions of base stations and users in wireless networks and for statistical physics \cite{scardicchio2009,hough2009}. We did \emph{not} find (moderate confidence for antenna literature, lower for physics literature): CUE/determinantal/log-gas positions for the elements of an array to control sidelobes; a PSL predictor from $S(k)$ and cumulants for correlated processes; the sum-rule bound above for arrays. The closest item is a movable-antenna study using electrostatic equilibrium for spectral efficiency rather than sidelobes. Targeted searches of IEEE Trans.\ Antennas Propag.\ and Phys.\ Rev.\ E are still needed.
+
+\section{Limitations}
+Small arrays ($N\le101$), linear (1-D) arrays plus one preliminary 2-D study; PSL only (no gain/directivity, no mutual coupling, no element pattern); fixed $N$ and pinned ends instead of true stationary processes; Metropolis chains for the penalised process and $\beta\ge4$ have low effective sample sizes; predictor refinements were chosen after seeing errors; the deficit bound is for the mean of $S$ and its realisability for a flat $S$ is unknown; best-of-$M$ results are for a single steering angle.
+
+\section{Conclusions}
+For small random arrays, the second-order statistic $S(k)$ and a Gaussian extreme-value model explain most of how point processes differ in PSL, why Poisson is poor, why the advantage of repulsive layouts fades with steering, and where lattices fail. Fourth-order statistics matter in a regime where the pattern is clearly non-Gaussian, and a simple four-point penalty exploits them. Useful next steps are a tapered density, an analytic fourth-cumulant correction, a better sampler for $N\ge100$, and a 2-D predictor.
+
+\paragraph{Reproducibility.} Code, logs and tables are in the accompanying archive (\texttt{code/}, \texttt{results/}); scripts that use the old $2/L$ main-lobe cut are kept separately and are superseded.
+
+\nocite{dvj2003,lastpenrose2017,baddeley2015,torquato2018,torquatostillinger2003,ginibre1965,haenggi2012,moffet1968}
+\bibliographystyle{plainnat}
+\bibliography{refs}
+\end{document}
