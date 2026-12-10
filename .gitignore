@@ -1,0 +1,40 @@
+.idea/
+
+# Python cache files and generated files
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+*.so
+.Python
+
+# LaTeX generated files
+*.aux
+*.out
+*.log
+*.toc
+*.fls
+*.lof
+*.loa
+*.idx
+*.ind
+*.bbl
+*.blg
+*.synctex.gz
+*.fdb_latexmk
+*.vlog
+main**.pdf
+
+# VS Code and other IDE files
+.vscode/
+.vscode-test/
+vscode-user-data/
+
+# Editor swap files
+*~
+*.swp
+*.swo
+
+# Lean specific files
+*.olean
+hax/

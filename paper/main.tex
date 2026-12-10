@@ -1,0 +1,193 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsfonts,bm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\newcommand{\todo}[1]{{\color{red}[\textbf{TODO:} #1]}}
+\newcommand{\verify}[1]{{\color{orange!80!black}[\textbf{VERIFY:} #1]}}
+\newcommand{\Nb}{N_{\mathrm B}}
+\newcommand{\Ns}{N_{\mathrm S}}
+\newcommand{\etaI}{\eta_{\mathrm I}}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\diag}{diag}
+
+\title{\textbf{How Much Quantum-Illumination Advantage Survives an RIS in the Loop?}\\[2pt]
+\large Time--bandwidth limits from squint-limited and phase-quantized surfaces\\[2pt]
+\normalsize Working draft --- not a finished paper}
+\author{}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Quantum illumination (QI) offers up to a factor-of-four (6\,dB) larger error exponent than coherent-state radar of the same energy, but only when many low-brightness signal--idler mode pairs are used.
+A reconfigurable intelligent surface (RIS) can make a non-line-of-sight target visible, yet it is a frequency-dependent, phase-quantized reflector.
+We treat the RIS as part of a Gaussian bosonic channel and compute the quantum Chernoff bound (QCB) of QI and of an optimally allocated coherent-state radar under the same energy budget.
+In a first numerical study (thermal noise of $625$ photons per mode, two-way transmissivity $\kappa_0=0.05$), the advantage of an ideal true-time-delay RIS grows from $4.1$\,dB at a $1$\,ms dwell to about $6$\,dB at $1$\,s.
+A narrowband (squint-limited) RIS removes almost all of it at $1$\,ms ($0.3$\,dB) but recovers most of it at $0.1$--$1$\,s ($4.9$--$5.6$\,dB); $1$-bit phase quantization behaves similarly.
+\emph{These are preliminary simulation results under an optimal-receiver bound and a simplified RIS model; no hardware, clutter, or receiver implementation is included.}
+\end{abstract}
+
+\paragraph{Status note (read first).}
+Orange items need verification against the original source; red items are open work.
+The novelty statement rests on a literature search of limited coverage (Section~\ref{sec:novelty}) and must be re-checked manually before any claim is made.
+
+%--------------------------------------------------------------
+\section{Motivation and question}
+%--------------------------------------------------------------
+Quantum illumination sends one half of an entangled pair (signal) toward a region with a weakly reflecting target and keeps the other half (idler); the joint measurement of return and idler detects the target even though the entanglement is destroyed by loss and thermal noise \cite{lloyd2008,tan2008}.
+With Gaussian two-mode squeezed vacuum (TMSV) states, the error exponent is up to four times (6\,dB) that of a coherent-state transmitter of equal energy when the signal brightness $\Ns\ll1$ and the background $\Nb\gg1$ \cite{tan2008,nair2020}.
+The bound is reached asymptotically in the number $M$ of independent mode pairs, i.e.\ in the time--bandwidth product $M=BT$; microwave sources with wide bandwidth have therefore been pursued \cite{barzanjeh2015,livreri2021jtwpa,alocco2026}, and a first microwave experiment has demonstrated an advantage \cite{assouly2023}.
+
+An RIS is the standard way to reach targets without a line of sight \cite{aubry2021,buzzi2022,zhang2022metaradar}.
+Real surfaces, however, have a finite-bit phase alphabet and a frequency response that squints away from the design frequency \cite{yasmeen2026,li2025tutorial}.
+\emph{Question:} for a fixed energy budget, how do dwell time $T$, RIS bandwidth, and phase resolution decide how much of the 6\,dB QI advantage survives?
+
+%--------------------------------------------------------------
+\section{Model}
+%--------------------------------------------------------------
+\subsection{Hypotheses and states}
+Each of $M$ independent mode pairs is described by the Gaussian-state hypothesis test of \cite{tan2008}.
+Under $H_0$ (no target) the return mode is thermal with $\Nb$ photons and the idler is untouched; under $H_1$ the return is a $\kappa$-attenuated signal plus thermal noise such that the total noise photon number is $\Nb$.
+Covariance matrices (vacuum $=\bm I$, mode order idler, return):
+\begin{align}
+  \bm V_0 &= \diag\!\big[(2\etaI\Ns{+}1)\bm I_2,\ (2\Nb{+}1)\bm I_2\big],\\
+  \bm V_1 &= \begin{bmatrix}(2\etaI\Ns{+}1)\bm I_2 & c\,\bm Z\\ c\,\bm Z & (2(\kappa\Ns{+}\Nb){+}1)\bm I_2\end{bmatrix},\qquad
+  c=2\sqrt{\kappa\,\etaI\,\Ns(\Ns{+}1)},
+\end{align}
+with $\bm Z=\diag(1,-1)$ and idler storage efficiency $\etaI$.
+The coherent-state transmitter with $\Ns$ photons per mode gives a thermal state with mean $0$ under $H_0$ and a displaced thermal state (mean photon number $\kappa\Ns$ in the displacement) under $H_1$.
+
+\subsection{Quantum Chernoff bound}
+The error exponent per mode is $\xi=-\ln\min_{0\le s\le1}Q_s$ with $Q_s=\tr(\rho_0^s\rho_1^{1-s})$ \cite{audenaert2007}.
+For zero-mean Gaussian states, with symplectic eigenvalues $\nu_j$, define $Z_s(\nu)=\big[(\tfrac{\nu+1}{2})^s-(\tfrac{\nu-1}{2})^s\big]^{-1}$ and $\nu(s)=1+2/\big[(\tfrac{\nu+1}{\nu-1})^s-1\big]$.
+The state $\rho^s/\tr\rho^s$ is Gaussian with the same symplectic frame and eigenvalues $\nu_j(s)$, which gives
+\begin{equation}
+  Q_s=\frac{\prod_j Z_s(\nu^{(0)}_j)\,\prod_j Z_{1-s}(\nu^{(1)}_j)}{\sqrt{\det\!\big[(\bm V_{0,s}+\bm V_{1,1-s})/2\big]}},
+  \label{eq:Qs}
+\end{equation}
+where $\bm V_{i,s}$ is the covariance of $\rho_i^s/\tr\rho_i^s$ (cf.\ the computable bounds of \cite{pirandola2008}).
+For the coherent transmitter, with $\nu=2\Nb+1$, $\nu_s=\nu(s)$,
+\begin{equation}
+  Q_s^{\mathrm{CS}}=\frac{Z_s(\nu)Z_{1-s}(\nu)}{(\nu_s+\nu_{1-s})/2}\exp\!\Big[-\frac{2\kappa\Ns}{\nu_s+\nu_{1-s}}\Big].
+\end{equation}
+\textbf{Validation performed.} (i) The coherent-state formula agrees with a brute-force Fock-space evaluation to $10^{-14}$; (ii) \eqref{eq:Qs} reproduces the closed form for a pure TMSV against a product thermal state; (iii) for $\Ns\ll1,\Nb\gg1$ the QI/coherent exponent ratio is $\approx3.7$--$4$, matching the $6$\,dB result of \cite{tan2008}.
+
+\subsection{RIS in the link}
+With the signal passing the RIS twice (monostatic, co-located transmit/receive), $\kappa(f)=\kappa_0\,G(f)^2$, where $G(f)$ is the array-factor power gain normalized to the ideal gain at the design frequency $f_0$.
+For $N$ elements at $\lambda_0/2$ spacing and path-difference parameter $\Delta s$,
+\begin{equation}
+  G(f)=\Big|\frac1N\sum_{n}e^{\,j\left(\pi\frac{f-f_0}{f_0}\Delta s\,n+\epsilon_n\right)}\Big|^2 ,
+\end{equation}
+where $\epsilon_n$ is the phase-quantization error at $f_0$.
+Three surfaces are compared: \emph{ideal true-time-delay} (TTD, no squint), \emph{TTD sub-arrays} (groups of $8$ elements share a phase), and \emph{narrowband} (single phase per element, full squint).
+Quantization uses $b\in\{1,2\}$ bits with a fixed random target-phase pattern.
+We set $N=64$, $\Delta s=0.985$, $f_0=10$\,GHz.
+
+\subsection{Energy budget and the two transmitters}
+We ask for the smallest total energy $E$ that reaches a total exponent $M\bar\xi=7$ (error probability $\sim10^{-3}$).
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+  \item \textbf{QI:} $M=B_{\rm used}T$ modes spread uniformly over a sub-band $B_{\rm used}\le B_{\rm RIS}$ (chosen to minimize $E$), $\Ns=E/M$ per mode.
+  \item \textbf{Coherent-state radar (baseline):} its exponent is linear in energy, so it can place \emph{all} energy on the centre tone; its requirement is therefore independent of RIS bandwidth: $E_{\rm CS}=$ energy at $\kappa_0G(f_0)^2$.
+\end{itemize}
+The reported \emph{advantage} is $10\log_{10}(E_{\rm CS}/E_{\rm QI})$.
+\textbf{Practical receiver (heuristic, assumption):} we also report the case in which the QI exponent is halved, as for practical receivers in the $\Ns\ll1,\Nb\gg1$ regime \cite{guha2009}; this is not a derived result for finite brightness \todo{replace with the actual phase-conjugate / parametric-amplifier receiver statistics}.
+
+%--------------------------------------------------------------
+\section{Preliminary results}
+%--------------------------------------------------------------
+Parameters: $\Nb=625$ ($10$\,GHz, $300$\,K), $\kappa_0=0.05$, $B_{\rm RIS}\le2$\,GHz, $\etaI=1$ unless stated. Numbers are from \texttt{exp3\_results.json}.
+
+\begin{table}[h]
+\centering
+\caption{Energy advantage of QI over the best coherent-state radar [dB]; in parentheses the practical-receiver heuristic.}
+\label{tab:adv}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{RIS} & $T=1$\,ms & $T=0.1$\,s & $T=1$\,s\\
+\midrule
+Ideal TTD            & $4.05\ (0.22)$ & $5.83\ (2.75)$ & $5.96\ (2.93)$\\
+TTD sub-arrays (8)   & $2.75\ (-1.23)$ & $5.54\ (2.36)$ & $5.83\ (2.75)$\\
+Narrowband (squint)  & $0.31\ (-2.92)$ & $4.89\ (1.49)$ & $5.58\ (2.42)$\\
+Ideal TTD, 2-bit     & $3.51\ (-0.45)$ & $5.78\ (2.67)$ & $5.94\ (2.90)$\\
+Ideal TTD, 1-bit     & $1.82\ (-1.98)$ & $5.58\ (2.38)$ & $5.88\ (2.81)$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Total photons needed for exponent 7 ($\Nb=625$, $\etaI=1$).}
+\label{tab:energy}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & $T=1$\,ms & $T=0.1$\,s & $T=1$\,s\\
+\midrule
+Coherent-state radar & $3.50\times10^{5}$ & $3.50\times10^{5}$ & $3.50\times10^{5}$\\
+QI, ideal TTD        & $1.38\times10^{5}$ & $9.14\times10^{4}$ & $8.88\times10^{4}$\\
+QI, narrowband       & $3.26\times10^{5}$ & $1.14\times10^{5}$ & $9.69\times10^{4}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figures/qi_ris_results_v2.png}
+\caption{Advantage versus dwell time for five RIS types; left: optimal receiver, right: practical-receiver heuristic.}
+\end{figure}
+
+\paragraph{Observations.}
+(i) The advantage is governed by the number of usable modes $M$, not by the RIS alone: at long dwell, even a $\sim60$--$100$\,MHz usable band suffices.
+(ii) At $T=1$\,ms the narrowband surface leaves almost no advantage ($0.3$\,dB), and $1$-bit quantization costs about $2.2$\,dB relative to ideal TTD, more than its direct loss would suggest because the extra photons push $\Ns$ out of the low-brightness regime.
+(iii) A lossy idler memory ($\etaI=0.7$) reduces the advantage by about $1.5$\,dB (e.g.\ $5.83\to4.28$\,dB at $T=0.1$\,s for ideal TTD; narrowband $4.89\to3.36$\,dB).
+(iv) With the halved-exponent heuristic the advantage drops by about $3$\,dB and is negative for short dwell with a narrowband surface.
+
+%--------------------------------------------------------------
+\section{Novelty assessment}
+\label{sec:novelty}
+%--------------------------------------------------------------
+\paragraph{What was searched.}
+Consensus (one agent run over a ca.\ $40{,}000$-paper retrieval, $20$ papers included), SciSpace (five queries), alphaXiv (three queries plus full-text reading of selected papers), and one extended web search, all in December 2026.
+Queries covered QI or quantum radar with RIS/IRS/metasurfaces, the effect of lossy/dispersive/quantized reflectors on the QI exponent, entangled microwaves on metasurfaces, quantum ISAC with RIS, and BD-RIS/SIM in quantum sensing.
+
+\paragraph{What was found.}
+No paper was found that places a QI source and an RIS in one link budget, computes a quantum Chernoff exponent with an RIS in the channel, or applies BD-RIS/SIM to a quantum-sensing task.
+The relevant literatures are separate: classical RIS radar and ISAC \cite{aubry2021,buzzi2022,zhang2022metaradar,esmaeilbeig2024,niu2024,wang2024bddfrc,tishchenko2025}, and QI theory and experiments \cite{lloyd2008,tan2008,nair2020,barzanjeh2020,assouly2023,karsa2024}.
+
+\paragraph{Closest works and what they pre-empt.}
+\begin{itemize}[leftmargin=*,itemsep=3pt]
+  \item \cite{shiraiwa2026}: with an unknown return phase and independent identical measurements, QI loses its advantage and coherent light with heterodyne detection saturates the bound. \textbf{This is the most important constraint on our model, which assumes a known phase and an optimal collective receiver.}
+  \item \cite{yasmeen2026}: closed-form RCS of phase-quantized RIS with grating lobes and measured beam squint (classical radar).
+  \item \cite{livreri2021jtwpa}: states that QI performance depends strongly on source bandwidth; hence the generic ``QI needs many modes'' statement is \emph{not} new.
+  \item \cite{buzzi2022}: RIS-aided radar with up to four echoes (direct and RIS paths), the classical template for a multi-echo QI model.
+  \item \cite{guo2025}: a quantum receiver for information retrieval from an RIS (communication, no entanglement); \cite{chehimi2024}: RIS-assisted entanglement distribution; \cite{fedorov2022cloak}: phase shifts in QI.
+\end{itemize}
+
+\paragraph{Not covered (so absence is not established).}
+Google Scholar and IEEE Xplore full text; conferences (e.g.\ RadarConf, ICC, ICASSP); alternative terminology (``smart reflector'', ``reflectarray'', ``quantum target detection'' with metasurfaces); patents; non-English literature; and arXiv postings from the last weeks. \todo{run manual searches and set alerts}.
+
+\paragraph{Honest assessment.}
+The combination (RIS bandwidth/quantization $\times$ dwell time $\times$ QI exponent) appears unexplored in the retrieved corpus, but the underlying calculation is a short extension of known results, so a reviewer may regard it as incremental unless it is strengthened as listed below.
+
+%--------------------------------------------------------------
+\section{Limitations and next steps}
+%--------------------------------------------------------------
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+  \item \textbf{Known phase, optimal receiver.} Add the unknown/quantized-phase case of \cite{shiraiwa2026}, and the actual phase-conjugate/parametric-amplifier receivers \cite{guha2009,barzanjeh2020}.
+  \item \textbf{RIS as a bosonic channel.} Include insertion-loss thermal noise, mutual coupling, and multi-echo (direct plus RIS) clutter \cite{buzzi2022}; the present $\kappa(f)=\kappa_0G^2$ is a simplification.
+  \item \textbf{Allocation.} Only uniform allocation over a sub-band was optimized; non-uniform allocation may help.
+  \item \textbf{Scale.} $M\sim10^{8}$--$10^{9}$ mode pairs and idler storage are demanding; the bound is not an architecture.
+  \item \textbf{Model dimension.} $1$-D array factor; no BD-RIS or SIM operator yet (the model supports a drop-in $\bm\Omega$).
+  \item \textbf{Fixed parameters.} Single $\kappa_0$, $\Delta s$, $N$; no sweep over $N_{\rm B}$ other than $30$ and $625$.
+\end{itemize}
+
+\bibliographystyle{unsrt}
+\bibliography{refs}
+
+\end{document}

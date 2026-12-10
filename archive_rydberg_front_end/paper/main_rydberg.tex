@@ -1,0 +1,203 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsfonts,bm}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+% ---------- helpers ----------
+\newcommand{\todo}[1]{{\color{red}[\textbf{TODO:} #1]}}
+\newcommand{\verify}[1]{{\color{orange!80!black}[\textbf{VERIFY:} #1]}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\R}{\mathbb{R}}
+\renewcommand{\Re}{\operatorname{Re}}
+\renewcommand{\Im}{\operatorname{Im}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\CRB}{\mathrm{CRB}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\T}{\mathsf{T}}
+\newcommand{\Hm}{\mathsf{H}}
+
+\title{\textbf{Wave-Domain Front Ends for Rydberg Atomic Receivers:\\
+RIS, BD-RIS, or SIM for Direction-of-Arrival Estimation?}\\[2pt]
+\large Working draft of the idea (not a finished paper)}
+\author{}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Rydberg atomic receivers (RAREs) reach extreme RF sensitivity but read out a single real-valued, phase-referenced quantity per vapor cell, so direction-of-arrival (DoA) estimation normally needs several cells or a fixed RF lens.
+We propose to place a \emph{programmable wave-domain front end} between the incident field and a few vapor cells, and to design it end to end for a RARE-specific Cram\'er--Rao bound (CRB).
+We compare three front-end families that differ in how much they can mix the incident field: a diagonal reconfigurable intelligent surface (RIS), a beyond-diagonal RIS (BD-RIS), and a multilayer stacked intelligent metasurface (SIM).
+The problem is distinguished from prior wave-computing work by the receiver physics: a linearized, LO-referenced, real-domain readout, a bounded linear range of the electromagnetically-induced-transparency (EIT) response, and quadrature leakage.
+\emph{This draft states the model, the optimization problem and the hypotheses to be tested; no numerical results are claimed.}
+\end{abstract}
+
+\paragraph{Note to the author.}
+Items in \textcolor{orange!80!black}{orange} come from search snippets and must be checked against the original papers.
+Items in \textcolor{red}{red} are open work.
+The novelty statement is based on a limited literature search (SciSpace, alphaXiv; abstracts and partial full text) and may be out of date.
+
+%--------------------------------------------------------------
+\section{Motivation and idea}
+%--------------------------------------------------------------
+A vapor cell converts an RF field into an optical readout with very high sensitivity \cite{sedlacek2012,jing2020}, and RAREs are now studied intensively as wireless receivers \cite{xiang2026survey,chen2025ryDAR}.
+In the strong-reference regime the readout is magnitude-only and, after linearization around the local-oscillator (LO) operating point, becomes a \emph{real-valued} projection of the incident field onto the LO phase \cite{zhang2026crbrate,jeon2026fris}.
+One cell therefore yields one real measurement per snapshot, which is too little to estimate a DoA from an unknown complex amplitude.
+
+Existing remedies are (i) arrays of cells \cite{zhang2026crbrate}, (ii) a fixed RF lens in front of the cell \cite{quantumprobe2026}, (iii) LO-dressed single-cell beamforming \cite{cui2026aperture}, and (iv) RIS placed in the \emph{propagation environment} to help ISAC or localization \cite{jeon2026aris,jeon2026kris,jeon2026fris,jiang2026leo}.
+Our proposal is different: a programmable surface acts as a \emph{front end that computes}, directly in front of the cell(s), and is trained for the receiver's own CRB.
+
+\textbf{Closest methodological work.}
+Goal-oriented training of RIS, BD-RIS and SIM with intensity-only readout for DoA is reported in \cite{kalfa2026goal} \verify{check whether any Rydberg or quantum receiver appears in the full text}.
+The present idea keeps that comparison but replaces the generic power detector by a RARE readout model.
+
+\textbf{Contributions to be demonstrated} \todo{confirm each with simulation}:
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item A unified model of RIS / BD-RIS / SIM front ends feeding $K$ vapor cells with a linearized RARE readout.
+  \item A closed-form CRB for DoA under this readout, including time-multiplexed front-end configurations.
+  \item Front-end design under RARE-specific constraints: bounded EIT linear range, interference nulling, quantized phases, insertion loss.
+  \item A comparison of the three front-end families against: fixed lens, cell arrays, and single-cell quantum aperture.
+\end{enumerate}
+
+%--------------------------------------------------------------
+\section{System model}
+%--------------------------------------------------------------
+\subsection{Incident field}
+A narrowband plane wave arrives from angle $\theta\in\Theta$ on an aperture with $N$ elements:
+\begin{equation}
+  \bm{x}(\theta) = \bm{a}(\theta)\, s,\qquad
+  [\bm{a}(\theta)]_n = e^{\,j\frac{2\pi}{\lambda} d_n \sin\theta},
+\end{equation}
+where $s\in\C$ is an unknown complex amplitude.
+The 2-D case $(\theta,\varphi)$ follows by replacing $\bm a(\theta)$.
+
+\subsection{Front-end family}
+The field reaching the $K$ vapor cells is $\bm{E}(\theta)=\bm{G}(\mathcal F)\,\bm a(\theta)\,s$ with
+\begin{equation}
+  \bm G(\mathcal F)=\bm H\,\bm\Omega(\mathcal F),\qquad \bm H\in\C^{K\times N},
+\end{equation}
+where $\bm H$ is the (fixed) propagation from the surface to the cells and $\bm\Omega$ is the programmable operator:
+\begin{align}
+  \text{RIS:}\quad & \bm\Omega=\diag\!\big(\beta e^{j\phi_1},\dots,\beta e^{j\phi_N}\big), \\
+  \text{BD-RIS:}\quad & \bm\Omega=\bm T,\ \ \bm T=\bm T^{\T},\ \ \bm T^{\Hm}\bm T=\bm I
+  \ \ (\text{lossless, reciprocal, fully connected}),\\
+  \text{SIM:}\quad & \bm\Omega=\bm W_{L}\bm\Phi_{L}\bm W_{L-1}\cdots\bm W_{2}\bm\Phi_{1},
+  \ \ \bm\Phi_\ell=\diag\!\big(\beta_\ell e^{j\phi_{\ell,1}},\dots,\beta_\ell e^{j\phi_{\ell,N}}\big).
+\end{align}
+Here $\bm W_\ell$ is inter-layer propagation and $\beta,\beta_\ell\le1$ model insertion loss.
+Any symmetric unitary matrix can be written as $\bm T=\bm U\bm U^{\T}$ with $\bm U$ unitary, which gives a convenient manifold parameterization for BD-RIS.
+Physics-consistent BD-RIS models with mutual coupling are available \cite{shen2022bdris,wu2025bdphys}, and multiport models for SIM are discussed in \cite{simmultiport2026}; the above is the lossless, coupling-free baseline \todo{upgrade to multiport model}.
+For SIM background see \cite{an2023sim}.
+
+\subsection{RARE readout}
+For cell $k$ with LO phase $\psi_k$ and strong reference, the linearized readout is
+\begin{equation}
+  y_k=\kappa\,\Re\!\big\{e^{-j\psi_k}\,\bm g_k^{\T}\bm a(\theta)\,s\big\}+w_k,\qquad w_k\sim\mathcal N(0,\sigma^2),
+  \label{eq:readout}
+\end{equation}
+where $\bm g_k^{\T}$ is the $k$th row of $\bm G(\mathcal F)$, $\kappa$ is the quantum transconductance, and $\sigma^2$ lumps photon-shot, atom-projection and thermal noise, following the structure in \cite{zhang2026crbrate}.
+Equation \eqref{eq:readout} neglects the quadrature component; the residual \emph{quadrature leakage} after reference alignment is analysed in \cite{jeon2026fris} and should be added as a constraint or a noise term \todo{derive exact form}.
+
+\textbf{Bounded linear range.}
+The model holds only if the total field at each cell stays within the EIT linear window:
+\begin{equation}
+  E_{\min}\le \big|\bm g_k^{\T}\bm a(\theta)\,s\big|\le E_{\max},\qquad \forall k,\ \forall\theta\in\Theta.
+  \label{eq:range}
+\end{equation}
+Classical SIM/RIS design has no analogue of this constraint.
+
+\textbf{Time-multiplexed configurations.}
+If $s$ is constant over $Q$ slots, the front end can use $Q$ configurations $\{\mathcal F_q\}$, giving $KQ$ real measurements.
+This exploits reconfigurability and may let $K=1$ suffice \todo{test; requires slowly varying $s$}.
+
+%--------------------------------------------------------------
+\section{Estimation bound}
+%--------------------------------------------------------------
+Stack all $KQ$ readouts in $\bm y\in\R^{KQ}$ and let $\bm\xi=[\theta,\ \Re s,\ \Im s]^{\T}$.
+With the mean $\mu_{kq}(\bm\xi)=\kappa\Re\{e^{-j\psi_k}\bm g_{kq}^{\T}\bm a(\theta)s\}$ and Gaussian noise,
+\begin{equation}
+  \bm J(\mathcal F)=\frac{1}{\sigma^2}\bm D^{\T}\bm D,\qquad
+  [\bm D]_{(kq),:}=\frac{\partial\mu_{kq}}{\partial\bm\xi^{\T}},
+\end{equation}
+with, writing $h_{kq}=e^{-j\psi_k}\bm g_{kq}^{\T}$,
+\begin{align}
+  \frac{\partial\mu_{kq}}{\partial\theta}&=\kappa\Re\{h_{kq}\dot{\bm a}(\theta)s\},\\
+  \frac{\partial\mu_{kq}}{\partial \Re s}&=\kappa\Re\{h_{kq}\bm a(\theta)\},\qquad
+  \frac{\partial\mu_{kq}}{\partial \Im s}=-\kappa\Im\{h_{kq}\bm a(\theta)\}.
+\end{align}
+The CRB \cite{kay1993} on the DoA is
+\begin{equation}
+  \CRB_\theta(\mathcal F)=\big[\bm J(\mathcal F)^{-1}\big]_{\theta\theta},
+\end{equation}
+which is finite only if $\bm J$ is non-singular, i.e.\ if at least three independent real measurements exist ($KQ\ge3$).
+The CRB is local; over a wide $\Theta$ we also report RMSE of the maximum-likelihood estimator (and optionally a Ziv--Zakai bound) \todo{implement}.
+
+%--------------------------------------------------------------
+\section{Design problem}
+%--------------------------------------------------------------
+\begin{equation}
+\begin{aligned}
+  \min_{\mathcal F,\ \{\psi_k\}}\quad & \max_{\theta\in\Theta}\ \CRB_\theta(\mathcal F)
+  \quad\text{(or the average over }\Theta)\\
+  \text{s.t.}\quad & \text{front-end structure (RIS / BD-RIS / SIM)},\\
+  & \phi\in\{2\pi b/2^{B}\}\ \ (\text{$B$-bit phases}),\\
+  & \text{linear range } \eqref{eq:range},\\
+  & |\bm g_k^{\T}\bm a(\theta_I)|^2\le\epsilon\ \ (\text{null toward interferer }\theta_I).
+\end{aligned}
+\end{equation}
+\textbf{Approach.}
+Every quantity above is differentiable in the phases, so the front end can be trained like a physical neural network with the CRB as the loss, as done for intensity-only readout in \cite{kalfa2026goal}.
+Quantized phases use a straight-through estimator or projection after training; BD-RIS uses the $\bm T=\bm U\bm U^{\T}$ parameterization.
+A baseline is the \emph{operator-fitted} design (fit the front end to a DFT) to check whether direct CRB training helps for RARE readout as well.
+
+%--------------------------------------------------------------
+\section{Baselines and simulation plan}
+%--------------------------------------------------------------
+\begin{table}[h]
+\centering
+\caption{Planned comparison (all with the same RARE readout model).}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Scheme} & \textbf{Front end} & \textbf{Cells} \\
+\midrule
+Cell array & none (ULA of vapor cells) \cite{zhang2026crbrate} & $M$ \\
+Fixed lens & static RF lens \cite{quantumprobe2026} & $K$ \\
+Quantum aperture & LO-dressed single cell \cite{cui2026aperture} & 1 \\
+Intensity-only SIM & SIM + power detector \cite{kalfa2026goal} & $K$ (classical) \\
+\textbf{RIS / BD-RIS / SIM + RARE} & proposed & $K\ll M$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent\textbf{Starting parameters} (adjustable): carrier $3.5$--$10$\,GHz, $N\!\approx\!100$ elements at $\lambda/2$ spacing, $L\in\{2,\dots,6\}$ layers, $K\in\{1,2,4\}$, $B\in\{1,2,\infty\}$ bits, per-layer loss $0$--$1$\,dB, $Q\in\{1,2,4\}$.
+\textbf{Metrics:} RMSE vs.\ CRB, number of cells needed for a target RMSE, loss of CRB under the range constraint \eqref{eq:range}, and robustness to an interferer.
+
+%--------------------------------------------------------------
+\section{Hypotheses to test}
+%--------------------------------------------------------------
+\begin{description}[leftmargin=1.2em,itemsep=3pt]
+  \item[H1] With LO-referenced real-domain readout, a front end plus few cells approaches the coherent-array CRB, whereas intensity-only readout stays at a floor \cite{kalfa2026goal}.
+  \item[H2] Imposing the EIT range constraint \eqref{eq:range} changes the optimal front end noticeably compared with an unconstrained design.
+  \item[H3] BD-RIS wins for small $N$ and low loss; SIM wins for larger $N$ because it is not limited to symmetric operators.
+  \item[H4] Time-multiplexed configurations let $K=1$ reach performance close to $K>1$.
+\end{description}
+
+%--------------------------------------------------------------
+\section{Risks and limits}
+%--------------------------------------------------------------
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+  \item \textbf{Novelty risk.} The needed ingredients appear in \cite{kalfa2026goal} (method) and \cite{zhang2026crbrate} (receiver model); the combination may appear soon from other groups.
+  \item \textbf{Physical fidelity.} Near-field coupling between the surface output and the glass cell, and surface mutual coupling, are not captured by $\bm H$; a full-wave check is needed.
+  \item \textbf{Receiver model.} Eq.~\eqref{eq:readout} is a small-signal linearization; a Lindblad-based nonlinear model is needed for large signals and interference.
+  \item \textbf{Loss.} Every dB lost in the front end directly reduces the sensitivity advantage of the RARE.
+\end{itemize}
+
+\bibliographystyle{unsrt}
+\bibliography{refs_rydberg}
+
+\end{document}
