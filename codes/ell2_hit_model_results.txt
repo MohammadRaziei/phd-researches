@@ -1,0 +1,5 @@
+uniform fixed-size masks: observed success 0.51
+  tau=0.05: mean b=5.6  predicted success 0.72
+  tau=0.1: mean b=7.1  predicted success 0.65
+  tau=0.15: mean b=8.8  predicted success 0.59
+  tau=0.2: mean b=10.8  predicted success 0.52

@@ -1,0 +1,5 @@
+60 graphs x 20 masks, p=0.4 (mean of o_j over j is 0.40 for every scheme)
+scheme                    #j: o<.05  #j: o<.1  #j: o<.2  min_j o min_j E[o]
+uniform                        5.41      6.90     10.61    0.002      0.400
+coh exact mu2 eta=.5           0.02      0.08      1.33    0.184      0.316
+coh sumU4 eta=1                0.00      0.00      2.73    0.189      0.266

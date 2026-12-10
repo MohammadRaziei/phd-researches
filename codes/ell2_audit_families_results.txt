@@ -1,0 +1,5 @@
+family     T  E[hidden] pred. unif. obs. unif. obs. twin_full  forced/budget   (30 graphs x 4 masks; K=30, p=0.4)
+RGG     29.7       11.2        0.51       0.50           0.97           0.15
+BA       4.0        1.5        0.92       1.00           1.00           0.02
+ER       0.0        0.0        1.00       1.00           1.00           0.00
+WS       0.1        0.0        1.00       1.00           1.00           0.00

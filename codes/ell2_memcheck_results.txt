@@ -1,0 +1,27 @@
+# peak extra memory (MB), one fresh process per point, same method as memcheck.py (see ell2_memcheck.py); re-measured in the same session as the new columns
+# l2 score (S=100 in two sets of 50, M=0.6N) and twin audit:
+l2     N=  500 M=  300: peak extra        2 MB  (baseline 76 MB, 0s)
+l2     N= 1000 M=  600: peak extra        3 MB  (baseline 77 MB, 0s)
+l2     N= 2000 M= 1200: peak extra        5 MB  (baseline 81 MB, 2s)
+l2     N= 4000 M= 2400: peak extra       10 MB  (baseline 87 MB, 9s)
+l2     N= 8000 M= 4800: peak extra       17 MB  (baseline 100 MB, 46s)
+twin   N=16000 M= 9600: peak extra        2 MB  (baseline 127 MB, 0s)
+twin   N=  500 M=  300: peak extra        0 MB  (baseline 76 MB, 0s)
+twin   N= 1000 M=  600: peak extra        0 MB  (baseline 78 MB, 0s)
+twin   N= 2000 M= 1200: peak extra        0 MB  (baseline 81 MB, 0s)
+twin   N= 4000 M= 2400: peak extra        0 MB  (baseline 87 MB, 0s)
+twin   N= 8000 M= 4800: peak extra        1 MB  (baseline 100 MB, 0s)
+# reference stages re-run with memcheck2.py (design = stored moments, S=50; design_blk = blocked; recovery = band IMAT) and memcheck.py dense:
+design      N= 1000 M=  600: peak extra       14 MB  (baseline 78 MB, 0s)
+design_blk  N= 1000 M=  600: peak extra       13 MB  (baseline 78 MB, 1s)
+recovery    N= 1000 M=  600: peak extra        1 MB  (baseline 78 MB, 0s)
+design      N= 2000 M= 1200: peak extra       33 MB  (baseline 81 MB, 1s)
+design_blk  N= 2000 M= 1200: peak extra       29 MB  (baseline 81 MB, 4s)
+recovery    N= 2000 M= 1200: peak extra        2 MB  (baseline 81 MB, 1s)
+design      N= 4000 M= 2400: peak extra      107 MB  (baseline 87 MB, 6s)
+design_blk  N= 4000 M= 2400: peak extra       60 MB  (baseline 87 MB, 17s)
+recovery    N= 4000 M= 2400: peak extra        2 MB  (baseline 87 MB, 2s)
+dense    N= 1000 M=  600: peak extra       42 MB  (baseline 78 MB, 0s)
+dense    N= 2000 M= 1200: peak extra      159 MB  (baseline 81 MB, 1s)
+dense    N= 4000 M= 2400: peak extra      621 MB  (baseline 87 MB, 10s)
+# NOTE: memcheck.py 'design' (old unoptimized estimator, dense cosine matrix) gives 88 / 318 / 1235 MB at N=1000/2000/4000: not the version of the paper's table.

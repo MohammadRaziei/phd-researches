@@ -1,0 +1,5 @@
+family mean deg #eig PR<10  twin dim  P(kappa>=3)  P(kappa>=6) median kappa unif. IMAT succ.
+RGG        11.8       36.2      29.7         0.33         0.23         2.13             0.50
+BA          4.0        0.5       4.0         0.00         0.00         1.87             1.00
+ER         15.0        0.0       0.0         0.00         0.00         1.80             1.00
+WS          6.0        0.1       0.1         0.00         0.00         1.83             1.00

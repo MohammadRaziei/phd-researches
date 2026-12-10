@@ -1,0 +1,9 @@
+738 eigenvectors with PR<10 in 20 RGGs (37 per graph)
+vertices carrying 90% of the energy: median 4 (range 2-82)
+their mean degree: median 11.0   (graph-wide median degree 12.0)
+distance to the boundary of the unit square: median 0.109 (graph-wide 0.142; r=0.09); interior fraction 0.49 (graph-wide 0.66)
+eigenvalue lambda: median 1.100; fraction within 0.02 of 1: 0.00 ; of 2: 0.00
+
+per graph: #eigenvectors with PR<10: mean 36.9 ; twin dimension (sum of class size - 1 over classes of vertices with identical closed neighbourhoods): mean 30.6
+twin class sizes: {2: 486, 3: 54, 4: 6}
+mean energy of a PR<10 eigenvector inside the span of the twin vectors e_a-e_b: 0.825

@@ -1,0 +1,13 @@
+400 masks per scheme (100 RGGs x 4 paired masks), N=500, K=30, expected budget 200; mean number of twin classes 27.7
+
+scheme     #samples  success    se  P(k>=3) #eig o<.07  #eig o<.2
+uniform       199.4     0.50  0.02     0.34       6.16      10.73
+twin          199.6     0.82  0.02     0.05       0.74       3.50
+twin_full     199.9     0.96  0.01     0.02       0.22       1.88
+coherence     199.5     0.98  0.01     0.03       0.04       1.56
+paired diff twin_full - uniform    +0.47 +- 0.03
+paired diff twin_full - twin       +0.14 +- 0.02
+paired diff coherence - twin_full  +0.02 +- 0.01
+paired diff coherence - uniform    +0.48 +- 0.02
+twin: failures 71; with kappa>=3: 20; with kappa<3: 51
+twin_full: failures 15; with kappa>=3: 6; with kappa<3: 9

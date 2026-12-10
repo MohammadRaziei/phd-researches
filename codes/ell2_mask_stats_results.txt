@@ -1,0 +1,14 @@
+110 graphs x 8 uniform fixed-size masks (m=200, p=0.4), K=30. Mean success of a random uniform mask: 0.51
+
+statistic   pooled AUC | best-of-k success: k=2   k=4   k=8
+smin              0.94 |                  0.66  0.77  0.83
+omin              0.54 |                  0.52  0.55  0.59
+wex0.021          0.51 |                  0.53  0.53  0.52
+wex0.050          0.52 |                  0.53  0.55  0.53
+west300           0.52 |                  0.55  0.54  0.53
+west600           0.52 |                  0.53  0.51  0.52
+
+references (same graphs/supports, Bernoulli, budget ~200):
+  coh_exact    0.98
+  coh_l2       0.97
+  coh_l2_eta1  0.99

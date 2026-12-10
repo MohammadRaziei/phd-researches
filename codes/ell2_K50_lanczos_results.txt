@@ -1,0 +1,21 @@
+40 graphs
+K=50 uniform g=1 eta=0.5           0.35
+K=50 exact mu2 g=1 eta=0.5         0.45
+K=50 exact mu2 g=1 eta=1.0         0.42
+K=50 exact mu2 g=2 eta=0.5         0.47
+K=50 exact mu2 g=2 eta=1.0         0.38
+K=50 exact sumU4 g=1 eta=0.5       0.50
+K=50 exact sumU4 g=1 eta=1.0       0.40
+K=50 exact sumU4 g=2 eta=0.5       0.42
+K=50 exact sumU4 g=2 eta=1.0       0.28
+K=50 l2 M=600 g=1 eta=0.5          0.68
+K=50 l2 M=600 g=1 eta=1.0          0.40
+K=50 l2 M=600 g=2 eta=0.5          0.42
+K=50 l2 M=600 g=2 eta=1.0          0.40
+K=30 lanczos k=150 d=0.0           0.95   spearman 0.74
+K=30 lanczos k=150 d=0.01          0.80   spearman 0.65
+K=30 lanczos k=250 d=0.0           0.88   spearman 0.83
+K=30 lanczos k=250 d=0.01          0.85   spearman 0.73
+K=30 exact mu2                     0.97
+K=30 uniform                       0.50
+{'lanczos k=150': np.float64(1.31), 'lanczos k=250': np.float64(2.74)} s per graph (batched, 1 core)

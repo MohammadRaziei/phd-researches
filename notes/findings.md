@@ -29,3 +29,34 @@ Each item: what we saw, numbers, how strong the evidence is, where it lives, how
 
 ## 6. Degree is not what makes coherence high   (in the paper)
 - Top-5% coherence vertices have mean degree 11.1 vs 11.8; Spearman with degree -0.32, border distance -0.38, clustering 0.22; inverse-degree sampling gives no gain. The cause of high local coherence is still unexplained.
+
+## 7. Exact rank loss explains fewer than half of the failures   (in the paper since 2026-12-05; correction of the earlier wording)
+- From the numbers already in the paper (RGG, K=30, p=0.5, uniform, 100 trials): 31 failures; 14 have sigma_min < 0.05, 17 have sigma_min >= 0.05; 24 of 31 fall in the lowest sigma_min quartile (< 0.42). So the failures follow CONDITIONING of M U_S, and "identifiability lost" (sigma_min = 0) is only the extreme case. The abstract/intro/discussion were reworded accordingly.
+- Related untested conjecture: sigma_min(M U_S) is a KNOWN-support criterion. With unknown S, uniqueness needs M U_{S u S'} full rank for all |S'| = K (spark/RIP of order 2K); the identifiable-but-failing cases (corr > 0.99 of an off-support atom with the span) may be of this kind.
+- Firm up: test whether the max over off-support atoms of the correlation is explained by pairs of nearly degenerate localized eigenvectors; check sigma_min of M U_{S u {j}} for the worst j.
+
+## 8. Mechanism: weighting removes the nearly unobserved eigenvectors   (in the paper, Sections III-D and VI-M)
+- Uniform sampling: a typical mask leaves ~5-10 of 500 eigenvectors with o_j < 0.05-0.2 (min_j o_j = 0.002); weighting: ~0-1.3 (min_j o_j ~ 0.18). Heuristic P[success] ~ (1 - b/N)^K reproduces the uniform success rate at tau = 0.2 (0.52 vs 0.51), but tau was picked post hoc. Evidence: single run, one family.
+- Correction: E[o_j] = p for every j under uniform sampling, so a max-min LP on E[o_j] is degenerate. Do not pursue it. A design must target the lower tail of o_j (or ipr_t = sum_j U_tj^4).
+- Firm up: choose tau a priori (e.g. from a held-out set of graphs), other families (BA/ER/WS have almost no poor eigenvectors, which would be a useful negative control), K = 50.
+
+## 9. l2 score: O(S N) memory, same success as the stored-moment estimator   (in the paper, Sections V-D and VI-N)
+- S=50: 0.90 vs 0.90; S=100: 0.92; R=600 (1.2 N), eta=1: 1.00 (80 graphs, exact mu^2 1.00). Exact ipr 1.00 vs mu^2 0.97 (within noise). sqrt of the score or of ipr is worse (0.84 / 0.90).
+- Evidence strength: moderate at N=500 (80-120 graphs, one family, noiseless). NOT tested at N >= 2000, where the claim matters. Memory not measured. At K=50 eta=1 hurts; use eta=0.5.
+- Firm up: N=2000, K=120, R=1200, S=100 with exact ipr and mu^2 as references; memory and time vs the stored-moment version; BA/ER/WS for a negative control.
+
+## 10. Design-stage negative results   (in the paper, Section VI-O)
+- Graph smoothing of the weights hurts (0.90 -> 0.69 after 4 steps); long Lanczos gives no gain over probing; rejecting bad masks with support-agnostic spectral statistics fails (AUC 0.51-0.54; 0.61 with U for the count statistic; 0.94 only with the support).
+
+## 11. Why kappa is large: structural twins   (in the paper, Section VI-P)
+- kappa >= sigma_max / sqrt(min_{j in S} o_j): large kappa <=> the mask nearly erases an eigenvector of the support. Only eigenvectors with PR < 10 get erased (never otherwise), and on RGG ~83% of their energy is in the span of structural twins (identical closed neighbourhoods). Correction: they are not low-degree/boundary vertices (median degree 11 vs 12).
+- Family check: kappa >= 3 only on RGG (0.33); none on BA(m=2)/ER(0.03)/WS. Evidence: one parameter setting per family, N=500.
+- Firm up: other radii and K, N = 2000; the other 17.5% of the localized energy; whether the kappa cliff at ~2.5 (notes 12) has a cause beyond "one direction lost".
+
+## 12. Twin rule: graph-only sampling that nearly matches coherence weighting   (in the paper, Section VI-P)
+- twin_full 0.96 vs coherence 0.98 vs uniform 0.50 at equal expected budget (100 RGGs x 4 paired masks). Cost O(|E|), no eigenvectors, no probing. One run, RGG only, noiseless, stratified design.
+- Firm up: N=2000, K=50, noise, a different radius; near-twins; check IMATGI's behaviour under the stratified design on other metrics (convergence speed); compare with a design that forces the PR<10 eigenvectors found by the l2 score.
+
+## 13. Rule of thumb: success of uniform sampling ~ exp(-K h / N), h from the twin classes   (in the paper, Section VI-P, Table "rule")
+- Within 0.02-0.07 of the observed success on RGG for (K,p) in {(30,.4),(30,.3),(30,.5),(15,.4),(45,.4)}; matches RGG/ER/WS in the family check; **fails on BA** (0.92 predicted, 1.00 observed). Evidence: one run each, N=500, noiseless.
+- Firm up: N=2000, other radii, why BA does not fail, what happens when T approaches pN, near-twins (the 17.5% of the localized energy that is not twin).

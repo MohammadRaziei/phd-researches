@@ -1,0 +1,6 @@
+K,p            T  E[hidden]  predicted  observed   (70 RGGs x 4 uniform masks; same stream as ell2_kappa_move.py)
+K=30,p=0.4   30.7       11.5       0.50      0.56
+K=30,p=0.3   30.7       15.5       0.39      0.41
+K=30,p=0.5   30.7        8.1       0.62      0.67
+K=15,p=0.4   30.7       11.5       0.71      0.78
+K=45,p=0.4   30.7       11.5       0.36      0.41
