@@ -14,7 +14,8 @@ WL = [int(x) for x in sys.argv[4].split(',')] if len(sys.argv) > 4 else [1, 2, 4
 p, R = 5, 3
 GPU = os.environ.get('SPARK_GPU')
 if GPU:
-    from spark_gpu import spark_gpu, warmup
+    import torch
+    from spark_gpu import spark_gpu, kgraphs_gpu, warmup
     warmup(GPU)
 ev = lambda X, y, Ws, r, g: float(evaluate(X, y, Ws, r, g)['car'])
 rows = []
@@ -37,6 +38,9 @@ for seed in range(s0, s1):
         out['par'][W] = dict(time=pr['time'], t_restarts=pr['time_restarts'], t_refine=pr['time_refine'], epochs=pr['epochs'],
                              car=ev(X, y, Ws, pr, pr['gl']), same_labels=float((pr['a'] == ser['a']).mean()))
     if GPU:
+        Xt = torch.from_numpy(X).to(GPU); t0 = time.perf_counter(); g = GL(m, 5, 5)     # batch K-graphs on the GPU: the fair GPU baseline
+        bg = kgraphs_gpu(Xt, K, g, S0=S0, max_epochs=60, stats='f32chunk'); del Xt
+        out['batch_gpu'] = dict(time=bg['time'], epochs=bg['epochs'], car=ev(X, y, Ws, bg, g), same_labels=float((bg['a'] == r['a']).mean()))
         out['gpu'] = {}
         for mode in ('f64', 'f32chunk'):
             gr = spark_gpu(X, K, S0, p=p, R=R, seed=seed, device=GPU, stats=mode)
@@ -54,6 +58,9 @@ for W in WL:
     print(f"                 {W:7d} {t:9.2f} {med([x['t_restarts'] for x in q]):11.2f} {med([x['t_refine'] for x in q]):10.2f} "
           f"{sT / t:13.2f}x {bt / t:9.2f}x   {med([x['car'] for x in q]):.4f}   {min(x['same_labels'] for x in q):.6f}")
 if GPU:
+    bgt = med([r['batch_gpu']['time'] for r in rows])
+    print(f"batch K-graphs on the GPU (f32chunk, data already on the device) {bgt:8.2f} s   CAR {med([r['batch_gpu']['car'] for r in rows]):.4f}   "
+          f"({bt / bgt:.2f}x vs batch CPU)")
     print("SPARK GPU        stats        time s   transfer s  restarts s   refine s   x serial-SPARK   x batch    CAR      labels==serial(min)")
     for mode in ('f64', 'f32chunk'):
         q = [r['gpu'][mode] for r in rows]; t = med([x['time'] for x in q])

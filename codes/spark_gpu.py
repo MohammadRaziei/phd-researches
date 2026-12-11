@@ -6,8 +6,9 @@ Differences from the CPU code, on purpose:
     gathers that GPUs do badly. So the refinement is plain batch K-graphs on warm-started graphs (same fixed points as the
     pruned version, which is exact w.r.t. batch).
   * the cost kernel is the fused GEMM: one matmul against [L_1/tr_1 | ... | L_K/tr_K] per block of rows.
-  * second moments are accumulated in float64 (stats='f64', default, same as the CPU code) or per block in float32 with
-    float64 accumulation across blocks (stats='f32chunk': faster on consumer GPUs, where float64 runs at 1/64 rate).
+  * second moments: stats='f32chunk' (default): per block of 65536 rows in float32, accumulated in float64 across blocks
+    (relative difference to full float64 ~3e-7, measured; same CAR and labels); stats='f64': everything in float64, as the CPU
+    code, ~6x slower on a consumer GPU (RTX 4060 laptop: refinement 0.53 s vs 0.09 s at N=1e6), where float64 runs at 1/64 rate.
   * the graph solves (K small problems, ~1% of the time at N=1e6) stay on the CPU (numpy), the K second-moment
     matrices come back from the GPU every epoch (K*m*m doubles).
   * float32 matmuls run at full precision (TF32 off), so labels match the CPU code except on near-ties.
@@ -48,7 +49,7 @@ def stats_gpu(X, a, K, mode='f64', chunk=None):
     return S.cpu().numpy(), torch.bincount(a, minlength=K).cpu().numpy()
 
 def kgraphs_gpu(X, K, gl, S0=None, init=None, max_epochs=60, gl_iters=60, init_iters=300, tol=1e-4,
-                stats='f64', chunk=262144):
+                stats='f32chunk', chunk=262144):
     """Batch K-graphs with the assignment and the second moments on the GPU. X: N x m float32 tensor on the device.
     init=(Ws, states) warm start (then S0 is unused). Same result keys as kg.kgraphs_batch ('a' is a numpy array)."""
     torch.set_float32_matmul_precision('highest')
@@ -89,7 +90,7 @@ def warmup(device='cuda'):
         (x.to(dt) @ torch.randn(30, 150, device=dev, dtype=dt)).sum().item()
     stats_gpu(x, torch.randint(0, 5, (4096,), device=dev), 5); _sync(dev)
 
-def spark_gpu(X, K, S0, p=5, R=3, seed=0, make_gl=None, device='cuda', max_epochs=60, stats='f64', chunk=262144):
+def spark_gpu(X, K, S0, p=5, R=3, seed=0, make_gl=None, device='cuda', max_epochs=60, stats='f32chunk', chunk=262144):
     """X: numpy N x m float32. The transfer to the GPU is included in the reported time (t_transfer shows it)."""
     N, m = X.shape; make_gl = make_gl or (lambda: GL(m, 5, 5)); dev = torch.device(device)
     t0 = time.perf_counter()
