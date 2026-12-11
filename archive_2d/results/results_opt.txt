@@ -1,0 +1,18 @@
+
+== optimised dmin=0.5 (M=60)
+PSL dB mean -14.81 std 0.99 best -16.39 | min pair 0.50 lambda
+density, 5 equal-area rings: [1.25 1.07 0.85 0.83 1.01]
+g(r/dbar) bins 0.2: [0.   0.   0.   0.   3.18 0.4  0.33 1.21 1.78 0.73]
+S at |q|= [0.3 0.6 0.9 1.2 1.5 1.9 2.3] : [0.196 0.303 0.354 0.395 0.41  0.692 1.677]
+
+== optimised dmin=0 (M=60)
+PSL dB mean -14.75 std 0.81 best -16.85 | min pair 0.36 lambda
+density, 5 equal-area rings: [1.51 1.18 1.04 0.88 0.39]
+g(r/dbar) bins 0.2: [0.   0.   0.03 1.08 2.16 0.49 0.46 1.29 1.58 0.75]
+S at |q|= [0.3 0.6 0.9 1.2 1.5 1.9 2.3] : [0.127 0.276 0.311 0.322 0.331 0.539 1.828]
+
+== Ginibre (M=60)
+PSL dB mean -9.75 std 0.89 best -11.38 | min pair 0.17 lambda
+density, 5 equal-area rings: [1.01 0.98 0.99 1.02 1.  ]
+g(r/dbar) bins 0.2: [0.06 0.25 0.48 0.83 0.88 0.99 1.02 1.01 1.01 1.03]
+S at |q|= [0.3 0.6 0.9 1.2 1.5 1.9 2.3] : [0.124 0.357 0.621 0.825 0.922 0.98  1.006]

@@ -1,0 +1,30 @@
+
+== K=8 users: per-user rate bit/s/Hz (interference-free = 3.46)
+array                  MRT mean  MRT 5%   ZF mean  ZF 5%
+Poisson                   2.25    1.11     3.10    2.02 
+Ginibre                   2.50    1.12     3.15    1.96 
+hex lattice               2.87    1.22     3.24    2.14 
+optimised PSL (K=3)       2.68    1.19     3.20    2.14 
+pair-force                2.82    1.24     3.24    2.24 
+
+== K=20 users: per-user rate bit/s/Hz (interference-free = 3.46)
+array                  MRT mean  MRT 5%   ZF mean  ZF 5%
+Poisson                   1.43    0.75     2.39    0.56 
+Ginibre                   1.68    0.79     2.53    0.56 
+hex lattice               2.18    0.88     2.78    0.73 
+optimised PSL (K=3)       1.91    0.86     2.70    0.73 
+pair-force                2.11    0.90     2.80    0.84 
+
+== 1.5x frequency, K=8
+Poisson                   2.40    1.52     3.21    2.80 
+Ginibre                   2.56    1.50     3.24    2.74 
+hex lattice               2.85    1.15     3.22    1.97 
+optimised PSL (K=3)       2.63    1.61     3.27    2.86 
+pair-force                2.72    1.38     3.25    2.56 
+
+== 1.5x frequency, K=20
+Poisson                   1.61    0.88     2.71    1.34 
+Ginibre                   1.80    0.91     2.81    1.32 
+hex lattice               2.16    0.86     2.74    0.65 
+optimised PSL (K=3)       1.89    0.95     2.87    1.49 
+pair-force                1.99    0.93     2.83    1.34 

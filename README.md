@@ -7,3 +7,12 @@ code/     Python scripts (numpy/matplotlib); array_pp_compare.m is MATLAB (not r
           sweep31b.py / sweep101.py / cumcheck.py = fourth-order penalty experiments; twoD.py = 2-D disk arrays (python3 twoD.py 1.0).
           old_2L_mask/ = earlier scripts with the 2/L main-lobe cut (hides the -13.3 dB first sidelobe); superseded, kept for reference.
 results/  printed results of the first-null runs.
+
+## 2-D study (arrays in a disk / square)
+REPORT.md    summary of findings (Persian).
+study2d/     arrays.py (generators + metrics), run.py (`python run.py` -> out/table.csv, out/layouts.png
+             from data/*.npy; `python run.py --fresh 3` = smoke test with new draws). Needs numpy, scipy, matplotlib.
+             electrons L2, MC and learned-force positions are stored only; their generators are in archive_2d/.
+archive_2d/  exploratory scripts and their raw logs, kept to trace the numbers; run them from inside archive_2d/.
+`python study2d/predict.py`: Percus-Yevick S(q) -> PSL of hard-core arrays (no Monte Carlo), vs simulation.
+`python study2d/validate.py`: the same predictor on other N, densities, r_min -> `study2d/out/validate.txt`.

@@ -1,0 +1,11 @@
+r_min  eta   window  predicted  simulated(median)
+ 0.00  0.00    1.9      -9.34      -9.38
+ 0.00  0.00    3.0      -8.74      -8.93
+ 0.25  0.14    1.9     -10.75     -10.67
+ 0.25  0.14    3.0      -9.15      -9.31
+ 0.35  0.27    1.9     -10.86     -10.54
+ 0.35  0.27    3.0      -8.41      -8.53
+ 0.45  0.44    1.9      -9.44      -9.26
+ 0.45  0.44    3.0      -7.87      -8.07
+window 1.9: best r_min 0.300 lambda, predicted PSL -10.96 dB
+window 3.0: best r_min 0.175 lambda, predicted PSL -9.33 dB
