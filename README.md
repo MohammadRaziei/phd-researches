@@ -16,3 +16,6 @@ study2d/     arrays.py (generators + metrics), run.py (`python run.py` -> out/ta
 archive_2d/  exploratory scripts and their raw logs, kept to trace the numbers; run them from inside archive_2d/.
 `python study2d/predict.py`: Percus-Yevick S(q) -> PSL of hard-core arrays (no Monte Carlo), vs simulation.
 `python study2d/validate.py`: the same predictor on other N, densities, r_min -> `study2d/out/validate.txt`.
+`study2d/validate_square.py`, `validate_tail.py`: square aperture and PSL quantiles for the predictor (outputs in study2d/out/).
+`proposal/literature.tex` (+ `refs.bib`): notebook of literature, formulas and our numbers; `proposal/proposal.tex`: the proposal.
+`study2d/ocp.py`: plasma family (beta) check -> `study2d/out/ocp.txt`.

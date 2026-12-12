@@ -1,0 +1,172 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}\usepackage{amsmath,amssymb,booktabs,hyperref,natbib,enumitem,longtable}
+\setlist{itemsep=1pt,topsep=2pt}
+\newcommand{\E}{\mathbb E}\newcommand{\dd}{\mathrm d}
+\title{Literature and formula notebook:\\ random arrays, hyperuniform layouts, hard-core arrays}
+\author{Working notes (for later reference)}\date{\today}
+\begin{document}\maketitle
+\noindent\textbf{Provenance tags.} \textbf{[R]} text read (fully or in part, stated); \textbf{[A]} abstract or search snippet only; \textbf{[M]} written from memory, verify; \textbf{[C]} computed by us in this project (code in \texttt{study2d/}).
+Everything tagged [A] or [M] must be checked before it is cited as fact. Bibliography: \texttt{refs.bib} (entries with a \texttt{note} field say what was and was not read).
+\tableofcontents
+
+\section{Setting and notation}
+$N$ identical isotropic elements at $x_n\in\mathbb R^2$ (lengths in wavelengths) in an aperture: disk of radius $a$ or square of half-side $h$. Mean spacing $\bar d$, density $\rho=1/\bar d^2$; project values: $\bar d=0.6$, $N=61$ (disk, $a=\bar d\sqrt{N/\pi}=2.64$) and $N=64$ (square, $h=2.4$). [C]
+Array factor in direction-difference variable $q=(u-u_0,v-v_0)$ (cycles per wavelength):
+\[ AF(q)=\frac1N\sum_{n=1}^N e^{i2\pi q\cdot x_n},\qquad |AF(0)|=1,\qquad |AF(-q)|=|AF(q)|. \]
+Steering up to angle $\theta_{\max}$ at frequency $f/f_0$ makes all differences with $|q|\le q_{\max}=(f/f_0)(1+\sin\theta_{\max})$ visible. $\sin64^\circ=0.9\Rightarrow q_{\max}=1.9$; end-fire at $1.5f_0$ gives $q_{\max}=3$.
+Main-lobe exclusion: $|q|>r_0=0.61/a$ (first null of a uniform disk, $2J_1(x)/x$); square: $\max(|u|,|v|)>1/(2h)$.
+$\mathrm{PSL}=\max_{r_0<|q|\le q_{\max}}|AF(q)|^2$ (dB). Grating lobe := a peak near 0\,dB at $|q|\ge$ some $q_g$ (here we report the peak level up to $q=3$).
+Structure factor of a stationary point process with density $\rho$, pair correlation $g$, $h=g-1$:
+\[ S(k)=1+\rho\int h(r)e^{-ik\cdot r}\,\dd^2r\quad(k=2\pi q),\qquad S(k)=\tfrac1N\,\E\big|\textstyle\sum_n e^{ik\cdot x_n}\big|^2-\text{(mean term)}. \]
+Sum rule: $g(r)\to0$ as $r\to0$ (not merely ``points never coincide'': Poisson points never coincide yet $g(0)=1$) gives $\int(1-S)\,\dd^2k=(2\pi)^2\rho$. [C/M]
+
+\section{Classical theory of random arrays}
+\paragraph{i.i.d. elements.} Lo \citep{lo1964}: sidelobe power of an array of $N$ independent, uniformly placed elements is, away from the main lobe, approximately exponentially distributed with mean $1/N$. Steinberg \citep{steinberg1972}: peak sidelobe from many roughly independent lobes, so $\mathrm{PSL}\approx(\ln M+\gamma)/N$ for $M$ independent lobes (heuristic; our version in Sec.~\ref{sec:pred}). [M]
+\paragraph{Rice level crossing.} Donvito and Kassam \citep{donvito1979} treat the sidelobe field of an i.i.d. array as a stationary Gaussian process, use Rice's expected number of upcrossings as an upper bound on $P(\mathrm{PSL}>x)$, then a non-stationary version with a residual mean. [A: described in the survey of \citealp{christian2026}; original not read]
+\paragraph{Extreme value.} Krishnamurthy et al. \citep{krishnamurthy2011}: sidelobe-level distribution in closed form from upcrossings, for \emph{arbitrary marginal} element distributions (still independent). Dissertation \citep{krishnamurthy2010}: Gumbel/Weibull limits for the global peak. [A]
+\paragraph{Independent, non-identical.} Generalised binned arrays (Buonanno, Solimene \citep{buonanno2018}): one element per bin; closed-form mean and variance of the pattern; Gaussian + level crossing for deviation from target. The survey of \citet{christian2026} states explicitly that these works do \emph{not} treat correlated processes or hard-core minimum spacing. [R: the thesis passage]
+\paragraph{Gaussian peak model for random arrays.} \citet{ochiai2005}: array pattern as a Gaussian process (collaborative beamforming). [A]
+
+\section{Correlated arrays: second-order theory}
+\citet{christian2026} (dissertation, UNM, 2026): mean pattern and variance of arrays with spatially correlated elements through $g(r)$ and $S(k)$; ``blue-noise'' ring from a minimum spacing; fitted Gamma/Nakagami mixtures for sidelobe tails; design guidelines; synthesis through point-process parameters listed as future work (Sec.~8.2.3). [R: contributions, Ch.~5--6, Ch.~7.3--8]
+\begin{itemize}
+\item Ring onset: $u_{\rm start}=j_{1,1}\lambda/(2\pi r_{\min})=0.61\lambda/r_{\min}$ [R]; the structure factor of a hard-core layout is suppressed for $|q|<0.61/r_{\min}$ and peaks at the ring.
+\item Step approximation $g(r)=\mathbf 1[r>r_{\min}]$: $S(k)=1-2\pi\rho\,r_{\min}J_1(kr_{\min})/k$, so $S(0)=1-\pi\rho r_{\min}^2$. [R]
+\item \textbf{Failure of the step model [C].} With packing fraction $\eta=\pi\rho r_{\min}^2/4$, $S(0)<0$ for $\eta>1/4$. Simulation (random sequential, periodic box, $r_{\min}=1$, $k=0.5$): $\eta=0.05$: meas.\ 0.84 vs formula 0.81; $0.15$: 0.53 vs 0.42; $0.30$: 0.20 vs $-0.16$; $0.45$: 0.08 vs $-0.74$. Our $d=0.5\lambda$ array has $\eta\approx0.55$. The thesis ties the step to dilute packings via a cited accurate hard-disk structure factor \citep{nishiyama2025}. [R/C]
+\item Their claim that spacing alone gives a ``stealthy hyperuniform'' array without optimisation: hard-core layouts have $S(0)>0$ at low density (above), so strictly they are not stealthy. [C]
+\end{itemize}
+\citet{christian2026eucap} (EuCAP 2026): extends random array theory to non-independent, non-identical elements. [A: title and snippet only]
+\citet{stepanov2026}: achievable sidelobe level of a random MIMO array. [A]
+Stepanov group, numerical studies: random displacement of regular arrays \citep{podkopayev2026} (displacement beyond $\approx2\lambda$ makes the random part dominate), randomised MIMO arrays \citep{stepanov2025}. [A]
+
+\section{Hyperuniform and stealthy layouts}
+\paragraph{Definitions} \citep{torquato2018} [A/M]. Hyperuniform: $\lim_{k\to0}S(k)=0$, equivalently $\rho\int h=-1$, equivalently window number variance $\sigma^2(R)=o(R^d)$. Classes by $S\sim k^\alpha$: I ($\alpha>1$, $\sigma^2\sim R^{d-1}$), II ($\alpha=1$, $\sim R^{d-1}\ln R$), III ($0<\alpha<1$, $\sim R^{d-\alpha}$). Poisson: $S\equiv1$. Hyperuniformity is an asymptotic statement at $k\to0$; an array of finite size needs $S$ small over a \emph{window} of $q$.
+\paragraph{Stealthy.} $S(k)=0$ for $0<|k|<K$. Ground states of the collective-coordinate energy \citep{uche2004,torquato2015}
+\[ \Phi(x)=\frac1\Omega\sum_{0<|k|\le K}\ \sum_{i<j}\cos\!\big[k\cdot(x_i-x_j)\big]\qquad(\Phi_{\min}=-NM(K)/\Omega\ \text{when attainable}). \]
+Stealthiness $\chi=M(K)/(d(N-1))$ (EPJ paper writes $M/2N$ in $d=2$); thermodynamic limit in 2-D: $\chi=K^2/(16\pi\rho)=\pi q_K^2/(4\rho)$ with $K=2\pi q_K$. $\chi<0.5$: disordered; larger: crystalline/polycrystalline. Hexagonal lattice limit $\chi_{\max}=\pi/(2\sqrt3)=0.907$ (first Bragg peak at $G=4\pi/(\sqrt3 a_{\rm lat})$). [C/M]
+\paragraph{Our project values.} $\rho=2.78$: window $q_K=1.9\Rightarrow\chi=1.02$; $q_K=3\Rightarrow\chi=2.5$; the disordered limit $\chi=0.5$ corresponds to $q_K\approx1.33$. So wide steering windows are in the crystalline regime and a pure $S\approx0$ design cannot exist at $0.6\lambda$. [C]
+\paragraph{Antenna uses.}
+\begin{itemize}
+\item \citet{christogeorgos2021} (PR Applied 15, 014062): array on a stealthy hyperuniform pattern: wideband, wide-angle scanning, scalable by tiling a subarray; exclusion region around the main lobe. Abstract and all 56 references read; body not retrieved. The reference list contains evolutionary/convex position optimisation, Torquato's stealthy theory, Lomba hard-disk plasmas, Donev jammed packings; no Ginibre/OCP/determinantal, no Percus--Yevick, no Lo/Steinberg. [A + reference list]
+\item \citet{christogeorgos2024} (EPJ Appl. Metamat. 11, 5): collective-coordinate energy above minimised with \texttt{fmincon} under non-overlap constraints; multi-species (multihyperuniform) shared-aperture arrays; $\chi\approx0.5$ chosen (reported optimal for large $N$ in the 2021 paper), packing fraction must stay below $\approx60\%$; exclusion angle $\theta_{\rm exc}=\sin^{-1}\!\big(\tfrac{\lambda}{L}\sqrt{K^*}\big)$ with $K^*$ the squared reduced radius; example: 5-band patch array, 25 patches per band, PSL below $-10$\,dB, packing 17\%. Metasurface for RCS reduction uses $\chi=0.3$ ($-14$\,dB). No PSL prediction formula. [R up to Sec.~4.2]
+\item Metasurface scattering reduction \citep{zhang2021meta}; loudspeaker array \citep{tang2023}. [A]
+\item \textbf{Our ``electrons L2'' experiment is this same energy} (mean $|AF|^2$ over a window): it reproduced the known construction and crystallised at $\chi\approx1$. [C]
+\end{itemize}
+
+\section{Ginibre, one-component plasma, determinantal processes}
+2-D one-component plasma, $\beta=2$ equals Ginibre \citep{jancovici1981,hough2009} [A: snippets of Torquato's review and citing papers]:
+\[ P(x_1..x_N)\propto e^{-\beta H},\quad H=-\sum_{i<j}\ln|x_i-x_j|+\frac{N}{2a^2}\sum_i|x_i|^2,\]
+and $\beta=2$ is the law of the eigenvalues of an $N{\times}N$ complex Ginibre matrix scaled by $a/\sqrt N$.
+Thermodynamic limit: $g(r)=1-e^{-\pi\rho r^2}$, $h(r)=-e^{-\pi\rho r^2}$, $S(k)=1-e^{-k^2/(4\pi\rho)}$, i.e.\ in $q$: $S(q)=1-e^{-\pi q^2/\rho}$. $S\sim k^2$: hyperuniform class I (one source labels it II: check Torquato's convention). Not stealthy: $S=0$ only at $k=0$. At $\rho=2.78$: $S(0.5)\approx0.25$, $S(1.9)\approx0.98$. [C/A]
+Large $\beta$ crystallises (triangular lattice) at very low temperature. [M]
+No antenna-array use of Ginibre positions found in any source read; cellular base-station models do use it (and note its lack of tunable parameters). [A]
+
+\paragraph{Results for this family [C].} (i) Predictor with the analytic $S$: Ginibre PSL predicted $-10.00$\,dB (window 1.9) and $-8.93$ (window 3) vs simulated $-10.21$ and $-8.87$ (60 draws); Poisson predicted $-9.34$ and $-8.74$. (ii) Close pairs in a Ginibre array ($N=61$, $\bar d=0.6$, 3000 draws, fair aperture): median minimum spacing $0.155\lambda$; $P(\min<0.05\lambda)=0.7\%$, $0.1\lambda$: 12\%, $0.2\lambda$: 85\%, $\ge0.3\lambda$: 100\%; the repulsion is soft ($g\approx\pi\rho r^2$) so it reduces close pairs 3--8 times relative to Poisson but does not remove them. (iii) Larger $\beta$ (plasma, Metropolis, 24 draws each, median): $\beta=2,4,6,10,20$ give PSL $-9.79,-9.97,-9.47,-9.16,-8.37$\,dB, grating $-8.89,-8.96,-8.77,-8.79,-8.24$, median min spacing $0.15,0.20,0.24,0.33,0.39\lambda$: $\beta$ evens out spacing but does not lower PSL on the wide window.
+
+\section{Hard-disk structure factor (Percus--Yevick)}\label{sec:py}
+Ornstein--Zernike in 2-D with Hankel transform $\hat f(k)=2\pi\!\int f(r)J_0(kr)r\,\dd r$:
+\[ S(k)=\frac1{1-\rho\hat c(k)},\qquad \gamma=h-c,\quad \hat\gamma=\frac{\rho\hat c^2}{1-\rho\hat c},\qquad \text{PY closure: } c(r)=-1-\gamma(r)\ (r<d),\ \ c(r)=0\ (r>d).\]
+Picard iteration with mixing 0.2 on a radial grid converges for $\eta\le0.45$ [C]. Known targets: $S(0)\approx(1-\eta)^3/(1+\eta)$ (equilibrium hard disks; check, from memory) vs random sequential packing $S(0)=0.08$ at $\eta=0.45$ [C]. Accuracy of PY for random hard-disk packings degrades at high $\eta$ and near jamming (RSA jams at $\eta\approx0.547$) \citep{nishiyama2025} [A]. Percus--Yevick original: \citet{percus1958} [M].
+
+\section{Our peak predictor (level crossing in 2-D)}\label{sec:pred}
+Local second moment (finite aperture, uniform density):
+\[ \E|AF(q)|^2\approx |W(q)|^2+\frac{S(q)}N,\qquad W_{\rm disk}=\frac{2J_1(2\pi qa)}{2\pi qa},\quad W_{\rm sq}=\mathrm{sinc}(2hu)\,\mathrm{sinc}(2hv)\ (\mathrm{sinc}\,x=\tfrac{\sin\pi x}{\pi x}). \]
+Treat $AF$ as a complex Gaussian field of variance $S(q)/N$. With $t(q)=\big(x-|W|^2\big)_+N/S(q)$ the expected number of excursions of $|AF|^2$ above $x$ over the half plane is, by the Euler-characteristic density of a $\chi^2_2$ field \citep{adler2007} [M],
+\[ \E\,\#(x)=\int\!\frac{\sqrt{\det\Lambda}}{2\pi}\,(2t-1)_+\,e^{-t}\,\dd^2q,\]
+where $\Lambda$ is the second spectral moment matrix of the field: $\sqrt{\det\Lambda}=\pi^2a^2$ (disk) or $4\pi^2h^2/3$ (square),
+and, in 1-D polar form for the disk: $\E\#(x)=\int_{r_0}^{q_{\max}}\tfrac{\pi a^2}{2}(2t-1)_+e^{-t}\,\pi q\,\dd q$ (half plane $\Rightarrow$ area element $\pi q\,\dd q$). The $\alpha$-quantile of the PSL solves $\E\#(x_\alpha)=-\ln\alpha$ (median: $\ln2$). Valid only on the upper tail: bracket the \emph{last} sign change in $x$ (a naive bracket returns a spurious root at small $x$). [C]
+The $|W|^2$ shift is a heuristic. Same idea as Donvito--Kassam \citep{donvito1979} with a correlated, $q$-dependent variance.
+\paragraph{Validation [C].} Disk $N=61$, $\bar d=0.6$, hard-core sim.\ (median over 20--80 draws): errors $\le0.32$\,dB (8 cases). Other $N=31$--$253$, $\bar d=0.6,0.8,1.0$, $\eta\in\{0,0.25,0.45\}$, windows 1.9/3: 30 cases, mean $|{\rm err}|=0.28$\,dB, max 0.70. Square $N=64$: mean 0.27, max 0.62 (6 cases). Quantiles (disk, $d=0.30\lambda$, window 1.9, 300 draws): predicted $-12.35,-11.56,-10.96,-10.31,-9.27$ vs simulated $-11.84,-11.17,-10.58,-10.00,-9.06$ for $\alpha=0.05,0.25,0.5,0.75,0.95$ (prediction optimistic by 0.2--0.5\,dB).
+\paragraph{Design output [C].} Best minimum spacing (disk, $N=61$, $\bar d=0.6$): $d\approx0.30\lambda$ for window 1.9 (predicted $-10.96$\,dB, $\approx1.6$\,dB better than Poisson); $d\approx0.175\lambda$ for window 3 ($-9.33$\,dB, 0.6\,dB gain). Large $d$ is not better: PSL worsens as $d\to0.45\lambda$ ($\eta=0.44$) because the ring moves into the window.
+
+\section{Numerical findings (all disk $N=61$, $\bar d=0.6$ unless stated) [C]}
+Fair setup: same $N$, outermost element on the aperture edge (Ginibre samples must be rescaled: unscaled they leave 3 elements outside on average). PSL over $|q|\le1.9$ and all azimuths; ``grating'' = peak up to $|q|\le3$.
+\begin{center}\small\begin{tabular}{lrrrr}\toprule
+layout & PSL (dB) & grating (dB) & MRT mean & ZF 5\% \\\midrule
+Poisson & $-9.2$ & $-8.6$ & 1.43 & 0.56\\
+Ginibre & $-9.9$ & $-8.7$ & 1.68 & 0.56\\
+hexagonal lattice & 0.0 & 0.0 & 2.18 & 0.73\\
+pair-force (users uniform in $|(u,v)|\le0.9$) & $-2.4$ & $-2.4$ & 2.11 & 0.84\\
+electrons L2 (stealthy energy, window 1.9) & $-11.6$ & $-3.3$ & 1.85 & 0.60\\
+finite temperature $\beta=1$ & $-8.5$ & $-7.0$ & 1.94 & 0.77\\
+learned force & $-5.7$ & $-5.6$ & 2.04 & 0.78\\
+direct PSL optimisation, window 1.9 & $-14.5$ & $-5.2$ & 1.87 & 0.64\\
+direct PSL optimisation, window 3 & $-13.2$ & $-13.1$ & 1.91 & 0.73\\\bottomrule\end{tabular}\end{center}
+MIMO: 20 LoS users, directions uniform in the disk $|(u,v)|\le0.9$, equal power, post-array SNR 10\,dB; rate per user in bit/s/Hz (cap $\log_2 11=3.46$); MRT and ZF. Full table: \texttt{study2d/out/table.csv}.
+\begin{itemize}
+\item Direct optimisation (smooth max of $|AF|^2$ via log-sum-exp, L-BFGS, constraints: disk, $d\ge0.5\lambda$): window 1.9 pushes energy just outside the window (grating $-5.2$); window 3 gives $-13$\,dB flat to $q=3$.
+\item Pair potential for MIMO: for users uniform in a disk of radius $R_u$, $\E|AF(u_1-u_2)|^2=\frac1{N^2}\sum_{n,m}\Phi(x_n-x_m)^2$ with $\Phi(r)=2J_1(2\pi R_ur)/(2\pi R_ur)$: an exact pair potential. Good MIMO rates but near-crystalline layouts (PSL $-2$\,dB).
+\item Learned radial force matching the optimised ensemble's $S(q)$: matched $S$ in the window but instances crystallise: peaks at $|q|\approx1.8$ (hexagonal Bragg position for this density), median level $-22.7$\,dB. Lesson: radially averaged second-order statistics do not prevent grating lobes (angle-resolved order). Caveat: $S$ was not matched outside the window.
+\item Finite-temperature Metropolis (exact Gibbs, hard core) did not beat about $-9$\,dB on the wide window. Poisson with $d_{\min}=0.5\lambda$ is worse than Poisson ($\eta\approx0.55$ builds local order).
+\item Zero-temperature relaxation leaves voids and shifts the centroid ($\approx0.3\lambda$): $q<r_0$ is unpenalised.
+\item Square aperture ($N=64$, $20$ users): Poisson MRT 1.46 / ZF5 0.64; $8{\times}8$ grid 2.18 / 0.73; pair-force 2.14 / 0.93; at $1.5f_0$ the grid's ZF5 falls to 0.70. [C]
+\end{itemize}
+
+\section{Catalogue of repulsive and structured families, and design ideas}\label{sec:families}
+\noindent\textbf{Nothing in this section was run.} Tags: [M] known from memory (verify), [C] derived from results already computed in this project, [idea] our own untested hypothesis. Spectra quoted are for the infinite stationary process; finite $N$ and a finite aperture smear them.
+
+\subsection{A bound that frames every family (derived from the sum rule) [C]}
+For any stationary process with $g(r)\to0$ as $r\to0$: $\int_{\mathbb R^2}(1-S(q))\,\dd^2q=\rho$ ($q$ in cycles per wavelength). Split at $|q|=Q$:
+\[ \frac1{\pi Q^2}\int_{|q|<Q}S\,\dd^2q\;=\;1-\frac{\rho+E_{\rm out}}{\pi Q^2},\qquad E_{\rm out}=\int_{|q|>Q}(S-1)\,\dd^2q . \]
+\begin{itemize}
+\item If $S\le1$ everywhere (Poisson, Ginibre, every determinantal process, soft repulsion without a ring): $E_{\rm out}\le0$ and $\overline S_{\rm in}\ge1-\rho/(\pi Q^2)$. At $\rho=2.78$: $0.755$ for $Q=1.9$ and $0.90$ for $Q=3$. With $\mathrm{PSL}\approx(\bar S/N)(\ln M+0.58)$ this explains why such families stall near $-9$\,dB on the wide window.
+\item To reach the flat $\bar S\approx0.35$ seen in the directly optimised arrays at $Q=1.9$ one needs $E_{\rm out}\approx1.65\,\rho$: a structure-factor \emph{excess outside the window}. The optimiser puts it in a ring just beyond $q_{\max}$ (measured $S\approx1.7$--$2$ at $|q|=2.3$).
+\item A ring at $|q|>Q$ means a strong nearest-neighbour shell at distance $\lesssim1/Q$ ($0.5\lambda$ for $Q=1.9$): the element size ($d_{\min}$) sets the achievable floor. Optimised layouts without a size limit found pairs at $0.36\lambda$.
+\end{itemize}
+So the useful property is not repulsion strength but \emph{where the structure-factor excess sits}. [C + reasoning]
+
+\subsection{Gibbs / pairwise-interaction processes [M]}
+\begin{center}\small\begin{tabular}{p{3.0cm}p{4.6cm}p{3.2cm}p{4.2cm}}\toprule
+family & what it does & parameters & status here\\\midrule
+hard disk (equilibrium, RSA) & $g=0$ for $r<d$; $S$ peak near $q\sim1/d$ & $d$ & tested; PSL predicted to 0.3\,dB with PY\\
+Mat\'ern I/II \citep{matern1960} & thinning of Poisson by distance; max packing below RSA & $d$, initial density & not tested\\
+Strauss, Strauss hard-core \citep{strauss1975} & penalty $\gamma^{\#\text{close pairs}}$, $\gamma\in[0,1]$: soft repulsion & $\gamma$, range $R$ & not tested\\
+Geyer saturation, area-interaction, Widom--Rowlinson \citep{ripleykelly1977} & saturated or multi-body penalty, can also attract & several & not tested\\
+Gibbs with soft core (Gaussian, $r^{-s}$ Riesz, log gas) & smooth repulsion; log gas with $\beta$: $g\sim r^\beta$ & $\beta$ or $s$ & log gas tested (flat in $\beta$ for PSL)\\
+Dzugutov, Lennard-Jones--Gauss, Lifshitz--Petrich \citep{dzugutov1992,lifshitz1997} & potentials with two length scales; frustrate crystallisation, can create quasicrystals & shoulder position/height & not tested\\\bottomrule\end{tabular}\end{center}
+Inverse design: from a target $S$, Ornstein--Zernike gives $\hat c=(1-1/S)/\rho$ and in the weak-coupling (RPA) limit $\beta\hat v(k)\approx(1/S-1)/\rho$; iterative Boltzmann inversion refines $v(r)$; realisability is not guaranteed \citep{torquato2020spectral}. Our learned-force experiment is this idea in its crudest form (it crystallised). [M/C]
+
+\subsection{Determinantal and permanental processes [M]}
+\citet{lavancier2015,kulesza2012}: a stationary DPP with kernel $K(r)$ has $g=1-|K|^2/\rho^2$ and $S\le1$ always (so the bound above applies). Examples: Ginibre, Gaussian kernel, Whittle--Mat\'ern kernel, Bessel/Cauchy kernels, the sine process in 1-D ($S=|k|/(2\pi\rho)$ for $|k|<2\pi\rho$, $1$ beyond: GUE eigenvalues, class II). Fermi-sea (projection) DPP: $S(k)=1-|B\cap(B+k)|/|B|$ for a Fourier-space set $B$ of area $(2\pi)^2\rho$; disk $B$ gives $S=1$ for $|k|>2k_F$, $k_F=\sqrt{4\pi\rho}$ (at $\rho=2.78$: $2k_F=11.8\leftrightarrow q=1.88$, so $S$ just reaches 1 at the edge of the $1.9$ window). $k$-DPP/L-ensembles give a fixed element count $N$ directly. Circular geometry: CUE (eigenangles of a Haar unitary matrix) has $S(m)=\min(|m|,N)/N$ in angular harmonic $m$: relevant to uniform circular or ring arrays. Weyl/GAF zeros and the spherical ensemble: other hyperuniform repulsive families, the latter for conformal or spherical arrays. [M, check each formula before use]
+\emph{Verdict.} Because $S\le1$, the bound above caps every DPP at about the Ginibre level for wide steering; DPPs are valuable as exactly solvable references, not as the final design.
+
+\subsection{Blue-noise samplers [M]}
+Poisson-disk sampling (dart throwing, Bridson \citep{bridson2007}), Mitchell's best-candidate \citep{mitchell1991}, Lloyd/centroidal-Voronoi relaxation \citep{lloyd1982}, void-and-cluster: all produce layouts with a hard $d_{\min}$ and a suppressed low-$k$ spectrum (the ``blue noise'' ring of the thesis \citep{christian2026}). Cheap and parameter-light; behaviour close to the hard-disk fluid, so our predictor should apply once $S$ is measured. Low-discrepancy sequences (Halton, Sobol, Roberts' $R_2$, golden-ratio / sunflower layouts) \citep{torres2021,vigano2009}: deterministic, no ring control.
+
+\subsection{Perturbed lattices and tilings [M]}
+Jittered lattice: displacement variance $\sigma^2$ per axis gives (Debye--Waller) $S(k)=1-e^{-\sigma^2k^2}+e^{-\sigma^2k^2}S_{\rm lat}(k)$: Bragg peaks survive with weight $e^{-\sigma^2k^2}$, so grating lobes decay with $\sigma$ at the highest $q$ first. Stratified (uniform jitter in a cell): $S=1-\mathrm{sinc}^2$-type, hyperuniform, no ring. Random thinning of a lattice (vacancies) gives $S=(1-f)+f\,S_{\rm lat}$-like floor with Bragg peaks of height $f$. Quasicrystals (Penrose and relatives), Fibonacci and sunflower arrays: dense Bragg-like peaks without periodic grating lobes. Random rotation or shift of identical subarrays (irregular tilings, sequential rotation) is a standard grating-lobe breaker in practice. Difference sets (Singer \citep{singer1938}) on a grid have exactly flat DFT magnitude: $|AF|^2=(k-\lambda)/k^2$ on all non-zero grid frequencies (equivalent to $S=1-k/v$), but only on the grid; off-grid peaks are not controlled. Coprime/nested and minimum-redundancy arrays \citep{vaidyanathan2011,moffet1968} are deterministic 1-D designs for the difference coarray. [M]
+
+\subsection{Ideas (untested) [idea]}
+\begin{enumerate}
+\item \textbf{Ring-engineered Gibbs process with a predicted PSL.} Extend our Percus--Yevick solver from hard disks to a pair potential $v(r)=$ hard core $d$ + shoulder or well (3--4 parameters) via the general PY closure $c=(e^{-\beta v}-1)(1+\gamma)$; optimise the parameters against the predicted PSL (no Monte Carlo inside the loop), then sample the best by Metropolis. Targets the bound: put $E_{\rm out}>0$ where it helps.
+\item \textbf{Element size as the real design variable.} The bound says the floor falls with a smaller $d_{\min}$; report PSL versus $d_{\min}$ from direct optimisation (and the predicted hard-disk curve) to quantify the price of larger elements, including the mutual-coupling regime.
+\item \textbf{PSL-aware best-candidate sampler.} Place elements one by one; for each, draw $m$ candidates and keep the one with the smallest increase of the windowed energy $\sum_{|q|<q_{\max}}|AF|^2$ (Mitchell's rule with a spectral score instead of distance). $O(Nm|Q|)$, no relaxation, no minimum search; expected to land between hard-disk and optimised layouts.
+\item \textbf{Frustration against crystallisation.} Add a second length scale (Dzugutov/Lifshitz--Petrich-type shoulder at about $\sqrt3\,d$) to the pair potential so a hexagonal nucleus is penalised; test whether $\chi>0.5$ stealthy-like energies then stay disordered instead of forming polycrystals.
+\item \textbf{Hybrid: optimise a small number of degrees of freedom.} Start from a hard-core draw (predictable), then move only the 10--20\% of elements that carry the highest sidelobe (greedy swap/relocate with the predictor's $S$-based energy as the cheap surrogate). Keeps the randomness, removes the tail.
+\item \textbf{Predictor beyond the second moment.} Replace the Gaussian-field tail by a kurtosis-corrected one (cumulant expansion or Edgeworth in the field at the window's high-$q$ end) and test at small $N$ and high packing, where the Gaussian assumption is weakest; the same machinery would give a tail model for the quantile bias ($0.2$--$0.5$\,dB optimistic).
+\item \textbf{Mixed objective for MIMO.} Pair potential $\Phi^2$ (user-distribution) plus a window-PSL term: $\Phi^2$ alone crystallised; adding the windowed $S$ cap should keep the rate gain and remove the $-2$\,dB peak. A weighted-user variant uses non-uniform user distributions (hotspots) through $\Phi$.
+\item \textbf{Deterministic fallback.} If a deterministic design is acceptable, sunflower or Fibonacci layouts with density taper are the natural zero-parameter comparison; they were not included in our tables.
+\item \textbf{Other geometries.} Circular/conformal arrays: CUE on a ring and the spherical ensemble on a sphere give exact $S$ in angular harmonics; the level-crossing predictor needs the corresponding mode covariance.
+\item \textbf{Density taper only changes the mean pattern.} The random floor $\propto S/N$ does not depend on the density profile, so a tapered intensity (dense centre, sparse rim, as the optimiser found when no size limit was set) mainly lowers the near-in sidelobes through $|W(q)|^2$; check the sign of the effect with the predictor before using it.
+\end{enumerate}
+
+\section{Corrections to the earlier paper draft (\texttt{paper/main.tex})}
+Kurtosis ratio text 1.97$\to$1.45 vs table 1.94$\to$1.40; ``$g(0)=0$ (points never coincide)'' should read $g(r)\to0$; Poisson $\kappa_4=20\pm6$ vs expectation below 10 (more samples); 2-D gain ``0.5--1.1\,dB'' not true for all $\beta$; $N=101$ results with ESS 3--4 not citable.
+
+\section{Evidence status and open questions}
+\begin{enumerate}
+\item Is PSL prediction for \emph{correlated hard-core} arrays from hard-disk $S(q)$ already published? Not found in: Christian thesis (read in part; its own chapters do not use level crossing), Christogeorgos 2021/2024, Krishnamurthy 2011 (abstract), Stepanov 2026. \textbf{Unread}: Stepanov 2026 full text; Christian EuCAP 2026; Christogeorgos 2021 body and supplement; Buonanno--Solimene papers.
+\item Does Gaussianity hold at small $N$ and large $\eta$? Add higher-order checks (kurtosis of $AF$ in the window).
+\item Stealthy baseline at $\chi=0.5$ ($q_K\approx1.33$) not yet run; our ``L2'' runs were at $\chi\approx1$.
+\item Real elements: patterns, mutual coupling, tolerance; element size via $d_{\min}$ and packing fraction ($\le60\%$ in the EPJ model).
+\item Square aperture with hard walls (done, 6 cases); steering is covered by the $q$-window (no extra test).
+\item Four-point statistics (fourth order) for a tail beyond Gaussian; effect of $|W|^2$ heuristic.
+\item Novelty framing: extension of level-crossing theory \citep{donvito1979} to correlated hard-core arrays \emph{if} not already done.
+\end{enumerate}
+
+\section{Code map}
+\texttt{study2d/arrays.py} generators and metrics (pattern, MIMO rates); \texttt{run.py} table and figure; \texttt{predict.py} PY $S(q)$ + predictor (disk, square, quantiles); \texttt{validate*.py} checks; \texttt{archive\_2d/} exploratory scripts (optimisation, learned force, MCMC, grating checks) with raw logs. Outputs in \texttt{study2d/out/}.
+
+\nocite{*}
+\bibliographystyle{plainnat}\bibliography{refs}
+\end{document}

@@ -1,0 +1,61 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}\usepackage{amsmath,amssymb,booktabs,graphicx,natbib,hyperref}
+\title{Closed-Form Peak Sidelobe Prediction for Random Antenna Arrays with a Minimum Element Spacing}
+\author{Research proposal (draft)}\date{\today}
+\begin{document}\maketitle
+\begin{abstract}
+For $N$ elements placed at random in a fixed aperture, the peak sidelobe level (PSL) is usually found by Monte Carlo.
+We combine the Percus--Yevick structure factor of hard disks with the extreme-value statistics of a Gaussian field to
+predict the PSL distribution of arrays with a minimum spacing, without simulation and without fitted parameters.
+In a first test (30 configurations, $N=31$--$253$) the predicted median PSL differs from simulation by $0.28$\,dB on average ($0.70$\,dB at most).
+The formula also gives the spacing that minimises the PSL. Planned work: establish novelty, extend to square apertures, beam steering and real elements.
+\end{abstract}
+
+\section{Problem}
+Random (aperiodic) arrays avoid grating lobes at the price of a sidelobe floor. For independent elements the floor is classical \citep{lo1964,steinberg1972}.
+Peak-sidelobe distributions of independent arrays follow from Rice level-crossing theory \citep{donvito1979} and extreme-value arguments \citep{krishnamurthy2011}, also for independent, non-identically distributed elements \citep{christian2026}.
+Practical arrays have a minimum spacing, so elements are correlated; the survey in \citet{christian2026} states that this hard-core case lacks such a theory. Existing work treats the mean pattern of correlated arrays through the pair correlation $g(r)$ and structure factor $S(q)$ \citep{christian2026,christian2026eucap}; the tail statistics are modelled by distributions fitted to simulation.
+The step-function $g(r)$ used there gives $S<0$ at high packing (we checked: at packing fraction $0.45$ it gives $-0.74$ where simulation gives $0.08$), i.e.\ exactly in the regime of dense arrays.
+
+\section{Idea}
+Let $q$ be the direction difference, $a$ the aperture radius, $\rho=N/\pi a^2$ and $d$ the minimum spacing; $\eta=\pi\rho d^2/4$.
+\begin{enumerate}
+\item \textbf{Second moment.} $\mathbb E|AF(q)|^2\approx|W(q)|^2+S(q)/N$ with $W=2J_1(2\pi qa)/(2\pi qa)$ for a uniform disk. $S=1/(1-\rho\hat c)$ with $c$ from the Percus--Yevick closure of hard disks \citep{percus1958}; its accuracy for random hard-disk packings is studied in \citet{nishiyama2025}.
+\item \textbf{Peaks.} This is the two-dimensional analogue of the level-crossing argument of \citet{donvito1979} with a correlated, $q$-dependent variance. Treat $AF$ as a complex Gaussian field with local variance $S(q)/N$. The expected number of excursions of $|AF|^2$ above $x$ follows from the Euler-characteristic density \citep{adler2007}:
+\begin{equation}
+\mathbb E\,\#(x)=\int_{r_0<|q|<q_{\max}}\frac{\pi a^2}{2}\,(2t-1)e^{-t}\;\pi|q|\,d|q|,\qquad t=\frac{(x-|W|^2)_+N}{S(q)} ,
+\end{equation}
+(half plane, since $|AF(q)|=|AF(-q)|$; $r_0=0.61/a$; $q_{\max}=(f/f_0)(1+\sin\theta_{\max})$). The median PSL solves $\mathbb E\,\#(x^\star)=\ln 2$.
+\end{enumerate}
+No quantity is fitted. The $|W|^2$ correction is a heuristic.
+
+\section{Preliminary results}
+Setting: disk, $N=61$, mean spacing $0.6\lambda$, simulation by equilibrium hard-disk Monte Carlo. Median PSL (dB):
+\begin{center}\small\begin{tabular}{rrrrr}\toprule
+$d/\lambda$ & $\eta$ & window & predicted & simulated\\\midrule
+0 & 0 & 1.9 & $-9.34$ & $-9.38$\\
+0.25 & 0.14 & 1.9 & $-10.75$ & $-10.67$\\
+0.35 & 0.27 & 1.9 & $-10.86$ & $-10.54$\\
+0.45 & 0.44 & 1.9 & $-9.44$ & $-9.26$\\
+0.45 & 0.44 & 3.0 & $-7.87$ & $-8.07$\\\bottomrule\end{tabular}\end{center}
+\begin{figure}[h]\centering\includegraphics[width=.95\linewidth]{fig.pdf}
+\caption{Left: predicted vs.\ simulated median PSL over 30 cases ($N=31$--$253$, three densities, $\eta\in\{0,0.25,0.45\}$). Right: predicted PSL vs.\ $d$ ($N=61$).}\end{figure}
+On a square aperture ($N=64$, six cases) the same formula (with the square's spectral moment) is off by $0.27$\,dB on average ($0.62$\,dB at most). The predicted 5--95\% quantiles of the PSL follow simulation ($N=61$, $d=0.3\lambda$) with a nearly constant optimistic offset of $0.2$--$0.5$\,dB.
+Design consequence: for window $1.9$ (steering to $64^\circ$) the best spacing is $d\approx0.30\lambda$ ($\approx-11$\,dB, $1.6$\,dB better than Poisson); for window $3$ it is $0.175\lambda$ with only a $0.6$\,dB gain.
+For context, direct position optimisation of the same array reaches about $-13$\,dB over the wide window, so the hard-core process is a fast design rule, not a record-holder. Repulsive generators without PSL optimisation (Ginibre, an energy based on $S(q)$ alone, finite-temperature electrons) did not beat about $-9$\,dB on the wide window in our tests \citep{ginibre1965}.
+
+\section{Literature position}
+Position optimisation with an extended visible region \citep{schmalenberg2022}, hyperuniform and low-discrepancy layouts \citep{christogeorgos2021,torres2021}, Gaussian peak models \citep{ochiai2005} and achievable-sidelobe analyses for random MIMO arrays \citep{stepanov2026} exist. The level-crossing machinery is therefore not new; what we did not find is its use for correlated hard-core arrays with a hard-disk $S(q)$. The dissertation \citep{christian2026} describes this gap in its survey, and we found no later closure of it. This rests on abstracts, one full thesis (partly read) and a handful of searches; the 2021 hyperuniform paper and the EuCAP paper were not read in full.
+
+\section{Plan}
+\begin{enumerate}
+\item Complete the literature check, including the full text of \citet{christian2026,christian2026eucap,stepanov2026}.
+\item Validate: square apertures, beam steering, other $q_{\max}$, $N$ up to $10^3$, confidence intervals; replace the $|W|^2$ heuristic.
+\item Realism: element patterns, mutual coupling, position tolerance.
+\item Extend: tails (probability of exceeding a target PSL), non-hard-core generators, multi-user interference metrics.
+\end{enumerate}
+
+\section{Risks}
+Gaussianity may fail at small $N$; Percus--Yevick degrades near jamming; the contribution is incremental by construction (an extension of level-crossing theory) and may prove smaller still if \citet{christian2026,stepanov2026} already cover it. Fallback: report the design rule and the negative results on repulsive generators.
+\bibliographystyle{plainnat}\bibliography{refs}
+\end{document}

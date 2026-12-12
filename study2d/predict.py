@@ -24,8 +24,8 @@ def py_structure(rho, d, q, n=600, L=12.0):
         raise RuntimeError("Percus-Yevick iteration did not converge")
     return np.interp(2 * np.pi * q, k, 1 / (1 - rho * ck))
 
-def predict(d, window):
-    """Median PSL (dB): expected number of sidelobe excursions above x equals ln 2."""
+def predict(d, window, prob=0.5):
+    """PSL quantile (dB) with P(PSL <= x) = prob (default: median): expected number of excursions above x equals -ln prob."""
     a, N = ar.A, ar.N_DISK
     q = np.linspace(.61 / a, window, 600)
     S = py_structure(N / (np.pi * a**2), d, q)
@@ -33,7 +33,7 @@ def predict(d, window):
     def excess(x):
         t = np.maximum(x - W2, 1e-9) * N / S
         density = np.pi * a**2 / 2 * np.maximum(2 * t - 1, 0) * np.exp(-t)
-        return np.trapezoid(density * np.pi * q, q) - np.log(2)      # half plane: |AF(q)| = |AF(-q)|
+        return np.trapezoid(density * np.pi * q, q) + np.log(prob)      # half plane: |AF(q)| = |AF(-q)|
     xs = np.geomspace(1e-4, 1, 60)             # the formula is only valid on the upper tail:
     lo = max(i for i, x in enumerate(xs) if excess(x) > 0)    # bracket the last sign change
     return 10 * np.log10(brentq(excess, xs[lo], xs[lo + 1]))
@@ -50,6 +50,36 @@ def hard_core(rng, d, sweeps=100):
             x = p[i] + .2 * rng.standard_normal(2)
             r = np.hypot(*(p - x).T); r[i] = np.inf
             if x @ x <= a * a and r.min() >= d:
+                p[i] = x
+    return p
+
+def predict_square(d, window, n=ar.N_SQ, h=ar.H):
+    """Same predictor for a square aperture (side 2h): second spectral moment 4 pi^2 h^2 / 3 per axis."""
+    step = .02
+    t = np.arange(-window, window + step, step); u, v = np.meshgrid(t, t)
+    q = np.hypot(u, v); keep = (np.maximum(abs(u), abs(v)) > 1 / (2 * h)) & (q <= window) & ((v > 0) | ((v == 0) & (u > 0)))
+    qq, uu, vv = q[keep], u[keep], v[keep]
+    S = py_structure(n / (4 * h * h), d, qq)
+    W2 = (np.sinc(2 * h * uu) * np.sinc(2 * h * vv))**2
+    lam = 4 * np.pi**2 * h**2 / 3
+    def excess(x):
+        tt = np.maximum(x - W2, 1e-9) * n / S
+        return (lam / (2 * np.pi) * np.maximum(2 * tt - 1, 0) * np.exp(-tt)).sum() * step**2 - np.log(2)
+    xs = np.geomspace(1e-4, 1, 60)
+    lo = max(i for i, x in enumerate(xs) if excess(x) > 0)
+    return 10 * np.log10(brentq(excess, xs[lo], xs[lo + 1]))
+
+def hard_core_square(rng, d, sweeps=100, n=ar.N_SQ, h=ar.H):
+    p = ar.poisson_square(rng)[:1]
+    while len(p) < n:
+        x = rng.uniform(-h, h, 2)
+        if np.hypot(*(p - x).T).min() >= d:
+            p = np.vstack([p, x])
+    for _ in range(sweeps):
+        for i in range(n):
+            x = p[i] + .2 * rng.standard_normal(2)
+            r = np.hypot(*(p - x).T); r[i] = np.inf
+            if abs(x).max() <= h and r.min() >= d:
                 p[i] = x
     return p
 
