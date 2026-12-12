@@ -1,0 +1,16 @@
+\begin{tabular}{llrrrrrrr}
+\toprule
+Basis & $p$ & $N$ & \multicolumn{3}{c}{time (ms)} & \multicolumn{3}{c}{pairs} \\
+\cmidrule(lr){4-6}\cmidrule(lr){7-9}
+ & & & one pass & RESCUE & HTP & one pass & RESCUE & HTP \\
+\midrule
+dct & 0.3 & 1024 & 0.7 & \textbf{0.7} & 0.4 & 21 & \textbf{21} & 14 \\
+dct & 0.15 & 1024 & 1.4 & \textbf{4.5} & 6.6 & 42 & \textbf{146} & 213 \\
+dct & 0.3 & 4096 & 1.6 & \textbf{1.6} & 0.9 & 22 & \textbf{22} & 14 \\
+dct & 0.15 & 4096 & 4.2 & \textbf{10.9} & 3.5 & 65 & \textbf{170} & 56 \\
+dct & 0.3 & 16384 & 6.7 & \textbf{6.5} & 3.6 & 22 & \textbf{22} & 14 \\
+dct & 0.15 & 16384 & 30.9 & \textbf{84.7} & 15.9 & 126 & \textbf{356} & 63 \\
+dense & 0.3 & 1024 & 15.9 & \textbf{15.9} & 10.4 & 21 & \textbf{21} & 14 \\
+dense & 0.15 & 1024 & 34.2 & \textbf{104.7} & 134.9 & 48 & \textbf{149} & 191 \\
+\bottomrule
+\end{tabular}
