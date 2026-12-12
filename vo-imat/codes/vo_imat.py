@@ -29,8 +29,9 @@ def vo_imat(y, A, AH, p, alpha, n_iter, method="vo", lam=1.0, t0frac=0.9):
             r_old = r_norm
             eta = min(1.0, eta * (0.5 + 0.7 * q))
             theta += 0.5 * (q - theta)
-            if s < 0.8 * p:
-                beta = theta * s * (1 - p) / (p * (1 - s))
+            s_t = min(s, 0.8 * p)
+            kappa = float(np.clip((0.8 * p - s) / (0.4 * p), 0.0, 1.0))
+            beta = theta * kappa * s_t * (1 - p) / (p * (1 - s_t))
             s = min(s, 0.95)
             gamma = (1 + beta) / (p + s - 2 * p * s)
 

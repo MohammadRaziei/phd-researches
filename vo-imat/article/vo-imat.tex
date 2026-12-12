@@ -189,17 +189,22 @@ For example, $p=0.3$ and $s=0.2$ give $\rho_1\approx0.96$ and $\rho_2\approx0.76
 \end{algorithm}
 
 \section{VO-IMAT: variable order}
-Momentum helps once the iteration behaves well, but it can hurt while the support is still wrong. VO-IMAT therefore moves \emph{continuously} between the two orders with a scalar $\theta_i\in[0,1]$:
+Momentum helps once the iteration behaves well, but it can hurt while the support is still wrong.
+
+\paragraph{Intuition: a switch.} The simplest controller uses the residual norm, which is already available, and an \texttt{if}: start in first order; use second order only after more than three iterations in a row without residual growth and while $s<0.8p$; when $\|\bm r\|$ grows, go back to first order at once and halve the step ($\eta\gets\eta/2$), otherwise let $\eta$ recover ($\eta\gets\min(1,1.2\eta)$). So going down is immediate and going up is delayed.
+
+\paragraph{VO-IMAT: the smooth version of that switch.} Each \texttt{if} is replaced by a continuous counterpart. The indicator ``second order or not'' becomes a scalar $\theta_i\in[0,1]$ that moves between the two orders; ``more than three good iterations'' becomes a gradual climb of $\theta$; ``halve the step on growth'' becomes a step factor that shrinks smoothly with the residual ratio; and the test $s<0.8p$ becomes a ramp $\kappa(s)$. The orders are blended as
+
 \begin{equation}
-\beta=\theta_i\,\beta_2(s),\qquad \gamma=\eta\,(1+\beta)\,\gamma_1(s),\qquad \beta_2(s)=\frac{s(1-p)}{p(1-s)} .
+\beta=\theta_i\,\kappa(s)\,\beta_2(\tilde s),\qquad \gamma=\eta\,(1+\beta)\,\gamma_1(s),\qquad \beta_2(s)=\frac{s(1-p)}{p(1-s)},
 \end{equation}
-$\theta=0$ is first order and $\theta=1$ is second order, because $\gamma_1(1+\beta_2)=\gamma_2$. For a fixed support and a given $\beta\le\beta_2$, $\gamma_1(1+\beta)$ is the step that minimises the contraction factor (direct computation from the two roots of the iteration). The factor $\eta\le1$ is a safety factor on the step.
+where $\tilde s=\min(s,0.8p)$ and the gate $\kappa(s)=\operatorname{clip}\big((0.8p-s)/(0.4p),0,1\big)$ switches momentum off smoothly as the support density $s$ approaches $0.8p$ (the closed forms for $\beta_2$ need $s<p$). $\theta=0$ is first order and $\theta=1$ (with $\kappa=1$) is second order, because $\gamma_1(1+\beta_2)=\gamma_2$. For a fixed support and a given $\beta\le\beta_2$, $\gamma_1(1+\beta)$ is the step that minimises the contraction factor (direct computation from the two roots of the iteration). The factor $\eta\le1$ is a safety factor on the step.
 
 Both are driven by the ratio $\rho_i=\|\bm r_i\|/\|\bm r_{i-1}\|$, which is already available. A linear ramp turns it into a score $q_i\in[0,1]$,
 \begin{equation}
 q_i=\operatorname{clip}\!\Big(\frac{1.1-\rho_i}{0.1},\,0,\,1\Big),
 \end{equation}
-which is $1$ when the residual shrinks and $0$ when it grows by $10\%$ or more. Then $\theta\gets\theta+0.5\,(q-\theta)$ and $\eta\gets\min\big(1,\eta\,(0.5+0.7\,q)\big)$. Momentum is used only while $s<0.8p$. A single growing residual drops $\theta$ at once and it climbs back over a few iterations, so going down is fast and going up is gradual. There is no counter and no hard switch except the gate on $s$.
+which is $1$ when the residual shrinks and $0$ when it grows by $10\%$ or more. Then $\theta\gets\theta+0.5\,(q-\theta)$ and $\eta\gets\min\big(1,\eta\,(0.5+0.7\,q)\big)$. A single growing residual drops $\theta$ at once and it climbs back over a few iterations, so going down is fast and going up is gradual. There is no counter and no hard switch.
 
 \begin{figure}[ht]
 \centering
@@ -225,22 +230,19 @@ which is $1$ when the residual shrinks and $0$ when it grows by $10\%$ or more. 
   \State $\bm r\gets\bm y-\A\vc_{i-1}$, \quad $\bm g\gets\Ah\bm r$, \quad $s\gets\|\vc_{i-1}\|_0/N$
   \State $q\gets1$ if $i=1$, otherwise $q\gets\operatorname{clip}\big((1.1-\|\bm r\|/\|\bm r_{\mathrm{prev}}\|)/0.1,\,0,\,1\big)$
   \State $\eta\gets\min\big(1,\eta(0.5+0.7q)\big)$, \quad $\theta\gets\theta+0.5(q-\theta)$, \quad $\bm r_{\mathrm{prev}}\gets\bm r$
-  \If{$s<0.8p$}
-    \State $\beta\gets\theta\,s(1-p)/(p(1-s))$
-  \Else
-    \State $\beta\gets0$
-  \EndIf
+  \State $\tilde s\gets\min(s,0.8p)$, \quad $\kappa\gets\operatorname{clip}\big((0.8p-s)/(0.4p),0,1\big)$
+  \State $\beta\gets\theta\,\kappa\,\tilde s(1-p)/(p(1-\tilde s))$
   \State $\gamma\gets\eta\,(1+\beta)/(p+\min(s,0.95)-2p\min(s,0.95))$
   \State $\vc_i\gets\Hs_{T_0e^{-\alpha(i-1)}}\big(\vc_{i-1}+\gamma\bm g+\beta(\vc_{i-1}-\vc_{i-2})\big)$
 \EndFor
 \end{algorithmic}
 \end{algorithm}
 
-\paragraph{Variant with hard switches.} Replacing the ramp by an \texttt{if} (second order only after more than three iterations without residual growth, $\eta$ halved on growth, $\eta\gets\min(1,1.2\eta)$ otherwise) gives the same accuracy within seed noise in the experiments below.
+\paragraph{Switch versus smooth version.} The switch described above gives the same accuracy within seed noise in the experiments below. The same holds for a hard gate $\mathbf 1[s<0.8p]$ instead of $\kappa(s)$; in the sparse experiments the gate never became active, and it changed the image result by about $0.1$ dB.
 
 \paragraph{What was measured.} Scripts and result files are in \texttt{papers/imat-r/codes}. On 9 synthetic scenarios with 40 fresh seeds, the continuous and the hard-switch version needed about the same number of transform pairs (mean over seeds with a failure counted as 300 pairs: $17.7$ and $17.8$ on a final set never used for selection). The continuous version succeeded more often on the hardest sparse scenario ($48$--$50\%$ against $35$--$38\%$). On a $256\times256$ image with half and 30\% of the samples it was $0.1$--$0.2$ dB below the hard-switch version and $0.5$--$0.9$ dB below a constant step $\lambda=1$. With noisy data and the relative-change stopping rule it had no consistent advantage at $10$ dB.
 
-\paragraph{Open points.} The constants $0.1$, $0.5$, $0.7$ and $0.8$ are heuristic; their sensitivity was not studied. There is no convergence proof while the support changes. The decay $\alpha$ is set by hand. About twenty variants of the control rule were compared on the same scenarios, so small differences may be selection effects. Not verified: transforms other than the DCT, noise other than white Gaussian, and any real-world data.
+\paragraph{Open points.} The constants $0.1$, $0.5$, $0.7$, $0.8$ and $0.4$ are heuristic; their sensitivity was not studied. There is no convergence proof while the support changes. The decay $\alpha$ is set by hand. About twenty variants of the control rule were compared on the same scenarios, so small differences may be selection effects. Not verified: transforms other than the DCT, noise other than white Gaussian, and any real-world data.
 
 \bibliographystyle{unsrt}
 \bibliography{ref}
