@@ -1,0 +1,247 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{algorithm,algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[hidelinks]{hyperref}
+
+\newcommand{\vc}{\bm c}
+\newcommand{\Hs}{\mathcal H}
+\newcommand{\A}{\bm A}
+\newcommand{\Ah}{\bm A^{\mathsf H}}
+\algrenewcommand{\algorithmicrequire}{\textbf{Input:}}
+
+% common loop of the three block diagrams; #1 = label of the gain block
+\tikzset{blk/.style={draw, rounded corners=2pt, minimum height=7mm, minimum width=10mm, fill=white},
+  add/.style={draw, circle, inner sep=1pt, fill=white}, new/.style={blk, thick, fill=black!8}}
+\newcommand{\imatloop}[1]{
+  \node (y) at (0,0) {$\bm y$};
+  \node[add] (e) at (1,0) {$+$};
+  \node[blk] (ah) at (2.5,0) {$\Ah$};
+  \node[new] (gam) at (4.3,0) {#1};
+  \node[add] (sm) at (6.4,0) {$+$};
+  \node[blk] (th) at (8,0) {$\Hs_{\tau_i}$};
+  \node[blk] (d) at (10,0) {$z^{-1}$};
+  \coordinate (q) at (11.3,0);
+  \node[blk] (a) at (2.5,-3.1) {$\A$};
+  \draw[->] (y) -- (e);
+  \draw[->] (e) -- node[above, pos=0.3] {\scriptsize $\bm r$} (ah);
+  \draw[->] (ah) -- node[above] {\scriptsize $\bm g$} (gam);
+  \draw[->] (gam) -- (sm);
+  \draw[->] (sm) -- (th);
+  \draw[->] (th) -- node[above] {\scriptsize $\vc_i$} (d);
+  \draw (d) -- (q);
+  \draw[->] (q) |- node[pos=0.75, above] {\scriptsize $\vc_{i-1}$} (a.east);
+  \draw[->] (a.west) -| node[pos=0.9, left] {\scriptsize $-$} (e.south);
+  \draw[->] (q) |- (6.4,0.9) -- (sm.north);
+}
+% momentum branch beta (c_{i-1} - c_{i-2})
+\newcommand{\imatmomentum}{
+  \node[add] (m) at (8,-1.1) {$+$};
+  \node[new] (z2) at (9.7,-2.1) {$z^{-1}$};
+  \node[new] (bet) at (6.4,-1.1) {$\beta$};
+  \draw[->] (11.3,-1.1) -- (m);
+  \draw[->] (11.3,-2.1) -- (z2);
+  \draw[->] (z2) -| node[pos=0.8, right] {\scriptsize $-$} (m.south);
+  \draw[->] (m) -- (bet);
+  \draw[->] (bet) -- (sm);
+  \fill (11.3,-1.1) circle (1.2pt) (11.3,-2.1) circle (1.2pt);
+}
+
+\title{VO-IMAT: Variable-Order Richardson Iterations\\for Iterative Thresholding}
+\author{Mohammad Raziei}
+\date{Study notes}
+
+\begin{document}
+\maketitle
+
+\section{Problem and IMAT}
+A signal $\bm x=\bm\Psi\vc^\star$ is sparse in a unitary transform $\bm\Psi$ and only a fraction $p$ of its samples is observed. With the sampling mask $\bm M$ and $\A=\bm M\bm\Psi$, the data are $\bm y=\A\vc^\star$. The iterative method with adaptive thresholding (IMAT)~\cite{marvasti-2012-unified-approach} repeats a gradient step and a hard threshold,
+\begin{equation}\label{eq:imat}
+\vc_i=\Hs_{\tau_i}\big(\vc_{i-1}+\lambda\,\bm g_i\big),\qquad \bm g_i=\Ah(\bm y-\A\vc_{i-1}),\qquad \tau_i=T_0e^{-\alpha(i-1)},
+\end{equation}
+where $\Hs_\tau$ keeps the entries with magnitude above $\tau$ and zeros the rest, and $\lambda$ is a constant chosen by hand.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[>=Stealth, node distance=7mm,
+  block/.style={draw, rounded corners=2pt, minimum height=8mm, minimum width=10mm},
+  sum/.style={draw, circle, inner sep=1pt}]
+  \node (y) {$\bm y$};
+  \node[sum, right=of y] (e) {$+$};
+  \node[block, right=of e] (ah) {$\Ah$};
+  \node[block, right=of ah] (lam) {$\lambda$};
+  \node[sum, right=of lam] (s) {$+$};
+  \node[block, right=of s] (th) {$\Hs_{\tau_i}$};
+  \node[block, right=13mm of th] (d) {$z^{-1}$};
+  \node[block, below=11mm of ah] (a) {$\A$};
+  \draw[->] (y) -- (e);
+  \draw[->] (e) -- node[above] {\scriptsize $\bm r$} (ah);
+  \draw[->] (ah) -- node[above] {\scriptsize $\bm g_i$} (lam);
+  \draw[->] (lam) -- (s);
+  \draw[->] (s) -- (th);
+  \draw[->] (th) -- coordinate[midway] (tap) (d);
+  \node (out) [above=6mm of tap] {$\vc_i$};
+  \draw[->] (tap) -- (out);
+  \fill (tap) circle (1.2pt);
+  \draw[->] (d.south) |- node[pos=0.75, above] {\scriptsize $\vc_{i-1}$} (a.east);
+  \draw[->] (d.south) |- ($(s.south)+(0,-4mm)$) -- (s.south);
+  \draw[->] (a.west) -| node[pos=0.9, left] {\scriptsize $-$} (e.south);
+\end{tikzpicture}
+\caption{One IMAT iteration in the coefficient domain.}
+\end{figure}
+
+\begin{algorithm}[h]
+\caption{IMAT}
+\begin{algorithmic}[1]
+\Require $\bm y$, $\A$, $\lambda$, $T_0$, $\alpha$
+\State $\vc_0\gets\bm 0$
+\For{$i=1,2,\dots$}
+  \State $\bm g\gets\Ah(\bm y-\A\vc_{i-1})$
+  \State $\vc_i\gets\Hs_{T_0e^{-\alpha(i-1)}}(\vc_{i-1}+\lambda\bm g)$
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\section{First-order Richardson}
+If the support $S$ does not change, \eqref{eq:imat} is a linear Richardson iteration for $\bm F_S\vc_S=\A_S^{\mathsf H}\bm y$ with $\bm F_S=\A_S^{\mathsf H}\A_S$. Let the eigenvalues of $\bm F_S$ lie in $[a,b]$, $a>0$. The best constant step and its contraction factor are classical~\cite{grochenig-1993-frame-acceleration}:
+\begin{equation}
+\gamma=\frac{2}{a+b},\qquad \rho_1=\frac{b-a}{b+a}.
+\end{equation}
+Computing $a,b$ is expensive. As a heuristic we treat $\A_S$ as a random mask applied to a random support; the Jacobi (Wachter) law then gives, with $s=|S|/N$,
+\begin{equation}\label{eq:edges}
+a,b=\Big(\sqrt{p(1-s)}\mp\sqrt{s(1-p)}\Big)^2
+\quad\Longrightarrow\quad
+\boxed{\gamma_1=\frac{1}{p+s-2ps}}
+\end{equation}
+This needs only $p$ and the current support size, so it costs no extra transform.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth]
+  \imatloop{$\gamma_1(s)$}
+  \node[new] (sb) at (8,1.8) {$s=\|\vc_{i-1}\|_0/N$};
+  \draw[->] (q) |- (sb);
+  \draw[->] (sb) -| (gam.north);
+  \fill (11.3,0) circle (1.2pt) (11.3,0.9) circle (1.2pt);
+\end{tikzpicture}
+\caption{First order: the constant $\lambda$ becomes a step computed from the current support (shaded).}
+\end{figure}
+
+\begin{algorithm}[h]
+\caption{First-order Richardson IMAT}
+\begin{algorithmic}[1]
+\Require $\bm y$, $\A$, $p$, $T_0$, $\alpha$
+\State $\vc_0\gets\bm 0$
+\For{$i=1,2,\dots$}
+  \State $\bm g\gets\Ah(\bm y-\A\vc_{i-1})$
+  \State $s\gets\min(\|\vc_{i-1}\|_0/N,\;0.95)$
+  \State $\gamma\gets 1/(p+s-2ps)$
+  \State $\vc_i\gets\Hs_{T_0e^{-\alpha(i-1)}}(\vc_{i-1}+\gamma\bm g)$
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\section{Second-order Richardson}
+The second-order (heavy-ball) iteration~\cite{polyak-1964-speeding} also uses the previous move:
+\begin{equation}
+\vc_i=\Hs_{\tau_i}\big(\vc_{i-1}+\gamma\,\bm g_i+\beta\,(\vc_{i-1}-\vc_{i-2})\big).
+\end{equation}
+For a fixed linear system the best parameters are
+\begin{equation}
+\gamma=\frac{4}{(\sqrt a+\sqrt b)^2},\qquad
+\beta=\Big(\frac{\sqrt b-\sqrt a}{\sqrt b+\sqrt a}\Big)^2,\qquad
+\rho_2=\sqrt\beta .
+\end{equation}
+Inserting the edges \eqref{eq:edges}, for $s<p$,
+\begin{equation}
+\boxed{\gamma_2=\frac{1}{p(1-s)},\qquad \beta=\frac{s(1-p)}{p(1-s)}}
+\end{equation}
+For example, $p=0.3$ and $s=0.2$ give $\rho_1\approx0.96$ and $\rho_2\approx0.76$. These factors hold for a fixed support only. The extra cost is one stored vector.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth]
+  \imatloop{$\gamma_2(s)$}
+  \imatmomentum
+  \node[new] (sb) at (8,1.8) {$s=\|\vc_{i-1}\|_0/N$};
+  \draw[->] (q) |- (sb);
+  \draw[->] (sb) -| (gam.north);
+  \draw[->] (sb.west) -- (5.4,1.8) |- (bet.west);
+  \fill (11.3,0) circle (1.2pt) (11.3,0.9) circle (1.2pt) (5.4,1.8) circle (1.2pt);
+\end{tikzpicture}
+\caption{Second order: a momentum branch $\beta(\vc_{i-1}-\vc_{i-2})$ is added.}
+\end{figure}
+
+\begin{algorithm}[h]
+\caption{Second-order Richardson IMAT}
+\begin{algorithmic}[1]
+\Require $\bm y$, $\A$, $p$, $T_0$, $\alpha$
+\State $\vc_{-1}\gets\vc_0\gets\bm 0$
+\For{$i=1,2,\dots$}
+  \State $\bm g\gets\Ah(\bm y-\A\vc_{i-1})$
+  \State $s\gets\min(\|\vc_{i-1}\|_0/N,\;0.8p)$
+  \State $\gamma\gets 1/(p(1-s))$, \quad $\beta\gets s(1-p)/(p(1-s))$
+  \State $\vc_i\gets\Hs_{T_0e^{-\alpha(i-1)}}\big(\vc_{i-1}+\gamma\bm g+\beta(\vc_{i-1}-\vc_{i-2})\big)$
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\section{VO-IMAT: variable order}
+Momentum helps once the iteration behaves well, but it can hurt while the support is still wrong. VO-IMAT therefore moves \emph{continuously} between the two orders with a scalar $\theta_i\in[0,1]$:
+\begin{equation}
+\beta=\theta_i\,\beta_2(s),\qquad \gamma=\eta\,(1+\beta)\,\gamma_1(s),\qquad \beta_2(s)=\frac{s(1-p)}{p(1-s)} .
+\end{equation}
+$\theta=0$ is first order and $\theta=1$ is second order, because $\gamma_1(1+\beta_2)=\gamma_2$. For a fixed support and a given $\beta\le\beta_2$, $\gamma_1(1+\beta)$ is the step that minimises the contraction factor (direct computation from the two roots of the iteration). The factor $\eta\le1$ is a safety factor on the step.
+
+Both are driven by the ratio $\rho_i=\|\bm r_i\|/\|\bm r_{i-1}\|$, which is already available. A linear ramp turns it into a score $q_i\in[0,1]$,
+\begin{equation}
+q_i=\operatorname{clip}\!\Big(\frac{1.1-\rho_i}{0.1},\,0,\,1\Big),
+\end{equation}
+which is $1$ when the residual shrinks and $0$ when it grows by $10\%$ or more. Then $\theta\gets\theta+0.5\,(q-\theta)$ and $\eta\gets\min\big(1,\eta\,(0.5+0.7\,q)\big)$. Momentum is used only while $s<0.8p$. A single growing residual drops $\theta$ at once and it climbs back over a few iterations, so going down is fast and going up is gradual. There is no counter and no hard switch except the gate on $s$.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth]
+  \imatloop{$\eta\gamma$}
+  \imatmomentum
+  \node[new, minimum width=26mm] (ctl) at (4.3,1.8) {order control};
+  \draw[->, dashed] (1.6,0) |- node[pos=0.75, above] {\scriptsize $\|\bm r\|$} (ctl.west);
+  \draw[->, dashed] (q) |- node[pos=0.75, above] {\scriptsize $s$} (ctl.east);
+  \draw[->, dashed] (ctl.south) -- (gam.north);
+  \draw[->, dashed] ($(ctl.south)+(1.1,0)$) |- (bet.west);
+  \fill (1.6,0) circle (1.2pt) (11.3,0) circle (1.2pt) (11.3,0.9) circle (1.2pt);
+\end{tikzpicture}
+\caption{VO-IMAT: the controller turns $\|\bm r\|$ and $s$ into $\eta\gamma$ and $\beta$ at every iteration; $\theta=0$ gives first order.}
+\end{figure}
+
+\begin{algorithm}[h]
+\caption{VO-IMAT}
+\begin{algorithmic}[1]
+\Require $\bm y$, $\A$, $p$, $T_0$, $\alpha$
+\State $\vc_{-1}\gets\vc_0\gets\bm 0$, \quad $\eta\gets1$, \quad $\theta\gets0$
+\For{$i=1,2,\dots$}
+  \State $\bm r\gets\bm y-\A\vc_{i-1}$, \quad $\bm g\gets\Ah\bm r$, \quad $s\gets\|\vc_{i-1}\|_0/N$
+  \State $q\gets1$ if $i=1$, otherwise $q\gets\operatorname{clip}\big((1.1-\|\bm r\|/\|\bm r_{\mathrm{prev}}\|)/0.1,\,0,\,1\big)$
+  \State $\eta\gets\min\big(1,\eta(0.5+0.7q)\big)$, \quad $\theta\gets\theta+0.5(q-\theta)$, \quad $\bm r_{\mathrm{prev}}\gets\bm r$
+  \If{$s<0.8p$}
+    \State $\beta\gets\theta\,s(1-p)/(p(1-s))$
+  \Else
+    \State $\beta\gets0$
+  \EndIf
+  \State $\gamma\gets\eta\,(1+\beta)/(p+\min(s,0.95)-2p\min(s,0.95))$
+  \State $\vc_i\gets\Hs_{T_0e^{-\alpha(i-1)}}\big(\vc_{i-1}+\gamma\bm g+\beta(\vc_{i-1}-\vc_{i-2})\big)$
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Variant with hard switches.} Replacing the ramp by an \texttt{if} (second order only after more than three iterations without residual growth, $\eta$ halved on growth, $\eta\gets\min(1,1.2\eta)$ otherwise) gives the same accuracy within seed noise in the experiments below.
+
+\paragraph{What was measured.} Scripts and result files are in \texttt{papers/imat-r/codes}. On 9 synthetic scenarios with 40 fresh seeds, the continuous and the hard-switch version needed about the same number of transform pairs (mean over seeds with a failure counted as 300 pairs: $17.7$ and $17.8$ on a final set never used for selection). The continuous version succeeded more often on the hardest sparse scenario ($48$--$50\%$ against $35$--$38\%$). On a $256\times256$ image with half and 30\% of the samples it was $0.1$--$0.2$ dB below the hard-switch version and $0.5$--$0.9$ dB below a constant step $\lambda=1$. With noisy data and the relative-change stopping rule it had no consistent advantage at $10$ dB.
+
+\paragraph{Open points.} The constants $0.1$, $0.5$, $0.7$ and $0.8$ are heuristic; their sensitivity was not studied. There is no convergence proof while the support changes. The decay $\alpha$ is set by hand. About twenty variants of the control rule were compared on the same scenarios, so small differences may be selection effects. Not verified: transforms other than the DCT, noise other than white Gaussian, and any real-world data.
+
+\bibliographystyle{unsrt}
+\bibliography{ref}
+\end{document}
