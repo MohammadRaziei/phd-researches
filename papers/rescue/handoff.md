@@ -69,3 +69,25 @@ Complex model beyond the cells above (and `phase` at p >= 0.6 with 12 / 6 seeds)
 ## 8. Reproduce
 
 From `papers/rescue/codes` (each script is independent and writes to `results/`; seconds to a minute, except `complex/`): `python3 exp_inloop.py <0..5> 95000 40`, `exp_tol.py <0..5> 96000 40`, `exp_B.py <0..5> 97000 40`, `exp_bh.py <0..5> 98000 40`, `exp_val.py <grid_noisy|grid_free|sc6_free> <index>`, `exp_scen.py <family>`, `exp_nu.py`, `exp_nu_val.py`, `exp_nu_val2.py`, `exp_final.py`, `exp_ablate.py`, `exp_default.py`, `exp_edge.py`; complex: `cd complex && python3 exp_cx_edge.py <pdft|phase> <p> <nseed> [snr,snr]`.
+
+---
+
+## Final method: RESCUE = `codes/rescue2.py` (added in the last session)
+
+`c, info = rescue2(prob)`; `info`: pairs, rho, beta_star, second_pass, stopped.  `rescue.py` is untouched and is "RESCUE-1" (first version) in the paper.
+
+Algorithm (all constants fixed, no K, no sigma): pass 1 = core (tau = kappa ||r||, CG when the support repeats, relative-change stop) + clean-up
+(sigma^2 floored at (1e-3 ||y||)^2, repeated batch F-test, gated exact backward step, up to 3 growth rounds) -> rho = RSS/||y||^2 ->
+beta*(rho) = 1 - 0.5 S(clip((rho-0.3)/0.3,0,1)), S(x)=3x^2-2x^3 -> pass 2 = core with tau_i = kappa max(beta*, exp(-0.1(i-1))) ||r|| (support <= m/2) + clean-up
+(growth threshold kappa beta* ||r||); for beta*=1 pass 2 is not run.  For p>0.5 sqrt(1-p) in kappa is replaced by sqrt(0.7).
+
+Results (seeds 20000-20039, results/main2.json, hard.json): pooled success 80.0% (RESCUE-1 77.5, tuned IMAT 59.3, HTP with K and sigma 66.5, CGIHT-R 45.3); the second pass runs only in S1b
+(41/120 runs, +13 successes, 0 losses); p=0.15,K=30 at 40 dB: 77.5% (one pass 7.5, HTP 80); K=70,p=0.3: 100% (one pass 37.5, HTP 97.5).  rho_A is bimodal (0 of 2160 problems in [0.3,0.6]).
+
+Reproduce:  `python exp_rescue2.py main|hard|rho`, `python exp_gen.py <basis> <N> <K> <seeds> <tag>`, `python exp_cost.py <seeds> N1024` and `python exp_cost.py scaling`, then `python make_tables.py`
+(tables/*.tex, tables/numbers.tex, TikZ data in tables/fig_rho.tex and fig_hard.tex).  `codes/patch_tex.py` was applied ONCE to the first-version main.tex (it refuses to run twice).  `python test_rescue2.py` is a 5 s check.
+Exploratory scripts (design history, results/*_{F,G,H,I,J,K,L,M,N,O,P,Q,R,S,V,W,X,U}.json are not committed): exp_tol/exp_inloop (prune tolerance, batch vs exact), exp_itb3/exp_itb3b (gate c), exp_floor (sigma floor),
+exp_ideas (floor+gate+grow), exp_beta/exp_growbeta (lowered threshold), exp_select (two candidates + J), exp_stall, exp_cont (continuous beta), exp_curve, exp_smooth, exp_mid, exp_time.
+
+Open: main.tex was compiled only with an `article` stand-in (IEEEtran is not installed here); the studies of nu, a, complex matrices still use RESCUE-1; the final method was not run on complex matrices;
+constants of the clean-up and of pass 2 were chosen in exploratory runs on the same scenario families (other seeds); no proof for clean-up, growth or pass 2.
