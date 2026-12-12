@@ -1,0 +1,12 @@
+layout,PSL_1.9_dB,PSL_3_dB,min_spacing,ZF_rate,ZF_5pct,sec_per_layout,samples
+stored: Poisson,-9.32,-8.7,0.05,2.39,0.56,,30
+stored: electrons_L2,-12.1,-3.28,0.5,2.61,0.6,,60
+stored: optimised_PSL_K1.9,-14.48,-5.22,0.5,2.64,0.64,,60
+stored: optimised_PSL_K3,-13.21,-13.08,0.49,2.7,0.73,,10
+hard disk d=0.3,-10.76,-8.73,0.31,2.59,0.68,0.12,60
+"LJ-Gauss core 0.3 (eps=1, r0=0.45)",-10.66,-8.39,0.31,2.51,0.56,0.15,60
+spectral BC K=1.9,-12.88,-6.81,0.45,2.63,0.62,0.15,60
+spectral BC K=3,-11.35,-10.96,0.45,2.72,0.76,0.31,60
+spectral BC K=3 + move 12,-11.73,-11.54,0.45,2.72,0.75,1.42,30
+"hard disk + move 30, K=3",-12.08,-11.99,0.49,2.74,0.8,2.01,30
+"hard disk + move 45, K=3",-12.73,-12.55,0.49,2.74,0.8,2.22,20
