@@ -1,5 +1,6 @@
 \documentclass[11pt,a4paper]{article}
 \usepackage[margin=2.5cm]{geometry}\usepackage{amsmath,amssymb,booktabs,graphicx,hyperref}\usepackage[numbers]{natbib}
+\usepackage{algorithm,algpseudocode}
 \title{Closed-Form Peak Sidelobe Prediction for Random Antenna Arrays with a Minimum Element Spacing}
 \author{Research proposal (draft)}\date{\today}
 \begin{document}\maketitle
@@ -8,7 +9,7 @@ For $N$ elements placed at random in a fixed aperture, the peak sidelobe level (
 We combine the Percus--Yevick structure factor of hard disks with the extreme-value statistics of a Gaussian field to
 predict the PSL distribution of arrays with a minimum spacing, without simulation and without fitted parameters.
 In a first test (30 configurations, $N=31$--$253$) the predicted median PSL differs from simulation by $0.26$\,dB on average ($0.59$\,dB at most).
-The formula also gives the spacing that minimises the PSL. Planned work: establish novelty, validate further (curved and larger apertures) and add real elements.
+The formula also gives the spacing that minimises the PSL. An approximate closed form of the median, with a stability bound, is also given. A greedy placement (without the spacing constraint) is proved to be within a logarithmic factor of the optimum on a square aperture. A linear-programming lower bound on the PSL, valid for every layout, shows how far a design can still be from the limit. Planned work: establish novelty, validate further (curved and larger apertures) and add real elements.
 \end{abstract}
 
 \section{Problem}
@@ -31,6 +32,129 @@ Let $q$ be the direction difference, $a$ the aperture radius, $\rho=N/\pi a^2$ a
 (half plane, since $|AF(q)|=|AF(-q)|$; $q_{\max}=(f/f_0)(1+\sin\theta_{\max})>q_2$). The median PSL solves $-\ln\Pr=\ln 2$.
 \end{enumerate}
 No quantity is fitted. The ring model (one circle, no radial freedom) is an approximation.
+
+\section{An approximate closed form and its stability}
+All lengths are in wavelengths, $\rho=N/\pi a^2$, $R=d/2$, $e_\eta=1-\rho\pi R^2$, $k=2\pi q$, $w_0=J_0(kR)$, $w_1=2\pi R\,w_0$, $w_2=2\pi RJ_1(kR)/k$, $n_1=2\pi R\rho$. A two-dimensional fundamental-measure form (in the spirit of Rosenfeld) gives
+\[\frac1{S(q)}=1+\rho\Big[\tfrac{2w_0w_2}{e_\eta}+\Big(\tfrac{\rho}{e_\eta^2}+\tfrac{n_1^2}{2\pi e_\eta^3}\Big)w_2^2+\tfrac{w_1^2}{2\pi e_\eta}+\tfrac{n_1w_1w_2}{\pi e_\eta^2}-\tfrac{(kw_2)^2}{2\pi e_\eta}\Big]\]
+($S=1$ for $d=0$). Let $(q_i,w_i)$ be 8-point Gauss--Legendre nodes on $[r_0,Q]$, $r_0=0.61/a$, $s_i=S(q_i)$, $t_i=Nx/s_i$, $M_i=\pi^2a^2w_iq_i/2$; for the edges $q_e\in\{r_0,Q\}$ let $t_e=Nx/S(q_e)$, $B_e=\pi^{3/2}aq_e/2$, and
+\[C(x)=\sum_iM_i(2t_i-1)e^{-t_i}+\sum_eB_e\sqrt{t_e}\,e^{-t_e}.\]
+The median PSL $x$ (power) is obtained from
+\[x_0=\frac{\bar s}{N}\Big[\frac12-W_{-1}\Big(-\frac{\sqrt{\mathrm e}\ln2}{2\sum_iM_i}\Big)\Big],\qquad x_{n+1}=x_n-\frac{C(x_n)}{C'(x_n)}\ln\frac{C(x_n)}{\ln2},\]
+with $\bar s=\sum w_iq_is_i/\sum w_iq_i$. Against equilibrium Monte Carlo ($d\in\{0,0.3,0.45\}$, $Q\in\{1.9,3\}$) the largest error is $0.27$\,dB for $N\in\{31,61,121\}$ at mean spacing $0.6$, $0.28$\,dB for $N=61$ at spacing $1.0$, and $0.68$\,dB for $N=241$, where the full predictor should be used (code \texttt{study2d/closed.py}).
+
+\paragraph{Stability.} Suppose the true count $-\ln\Pr\{\mathrm{PSL}\le x\}$ lies in $[C/(1+\varepsilon),\,C(1+\varepsilon)]$, and $t_{\min}=\min Nx/S>1.5$ between the true and predicted medians. Then the median error is at most
+\[|\Delta_{\mathrm{dB}}|\le\frac{4.343\ln(1+\varepsilon)}{\kappa\,t_{\min}},\qquad\kappa=1-\frac{2}{2t_{\min}-1}.\]
+\emph{Proof.} Each term of $C$ satisfies $-\,\mathrm d\ln(\text{term})/\mathrm d\ln x=t(1-2/(2t-1))$ (area) or $t(1-1/2t)$ (edge), both at least $\kappa t_{\min}$; hence so does $-\,\mathrm d\ln C/\mathrm d\ln x$. Since $|\ln C(x_{\rm true})-\ln\ln2|\le\ln(1+\varepsilon)$, the claim follows. $\square$
+No analytic bound on $\varepsilon$ itself is available.
+
+\section{Design use and limits}
+The statistical formulas apply before element positions are fixed (choice of $N$, $a$, $d$, $Q$; inverse design; uncontrolled positions). For given positions $AF$ is computed directly. For one fixed array, optimisation is better: a spectral greedy placement with re-placement sweeps (\texttt{study2d/sweeps.py}) reaches $-12.9/-12.6$\,dB ($Q=1.9/3$, $N=61$, $d=0.45$) against $-13.2/-12.9$\,dB for full optimisation ($d\ge0.49$). The statistical formulas do not hold for such optimised layouts. Assumptions: flat circular aperture, identical isotropic elements, far field, no mutual coupling.
+
+Algorithm~\ref{alg:greedy} gives the procedure. $G$ is a half-plane grid ($AF(-q)=\overline{AF(q)}$) of step $1/5a$ on $0.61/a<|q|\le Q_{\rm d}$.
+
+\begin{algorithm}[htbp]
+\caption{Spectral greedy placement with re-placement sweeps}\label{alg:greedy}
+\begin{algorithmic}[1]
+\Require $N$, radius $a$, spacing $d$, grid $G$, exponent $p$, candidates $m$, sweeps $L$
+\Ensure positions $x_1,\dots,x_n$ with $n=N$
+\Function{Score}{$c,\Sigma$}
+  \State \Return $\sum_{q\in G}\bigl|\Sigma(q)+e^{i2\pi q\cdot c}\bigr|^p$
+\EndFunction
+\State draw $x_1$ uniformly in the disk; $\Sigma(q)\gets e^{i2\pi q\cdot x_1}$; $n\gets1$
+\Statex \textit{Construction}
+\While{$n<N$}
+  \State draw $m$ points uniformly in the disk
+  \State $\mathcal C\gets$ those at distance $\ge d$ from $x_1,\dots,x_n$
+  \If{$\mathcal C\ne\emptyset$}
+    \State $c^\star\gets\arg\min_{c\in\mathcal C}$ \Call{Score}{$c,\Sigma$}
+    \State $n\gets n+1$; $x_n\gets c^\star$; $\Sigma(q)\gets\Sigma(q)+e^{i2\pi q\cdot c^\star}$
+  \EndIf
+\EndWhile
+\Statex \textit{Re-placement}
+\For{$\ell=1,\dots,L$}
+  \ForAll{$j\in\{1,\dots,N\}$ in random order}
+    \State $\Sigma(q)\gets\Sigma(q)-e^{i2\pi q\cdot x_j}$
+    \State draw $m/2$ uniform points and $m/2$ points $x_j+\mathcal N(0,(0.1\lambda)^2 I)$
+    \State $\mathcal C\gets$ those in the disk and at distance $\ge d$ from all $x_i$, $i\ne j$
+    \State $x_j\gets\arg\min_{c\in\mathcal C\cup\{x_j\}}$ \Call{Score}{$c,\Sigma$}
+    \State $\Sigma(q)\gets\Sigma(q)+e^{i2\pi q\cdot x_j}$
+  \EndFor
+\EndFor
+\State scale all positions so that $\max_j|x_j|=a$
+\end{algorithmic}
+\end{algorithm}
+
+The reported numbers use $N=61$, $d=0.45\lambda$, $Q_{\rm d}=3$, $p=16$, $m=200$, $L=15$ (median of 12 runs, about $4$\,s each). During re-placement the score never increases, because the current position is always a candidate; this does not imply global optimality. The cost is $O\bigl((L+1)Nm(N+|G|)\bigr)$. The construction loop can stall if $d$ is close to the jamming limit.
+
+\section{A greedy placement with a provable guarantee}
+\paragraph{Mixed-integer form.} With candidate points $x_i$ and $z_i\in\{0,1\}$:
+\[\min\tau\quad\text{s.t.}\quad\sum_iz_i=N,\quad z_i+z_j\le1\ (|x_i-x_j|<d),\quad\frac1N\sum_iz_i\cos(2\pi q\cdot x_i-\theta)\le\tau\ \ \forall q\in G,\theta.\]
+Integer-programming formulations of array thinning are already published, so this is not claimed as new. We found no approximation-preserving reduction to set cover: phasors can cancel, so the objective is not monotone.
+
+\paragraph{Setting.} Square aperture of side $L$, $d=0$, $G=\{k/L: k\in\{-K,\dots,K\}^2\setminus\{0\}\}$, $\theta\in\{2\pi j/16\}$, $(K+1)^2\ge2N$, $\Lambda=\ln(16|G|)$, $\lambda=2\sqrt{\Lambda/N}\le2$. Candidates $C$ are a $P\times P$ uniform grid on the aperture, $P$ prime, $P>K$, $P\ge8$. $\mathrm{OPT}$ is the smallest possible $\max_{q\in G}|AF(q)|^2$ over \emph{all} positions.
+
+\begin{algorithm}[htbp]
+\caption{Greedy placement with an exponential potential}\label{alg:exp}
+\begin{algorithmic}[1]
+\State $\Sigma(q)\gets0$ for $q\in G$
+\For{$n=1,\dots,N$}
+  \State $x_n\gets\arg\min_{c\in C}\sum_{q\in G}\sum_\theta\exp\bigl(\lambda\,\mathrm{Re}\,e^{-i\theta}(\Sigma(q)+e^{i2\pi q\cdot c})\bigr)$
+  \State $\Sigma(q)\gets\Sigma(q)+e^{i2\pi q\cdot x_n}$
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Theorem.} The output $P_{\rm g}=\max_{q\in G}|AF(q)|^2$ of Algorithm~\ref{alg:exp} satisfies
+\[P_{\rm g}\le\frac{\Lambda}{N\cos^2(\pi/16)}\le2.08\,\Lambda\cdot\mathrm{OPT}.\]
+\emph{Proof.} Upper bound: let $\Phi_n$ be the double sum after $n$ elements. For $q\ne0$ the phase $2\pi q\cdot c$ is uniform on the $P$-th roots of unity, so the average over $C$ of $e^{\lambda\cos(2\pi q\cdot c-\theta)}$ is at most $e^{\lambda^2/4}$ (it is $I_0(\lambda)$ up to aliasing terms of order $I_P(\lambda)$). The minimum is at most the average, hence $\Phi_N\le16|G|\,e^{N\lambda^2/4}$. Every term is at most $\Phi_N$, and $\max_\theta\mathrm{Re}\,e^{-i\theta}\Sigma\ge|\Sigma|\cos(\pi/16)$.
+Lower bound: let $h(k)=\prod_{i=1}^2(1-|k_i|/(K+1))$. Its Fourier series is a product of Fej\'er kernels, hence nonnegative, and $\sum_kh(k)=(K+1)^2$. Keeping only the terms $n=m$,
+\[\sum_{|k_i|\le K}h(k)|AF(k/L)|^2\ge\frac{(K+1)^2}{N},\qquad\text{so}\qquad\mathrm{OPT}\ge\frac{(K+1)^2/N-1}{(K+1)^2-1}\ge\frac1{2N}.\quad\square\]
+The algorithm is polynomial: $O(NP^2\cdot16|G|)$.
+
+\paragraph{How strong it is.} For $N=61$, $K=14$ the guarantee is $-7.9$\,dB and the lower bound on OPT is $-19.2$\,dB (ratio about 13). Independent random placement reaches the same order $\ln|G|/N$ with high probability; the gain here is that the guarantee is deterministic. The proof does not cover $d>0$, a circular aperture as is, or the $|AF|^p$ score of Algorithm~\ref{alg:greedy}.
+
+\paragraph{In decibels.} In the setting of the theorem ($G$ square, $d=0$, $(K+1)^2\ge2N$) the two bounds combine into
+\begin{equation}
+\boxed{-10\log_{10}N-3.02\ \le\ \mathrm{OPT}_{\rm dB}\ \le\ P_{\rm g,dB}\ \le\ -10\log_{10}N+10\log_{10}\ln(16|G|)+0.17}
+\end{equation}
+so the best array and the greedy output both scale as $1/N$, up to a logarithmic factor. These are bounds, not predictions.
+\begin{center}\small\begin{tabular}{rrrrr}\toprule
+$N$ & $K$ & greedy guarantee (dB) & Fej\'er bound on OPT (dB) & gap (dB)\\\midrule
+61 & 14 & $-7.9$ & $-19.2$ & 11.3\\
+1000 & 44 & $-19.1$ & $-33.0$ & 13.8\\
+10000 & 141 & $-28.4$ & $-43.0$ & 14.6\\\bottomrule
+\end{tabular}\end{center}
+
+\paragraph{A second guarantee for any aperture (set-cover style argument).} Let $G$ be any finite set of directions, $d=0$, $\Lambda=\ln(16|G|)$, and let the candidates contain the points of an optimal array $x_1^\star,\dots,x_N^\star$ (or be the whole aperture). Run Algorithm~\ref{alg:exp} with $\lambda=\sqrt{2\Lambda/N}$. Then
+\begin{equation}
+\sqrt{P_{\rm g}}\le\frac{\sqrt{\mathrm{OPT}}+\sqrt{2\Lambda/N}}{\cos(\pi/16)},\qquad
+P_{\rm g,dB}\le\mathrm{OPT}_{\rm dB}+20\log_{10}\Big(1+\sqrt{\tfrac{2\Lambda}{N\,\mathrm{OPT}}}\Big)+0.17 .
+\end{equation}
+\emph{Proof.} As in the greedy set-cover analysis, the best choice is no worse than the average over the optimal solution:
+$\min_c\Phi_n(c)\le\frac1N\sum_j\Phi_n(x_j^\star)$. For each $(q,\theta)$ the numbers $z_j=\cos(2\pi q\cdot x_j^\star-\theta)$ lie in $[-1,1]$ with mean at most $\tau=\sqrt{\mathrm{OPT}}$, so by Hoeffding's lemma $\frac1N\sum_je^{\lambda z_j}\le e^{\lambda\tau+\lambda^2/2}$. Hence $\Phi_N\le16|G|\,e^{N(\lambda\tau+\lambda^2/2)}$; take logarithms. $\square$
+The algorithm does not need to know OPT. On the square grid this gives a ratio of order $4\Lambda$, weaker than $2.08\Lambda$; on the disk ($N=61$, $Q=3$) it guarantees only about $-2$\,dB. With $d>0$ the argument breaks, because greedy points can block points of the optimal array; this is open.
+
+\paragraph{Relation to prior work.} The technique is the method of conditional expectations (derandomisation). For binary sequences it gives a peak sidelobe of at most $\sqrt{2n\log 2n}$ \citep{schmidt2012}; the survey \citet{schmidt2016} notes that this guarantee is about the level of a typical random sequence, while numerics suggest the construction does better. The lower bound is in the family of the Welch bound \citep{welch1974}. In a short search we found no such $O(\log)$ approximation statement for array element placement; this does not establish novelty.
+
+\section{A lower bound for any layout}
+Let all pair distances lie in $[d,D]$ ($D=2a$), $AF(q)=\frac1N\sum_n e^{i2\pi q\cdot x_n}$, $r_0=0.61/a$, and $P=\max_{r_0<|q|<Q}|AF(q)|^2$.
+
+\paragraph{Proposition.} Let $h$ be a bounded real even function supported on $|q|\le Q$ with $h\le0$ for $|q|<r_0$ and $h\ge0$ for $r_0<|q|<Q$, not identically zero there, and let $\hat h(x)=\int h(q)e^{i2\pi q\cdot x}\,\mathrm{d}^2q$ satisfy $\hat h(x)\ge t$ for all $d\le|x|\le D$. Then
+\begin{equation}
+P\ \ge\ \frac{\hat h(0)+(N-1)\,t}{N\int h_+\,\mathrm{d}^2q}.
+\end{equation}
+\emph{Proof.} Since $h\le0$ on the main lobe and $h\ge0$ on the sidelobe region,
+\[P\int h_+\ \ge\ \int h\,|AF|^2=\frac1{N^2}\sum_{n,m}\hat h(x_n-x_m)\ \ge\ \frac{\hat h(0)+(N-1)t}{N}.\qquad\square\]
+No statistical assumption is used, and nothing is assumed about the main-lobe shape. The best radial $h$ solves a linear program, in the spirit of the linear programming bounds of \citet{delsarte1973} and \citet{cohnelkies2003}.
+
+\paragraph{Numbers} ($N=61$, disk, $a=2.64\lambda$; code \texttt{study2d/bound.py}, with a Lipschitz correction between grid points; floating-point arithmetic).
+\begin{center}\small\begin{tabular}{rrrr}\toprule
+$Q$ & $d/\lambda$ & lower bound (dB) & best optimised, $d\ge0.5\lambda$ (dB)\\\midrule
+1.9 & 0 to 0.5 & $-24.7$ & $-14.5$\\
+3 & 0 to 0.3 & $-19.7$ & --\\
+3 & 0.5 & $-17.9$ & $-13.2$\\\bottomrule
+\end{tabular}\end{center}
+The bound is informative for the wide window (gap $4.7$\,dB, and element size raises it by $1.8$\,dB) and loose for $Q=1.9$ (gap about $10$\,dB). Three-point (semidefinite) bounds are a candidate for tightening it. Whether this bound is already known for arrays has not been checked.
 
 \section{Preliminary results}
 Setting: disk, $N=61$, mean spacing $0.6\lambda$, simulation by equilibrium hard-disk Monte Carlo. Median PSL (dB):
@@ -57,6 +181,7 @@ Position optimisation with an extended visible region \citep{schmalenberg2022}, 
 \item Complete the literature check, including the full text of \citet{christian2026,christian2026eucap,stepanov2026}.
 \item Validate: curved apertures, $N$ up to $10^3$, confidence intervals; improve the ring model.
 \item Realism: element patterns, mutual coupling, position tolerance.
+\item Sharpen the lower bound (optimised grids, three-point bounds) and map it over $N$, $Q$ and $d$.
 \item Extend: tails (probability of exceeding a target PSL), non-hard-core generators, multi-user interference metrics.
 \end{enumerate}
 

@@ -19,3 +19,5 @@ archive_2d/  exploratory scripts and their raw logs, kept to trace the numbers; 
 `study2d/validate_square.py`, `validate_tail.py`: square aperture and PSL quantiles for the predictor (outputs in study2d/out/).
 `proposal/literature.tex` (+ `refs.bib`): notebook of literature, formulas and our numbers; `proposal/proposal.tex`: the proposal.
 `study2d/ocp.py`: plasma family (beta) check -> `study2d/out/ocp.txt`.
+
+- `study2d/THEORY.md`: closed-form PSL, stability bound, lower bound, design notes and open items.
