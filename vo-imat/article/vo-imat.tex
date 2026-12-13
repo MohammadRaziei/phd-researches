@@ -105,7 +105,7 @@ where $\Hs_\tau$ keeps the entries with magnitude above $\tau$ and zeros the res
 \end{algorithm}
 
 \section{First-order Richardson}
-If the support $S$ does not change, \eqref{eq:imat} is a linear Richardson iteration for $\bm F_S\vc_S=\A_S^{\mathsf H}\bm y$ with $\bm F_S=\A_S^{\mathsf H}\A_S$. Let the eigenvalues of $\bm F_S$ lie in $[a,b]$, $a>0$. The best constant step and its contraction factor are classical~\cite{grochenig-1993-frame-acceleration}:
+If the support $S$ does not change, \eqref{eq:imat} is a linear Richardson iteration for $\bm F_S\vc_S=\A_S^{\mathsf H}\bm y$ with $\bm F_S=\A_S^{\mathsf H}\A_S$. Let the eigenvalues of $\bm F_S$ lie in $[a,b]$, $a>0$. For $0<\gamma<2/b$ this iteration converges. The best constant step and its contraction factor are classical~\cite{grochenig-1993-frame-acceleration}:
 \begin{equation}
 \gamma=\frac{2}{a+b},\qquad \rho_1=\frac{b-a}{b+a}.
 \end{equation}
@@ -158,7 +158,7 @@ Inserting the edges \eqref{eq:edges}, for $s<p$,
 \begin{equation}
 \boxed{\gamma_2=\frac{1}{p(1-s)},\qquad \beta=\frac{s(1-p)}{p(1-s)}}
 \end{equation}
-For example, $p=0.3$ and $s=0.2$ give $\rho_1\approx0.96$ and $\rho_2\approx0.76$. These factors hold for a fixed support only. The extra cost is one stored vector.
+For example, $p=0.3$ and $s=0.2$ give $\rho_1\approx0.96$ and $\rho_2\approx0.76$. These factors hold for a fixed support only, and only if \eqref{eq:edges} matches the true spectrum of $\bm F_S$; this match was not verified. The extra cost is one stored vector.
 
 \begin{figure}[ht]
 \centering
@@ -240,9 +240,9 @@ which is $1$ when the residual shrinks and $0$ when it grows by $10\%$ or more. 
 
 \paragraph{Switch versus smooth version.} The switch described above gives the same accuracy within seed noise in the experiments below. The same holds for a hard gate $\mathbf 1[s<0.8p]$ instead of $\kappa(s)$; in the sparse experiments the gate never became active, and it changed the image result by about $0.1$ dB.
 
-\paragraph{What was measured.} Scripts and result files are in \texttt{papers/imat-r/codes}. On 9 synthetic scenarios with 40 fresh seeds, the continuous and the hard-switch version needed about the same number of transform pairs (mean over seeds with a failure counted as 300 pairs: $17.7$ and $17.8$ on a final set never used for selection). The continuous version succeeded more often on the hardest sparse scenario ($48$--$50\%$ against $35$--$38\%$). On a $256\times256$ image with half and 30\% of the samples it was $0.1$--$0.2$ dB below the hard-switch version and $0.5$--$0.9$ dB below a constant step $\lambda=1$. With noisy data and the relative-change stopping rule it had no consistent advantage at $10$ dB.
+\paragraph{What was measured.} Scripts and result files are in \texttt{papers/imat-r/codes}. On 9 synthetic scenarios with 40 fresh seeds, the continuous and the hard-switch version needed about the same number of transform pairs (mean over seeds with a failure counted as 300 pairs: $17.7$ and $17.8$ on a final set never used for selection). The continuous version succeeded more often on the hardest sparse scenario ($48$--$50\%$ against $35$--$38\%$). A repeat on the hardest of the nine scenarios ($K=80$, $p=0.3$) with 200 further seeds, $\alpha$ tuned per method on the repository's tuning seeds, gave $59.0\%$ for the continuous and $47.5\%$ for the switch version; on the same seeds the continuous version alone succeeded 33 times and the switch alone 10 times (exact sign test, $p=0.001$). Among the successes the switch version needed fewer transform pairs (median $31$ against $36.5$). The script is \texttt{vo-imat/codes/check\_vs\_repo.py}. On a $256\times256$ image with half and 30\% of the samples it was $0.1$--$0.2$ dB below the hard-switch version and $0.5$--$0.9$ dB below a constant step $\lambda=1$. With noisy data and the relative-change stopping rule it had no consistent advantage at $10$ dB.
 
-\paragraph{Open points.} The constants $0.1$, $0.5$, $0.7$, $0.8$ and $0.4$ are heuristic; their sensitivity was not studied. There is no convergence proof while the support changes. The decay $\alpha$ is set by hand. About twenty variants of the control rule were compared on the same scenarios, so small differences may be selection effects. Not verified: transforms other than the DCT, noise other than white Gaussian, and any real-world data.
+\paragraph{Open points.} The constants $0.1$, $0.5$, $0.7$, $0.8$ and $0.4$ are heuristic; their sensitivity was not studied. The Richardson step converges for a fixed support with exact spectral edges, but the full iteration changes $S$ at every step through the threshold and is nonlinear; no convergence result is available for it, and \eqref{eq:edges} is a model estimate, not the spectrum of $\bm F_S$. The decay $\alpha$ is set by hand. About twenty variants of the control rule were compared on the same scenarios, so small differences may be selection effects. A repeat on all nine scenarios with 60 further seeds found the continuous version ($93\%$ success, median $8$ pairs) within seed noise of two simpler rules that use only a residual safeguard on a closed-form step (the heavy-ball step without the ramps and the gate: $92\%$, $8$ pairs; the constant step $1/p$: $93\%$, $9$ pairs); the safeguard halves the step and drops the momentum when $\|\bm r\|$ grows and otherwise raises the step by $1.2$ up to $1$. So the ramps for $\theta$ and the gate $\kappa(s)$ are not shown to be necessary. Not verified: the repeats above on images or with noise; transforms other than the DCT, noise other than white Gaussian, and any real-world data.
 
 \bibliographystyle{unsrt}
 \bibliography{ref}
