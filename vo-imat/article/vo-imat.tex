@@ -242,7 +242,99 @@ which is $1$ when the residual shrinks and $0$ when it grows by $10\%$ or more. 
 
 \paragraph{What was measured.} Scripts and result files are in \texttt{papers/imat-r/codes}. On 9 synthetic scenarios with 40 fresh seeds, the continuous and the hard-switch version needed about the same number of transform pairs (mean over seeds with a failure counted as 300 pairs: $17.7$ and $17.8$ on a final set never used for selection). The continuous version succeeded more often on the hardest sparse scenario ($48$--$50\%$ against $35$--$38\%$). A repeat on the hardest of the nine scenarios ($K=80$, $p=0.3$) with 200 further seeds, $\alpha$ tuned per method on the repository's tuning seeds, gave $59.0\%$ for the continuous and $47.5\%$ for the switch version; on the same seeds the continuous version alone succeeded 33 times and the switch alone 10 times (exact sign test, $p=0.001$). Among the successes the switch version needed fewer transform pairs (median $31$ against $36.5$). The script is \texttt{vo-imat/codes/check\_vs\_repo.py}. On a $256\times256$ image with half and 30\% of the samples it was $0.1$--$0.2$ dB below the hard-switch version and $0.5$--$0.9$ dB below a constant step $\lambda=1$. With noisy data and the relative-change stopping rule it had no consistent advantage at $10$ dB.
 
-\paragraph{Open points.} The constants $0.1$, $0.5$, $0.7$, $0.8$ and $0.4$ are heuristic; their sensitivity was not studied. The Richardson step converges for a fixed support with exact spectral edges, but the full iteration changes $S$ at every step through the threshold and is nonlinear; no convergence result is available for it, and \eqref{eq:edges} is a model estimate, not the spectrum of $\bm F_S$. The decay $\alpha$ is set by hand. About twenty variants of the control rule were compared on the same scenarios, so small differences may be selection effects. A repeat on all nine scenarios with 60 further seeds found the continuous version ($93\%$ success, median $8$ pairs) within seed noise of two simpler rules that use only a residual safeguard on a closed-form step (the heavy-ball step without the ramps and the gate: $92\%$, $8$ pairs; the constant step $1/p$: $93\%$, $9$ pairs); the safeguard halves the step and drops the momentum when $\|\bm r\|$ grows and otherwise raises the step by $1.2$ up to $1$. So the ramps for $\theta$ and the gate $\kappa(s)$ are not shown to be necessary. Not verified: the repeats above on images or with noise; transforms other than the DCT, noise other than white Gaussian, and any real-world data.
+\paragraph{Open points.} The constants $0.1$, $0.5$, $0.7$, $0.8$ and $0.4$ are heuristic; Section~\ref{sec:sens} measures their sensitivity, which is small over wide ranges except that the residual safeguard must not be disabled. The Richardson step converges for a fixed support with exact spectral edges, but the full iteration changes $S$ at every step through the threshold and is nonlinear; no convergence result is available for it, and \eqref{eq:edges} is a model estimate, not the spectrum of $\bm F_S$. The decay $\alpha$ is set by hand. About twenty variants of the control rule were compared on the same scenarios, so small differences may be selection effects. A repeat on all nine scenarios with 60 further seeds found the continuous version ($93\%$ success, median $8$ pairs) within seed noise of two simpler rules that use only a residual safeguard on a closed-form step (the heavy-ball step without the ramps and the gate: $92\%$, $8$ pairs; the constant step $1/p$: $93\%$, $9$ pairs); the safeguard halves the step and drops the momentum when $\|\bm r\|$ grows and otherwise raises the step by $1.2$ up to $1$. So the ramps for $\theta$ and the gate $\kappa(s)$ are not shown to be necessary. Not verified: the repeats above on images or with noise; transforms other than the DCT, noise other than white Gaussian, and any real-world data.
+
+\section{Sensitivity of the constants, and images}\label{sec:sens}
+Code and result files are in \texttt{vo-imat/codes} (\texttt{README\_sensitivity.md}). All seeds below were not used by any earlier experiment. These are measurements on the repository's synthetic scenarios (noise-free, DCT, 1-D, nine scenarios) and on one image; none of it is a proof.
+
+\paragraph{The spectral model.} For a random support the edges \eqref{eq:edges} match the measured extreme eigenvalues of $\bm F_S$ to about $4\%$ ($N=1024$, $p\in\{0.3,0.4\}$, $|S|/N\le0.12$), and the model is slightly conservative ($b$ measured below $b$ of the model). A burst-loss mask with a random support behaves the same. For a low-pass support the model fails: $a$ is overestimated by a large factor and $b$ underestimated by up to $10\%$; for $p=0.3$, $|S|=120$ the measured stability margin $(a+b)/\lambda_{\max}$ is $0.98$. With $\gamma=\eta(1+\beta)\gamma_1$ the heavy-ball condition $\gamma\lambda<2(1+\beta)$ becomes $\lambda_{\max}<(a+b)/\eta$ for every $\beta$, so in a fixed-support analysis $\eta$ is the only safety factor.
+
+\paragraph{Design.} Morris screening (4 levels, 30 trajectories, 270 runs) over eight factors: the constants of the controller ($\delta=0.1$ in $q_i$; the rate $0.5$ of $\theta$; the shrink factor $0.5$ and the growth factor $1.2=0.5+0.7$ of $\eta$; the end $0.8p$ and the start $0.4p$ of the gate), the fraction $0.9$ in $T_0=0.9\max|\bm u_1|$, which is a constant too, and $\alpha$. Ranges are wide on purpose ($\delta\in[0.02,0.5]$, rate $[0.1,1]$, shrink $[0.2,0.9]$, growth $[1,1.5]$, gate end $[0.5,0.95]$, gate start $[0,0.95]$ of the end, $T_0$ fraction $[0.5,1]$, $\alpha\in[0.05,0.8]$). $\alpha$ is included as a yardstick. Nine scenarios, 24 fixed seeds each (seeds $130000$--$130023$). $\mu^\ast$ is the mean absolute change of the output when a factor sweeps its whole range; the last row is the standard deviation of the nominal controller over ten independent seed blocks.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lccc}
+\hline
+factor (article value) & $\mu^\ast$ success & $\mu^\ast$ pairs & $\mu^\ast$ success on X2\\
+\hline
+$\alpha$ & 0.595 & 87.4 & 0.44\\
+$T_0$ fraction (0.9) & 0.034 & 8.5 & 0.067\\
+shrink (0.5) & 0.021 & 4.5 & 0.092\\
+$\delta$ (0.1) & 0.017 & 5.3 & 0.094\\
+growth (1.2) & 0.015 & 5.6 & 0.104\\
+rate (0.5) & 0.010 & 1.8 & 0.037\\
+gate start ($0.4p$) & 0.009 & 1.8 & 0.021\\
+gate end ($0.8p$) & 0.004 & 0.6 & 0.021\\
+\hline
+seed noise (sd) & 0.009 & 1.7 & 0.053\\
+\hline
+\end{tabular}
+\caption{Morris screening, $\alpha$ fixed per run. ``Pairs'' is the mean number of transform pairs over scenarios and seeds with a failure counted as $200$; X2 is the dense scenario $K=80$, $p=0.3$.}
+\end{table}
+
+Morris keeps $\alpha$ fixed across scenarios, whereas the experiments above tune it per scenario. So the constants were swept again one at a time with $\alpha$ re-tuned per scenario on the tuning seeds (reported on seeds $132000$--$132023$; seed noise: sd $0.019$ in success, $3.3$ pairs, $0.14$ on X2). Then rate $(0.1\text{--}1)$, growth $(1\text{--}1.5)$, the $T_0$ fraction $(0.5\text{--}1)$, $\delta$ $(0.02\text{--}0.2)$ and shrink $(0.2\text{--}0.7)$ change nothing beyond that noise (growth $1.1$ is one dip of about $1.4$ sd). Only a disabled safeguard hurts: shrink $0.9$ ($31.8$ pairs, X2 $0.17$) and $\delta=0.5$ ($28.7$ pairs, X2 $0.25$), against $20.2$ pairs and $0.58$ for the article. The $T_0$ fraction is redundant with $\alpha$: it shifts the threshold schedule by $\ln(1/\text{fraction})/\alpha$ iterations. The four gate ends $0.5,0.65,0.8,0.95$ give results identical to every digit, because in these scenarios the gate never becomes active; these two constants are therefore untested on the sparse scenarios, not shown to be irrelevant.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lccc}
+\hline
+controller ($\alpha$ re-tuned) & success & pairs & success on X2\\
+\hline
+article ($\theta$ ramp, $\eta$ ramp) & 0.954 & 20.2 & 0.58\\
+first order, $\eta$ ramp & 0.944 & 24.3 & 0.54\\
+$\theta$ ramp, $\eta=1$ & 0.880 & 32.6 & 0.12\\
+first order, $\eta=1$ & 0.880 & 34.4 & 0.08\\
+gradient restart, $\eta$ ramp & 0.949 & 22.1 & 0.58\\
+gradient restart, $\eta=1$ & 0.894 & 31.1 & 0.21\\
+gradient restart, $\eta$ spectral & 0.894 & 31.1 & 0.21\\
+\hline
+\end{tabular}
+\caption{Ablation of the controller (24 fresh seeds per scenario; noise sd $0.019$, $3.3$ pairs, $0.14$). Gradient restart sets $\beta=0$ when $\langle\bm g,\vc_{i-1}-\vc_{i-2}\rangle<0$.}
+\end{table}
+
+The residual safeguard is the one component that matters. The ramp for $\theta$ can be replaced by a gradient restart within noise on the sparse scenarios, but on the image the restart switches momentum off almost entirely ($\beta>0$ in $3\%$ of the iterations, mean $\beta=0.000$), so it is not a replacement there. A spectral safeguard $\eta=\min(1,(a+b)/\hat q)$ with $\hat q=\|\A\bm d\|^2/\|\bm d\|^2$ from the last two moves $\bm d=\vc_{i-1}-\vc_{i-2}$ costs no transform ($\A\bm d=\bm r_{i-2}-\bm r_{i-1}$), but it gave the same outcome as $\eta=1$: it fired in $23$ of $216$ runs and all of those failed anyway. On the image it was worse ($27.71$ against $28.66$ dB at $p=0.5$). So the failures are not the linear instability of the heavy ball on the current support, and the stability analysis does not explain what the residual safeguard fixes.
+
+\paragraph{The gate in terms of the predicted rate.} The model depends on $s$ and $p$ only through $t=\sqrt{\beta_2}$, which is the predicted heavy-ball rate. The article's gate $(0.4p,\,0.8p)$ corresponds to $t\in[0.50\text{--}0.59,\;0.82\text{--}0.87]$ for $p$ from $0.5$ to $0.2$, nearly independent of $p$. A $p$-free gate that is $1$ for $t\le0.55$ and $0$ for $t\ge0.85$ reproduced the PSNR of the article's gate on the $256\times256$ image ($28.65$ against $28.66$ dB at $p=0.5$; identical at $p=0.3$ and $0.2$). On the image the gate is active in $65$--$98\%$ of the iterations and $s/p$ reaches $1.8$--$2.4$. The sensitivity is one-sided: closing earlier ($0.35$--$0.70$) lost $0.85$ dB at $p=0.5$, closing later ($0.75$--$0.95$) lost at most $0.12$ dB. Seed noise on the image is $0.03$--$0.05$ dB (alpha tuned on seeds $100$--$102$, reported on $70000$--$70004$, 60 pairs).
+
+\paragraph{VO-IMAT against plain IMAT.} Plain IMAT (step $1$, no momentum, $\alpha$ tuned per method and scenario), nine sparse scenarios, 40 fresh seeds, oracle stop: success $89.2\%$ against $93.1\%$ and median $29.0$ against $8.0$ pairs for VO-IMAT, with fewer pairs in every scenario. On the image the order is reversed: $29.37$ and $25.80$ dB for IMAT against $28.66$ and $25.27$ dB for VO-IMAT at $p=0.5$ and $0.3$. This is larger than the seed noise. Both curves are flat after about $20$ pairs; VO-IMAT is ahead early and behind at the plateau (best $\alpha$ per $k$, $p=0.5$):
+
+\begin{center}
+\begin{tabular}{lcccccc}
+\hline
+pairs $k$ & 5 & 10 & 20 & 30 & 40 & 60\\
+\hline
+IMAT (dB) & 16.30 & 27.58 & 29.22 & 29.39 & 29.37 & 29.37\\
+VO-IMAT (dB) & 17.10 & 27.47 & 28.65 & 28.65 & 28.65 & 28.65\\
+\hline
+\end{tabular}
+\end{center}
+
+The cause is the Richardson step $1/(p+s-2ps)$, not the momentum, the gate or $\eta$. The iteration with step $1$, no momentum and $\eta=1$, run through the same code as VO-IMAT, reproduces IMAT exactly ($29.37$ and $25.80$ dB); adding $\eta$ changes nothing, because on the image it never acts; adding momentum costs $0.2$ dB. Interpolating the step, $\gamma=1+w(\gamma_1-1)$, trades sparse speed against image quality almost linearly, so there is no free point (Table~3). Fading the step towards $1$ when the gate closes, and a model for $s>p$ that keeps momentum available (the Jacobi law is symmetric in $s$ and $p$, with $t=\min(u,v)/\max(u,v)$), did not change the image result ($28.69$ and $28.64$ dB at $p=0.5$).
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lcccc}
+\hline
+ & sparse success & sparse pairs & PSNR $p{=}0.5$ & PSNR $p{=}0.3$\\
+\hline
+IMAT & 0.926 & 44.9 & 29.37 & 25.80\\
+$w=0$ (step 1, momentum, $\eta$) & 0.940 & 36.4 & 29.18 & 25.55\\
+$w=0.25$ & 0.926 & 31.3 & 29.10 & 25.56\\
+$w=0.5$ & 0.931 & 27.0 & 28.98 & 25.36\\
+$w=0.75$ & 0.931 & 24.1 & 28.82 & 25.18\\
+$w=1$ (article) & 0.954 & 20.2 & 28.66 & 25.27\\
+\hline
+accelerated start, $m=5$ & 0.921 & 50.0 & 29.36 & 26.04\\
+accelerated start, $m=10$ & 0.912 & 46.5 & 29.36 & 26.04\\
+accelerated start, $m=20$ & 0.917 & 27.7 & 29.25 & 26.04\\
+\hline
+\end{tabular}
+\caption{Step interpolation $w$ and accelerated start (Richardson step and momentum for the first $m$ iterations, then plain IMAT). Sparse: nine scenarios, $\alpha$ re-tuned, 24 fresh seeds, pairs as in Table~1 (here IMAT is the step-$1$ iteration of the same code); image: $\alpha$ tuned per row.}
+\end{table}
+
+The accelerated start is the only variant that was close to IMAT on the image and still faster on the sparse scenarios ($m=20$: $38\%$ fewer pairs than IMAT, $-0.12$ dB at $p=0.5$, $+0.24$ dB at $p=0.3$). It is not a result: $m$ was chosen after looking at these seeds, it is a new hand-set constant, $m=5$ and $10$ are worse than IMAT on the sparse scenarios, success on X2 falls from $0.58$ to $0.29$ ($2$ sd), and it was tried on one image only.
+
+\paragraph{Not verified.} Interactions between factors (one-at-a-time sweeps cannot see them; the large $\sigma$ of $\alpha$ in Morris indicates that there are some) and variance-based indices. The ranges are my choice. Only one image, $5$ seeds, $60$ pairs; X2 alone has a seed noise of $0.14$ at $24$ seeds. The IMAT comparison on the sparse scenarios and the PSNR-versus-pairs curve were run with inline snippets whose output was printed but not saved. The sparse comparisons use an oracle stop (the first iteration whose SNR reaches the target, which needs $\vc^\star$), and $\alpha$ is tuned per scenario; a method that needs neither the sparsity $K$ nor the noise level $\sigma$ has not been tested here. Noise, other transforms, other images and real data are untested.
 
 \bibliographystyle{unsrt}
 \bibliography{ref}
