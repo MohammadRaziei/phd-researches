@@ -1,0 +1,13 @@
+shape,method,PSL_median_dB,best,worst,samples
+star,random d=0.3,-9.04,-10.0,-8.14,8
+star,greedy+sweeps d=0.45,-11.51,-11.67,-11.19,8
+L-shape,random d=0.3,-8.48,-9.21,-6.38,8
+L-shape,greedy+sweeps d=0.45,-11.46,-11.61,-11.13,8
+annulus,random d=0.3,-7.36,-8.1,-6.36,8
+annulus,greedy+sweeps d=0.45,-8.06,-8.71,-7.85,8
+dome,random d=0.3,-10.73,-11.6,-8.48,8
+dome,greedy+sweeps d=0.45,-15.74,-16.67,-15.01,8
+saddle,random d=0.3,-11.49,-12.39,-8.82,8
+saddle,greedy+sweeps d=0.45,-16.65,-17.17,-16.33,8
+wavy,random d=0.3,-11.4,-12.53,-9.9,8
+wavy,greedy+sweeps d=0.45,-16.87,-17.12,-16.5,8

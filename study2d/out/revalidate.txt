@@ -1,0 +1,52 @@
+disk     old: cases 30, mean +0.07, mean |err| 0.28, max 0.71 dB
+disk     new: cases 30, mean +0.24, mean |err| 0.26, max 0.59 dB
+31 0.6 0.00 0.00 1.9 old -6.94 new -6.77 sim -7.02
+31 0.6 0.00 0.00 3.0 old -6.25 new -6.16 sim -6.30
+31 0.6 0.34 0.25 1.9 old -8.55 new -8.24 sim -8.25
+31 0.6 0.34 0.25 3.0 old -5.96 new -5.92 sim -6.07
+31 0.6 0.45 0.45 1.9 old -6.76 new -6.19 sim -6.40
+31 0.6 0.45 0.45 3.0 old -5.29 new -5.28 sim -5.87
+127 0.6 0.00 0.00 1.9 old -12.02 new -11.67 sim -11.72
+127 0.6 0.00 0.00 3.0 old -11.50 new -11.31 sim -11.37
+127 0.6 0.34 0.25 1.9 old -13.46 new -13.21 sim -13.14
+127 0.6 0.34 0.25 3.0 old -11.14 new -11.12 sim -11.24
+127 0.6 0.45 0.45 1.9 old -11.42 new -11.19 sim -11.55
+127 0.6 0.45 0.45 3.0 old -10.30 new -10.3 sim -10.76
+253 0.6 0.00 0.00 1.9 old -14.57 new -13.77 sim -14.00
+253 0.6 0.00 0.00 3.0 old -14.12 new -13.6 sim -13.41
+253 0.6 0.34 0.25 1.9 old -15.96 new -15.19 sim -15.62
+253 0.6 0.34 0.25 3.0 old -13.74 new -13.71 sim -13.93
+253 0.6 0.45 0.45 1.9 old -13.86 new -13.7 sim -14.01
+253 0.6 0.45 0.45 3.0 old -12.85 new -12.84 sim -13.19
+61 1.0 0.00 0.00 1.9 old -8.68 new -8.58 sim -8.68
+61 1.0 0.00 0.00 3.0 old -8.17 new -8.12 sim -8.18
+61 1.0 0.56 0.25 1.9 old -8.36 new -8.34 sim -8.51
+61 1.0 0.56 0.25 3.0 old -8.09 new -8.08 sim -8.31
+61 1.0 0.76 0.45 1.9 old -7.71 new -7.7 sim -8.26
+61 1.0 0.76 0.45 3.0 old -7.47 new -7.46 sim -7.92
+127 0.8 0.00 0.00 1.9 old -11.68 new -11.44 sim -11.56
+127 0.8 0.00 0.00 3.0 old -11.20 new -11.07 sim -11.31
+127 0.8 0.45 0.25 1.9 old -11.52 new -11.47 sim -11.62
+127 0.8 0.45 0.25 3.0 old -10.98 new -10.97 sim -11.34
+127 0.8 0.61 0.45 1.9 old -10.44 new -10.43 sim -10.98
+127 0.8 0.61 0.45 3.0 old -10.39 new -10.38 sim -10.90
+square   old: cases 6, mean -0.08, mean |err| 0.27, max 0.62 dB
+square   new: cases 6, mean +0.08, mean |err| 0.23, max 0.47 dB
+
+proposal table (N=61): d window predicted_new
+0 1.9 -9.13
+0.25 1.9 -10.49
+0.35 1.9 -10.64
+0.45 1.9 -9.09
+0.45 3.0 -7.86
+window 1.9 old: best d=0.300 PSL -10.96, Poisson -9.34
+window 1.9 new: best d=0.300 PSL -10.73, Poisson -9.13
+window 3.0 old: best d=0.175 PSL -9.33, Poisson -8.74
+window 3.0 new: best d=0.175 PSL -9.23, Poisson -8.64
+
+tail quantiles, new formula (prob, predicted); simulated column: out/validate_tail.txt
+0.05 -12.04
+0.25 -11.3
+0.5 -10.73
+0.75 -10.12
+0.95 -9.12

@@ -1,5 +1,5 @@
 \documentclass[11pt,a4paper]{article}
-\usepackage[margin=2.5cm]{geometry}\usepackage{amsmath,amssymb,booktabs,graphicx,natbib,hyperref}
+\usepackage[margin=2.5cm]{geometry}\usepackage{amsmath,amssymb,booktabs,graphicx,hyperref}\usepackage[numbers]{natbib}
 \title{Closed-Form Peak Sidelobe Prediction for Random Antenna Arrays with a Minimum Element Spacing}
 \author{Research proposal (draft)}\date{\today}
 \begin{document}\maketitle
@@ -7,50 +7,55 @@
 For $N$ elements placed at random in a fixed aperture, the peak sidelobe level (PSL) is usually found by Monte Carlo.
 We combine the Percus--Yevick structure factor of hard disks with the extreme-value statistics of a Gaussian field to
 predict the PSL distribution of arrays with a minimum spacing, without simulation and without fitted parameters.
-In a first test (30 configurations, $N=31$--$253$) the predicted median PSL differs from simulation by $0.28$\,dB on average ($0.70$\,dB at most).
-The formula also gives the spacing that minimises the PSL. Planned work: establish novelty, extend to square apertures, beam steering and real elements.
+In a first test (30 configurations, $N=31$--$253$) the predicted median PSL differs from simulation by $0.26$\,dB on average ($0.59$\,dB at most).
+The formula also gives the spacing that minimises the PSL. Planned work: establish novelty, validate further (curved and larger apertures) and add real elements.
 \end{abstract}
 
 \section{Problem}
 Random (aperiodic) arrays avoid grating lobes at the price of a sidelobe floor. For independent elements the floor is classical \citep{lo1964,steinberg1972}.
 Peak-sidelobe distributions of independent arrays follow from Rice level-crossing theory \citep{donvito1979} and extreme-value arguments \citep{krishnamurthy2011}, also for independent, non-identically distributed elements \citep{christian2026}.
-Practical arrays have a minimum spacing, so elements are correlated; the survey in \citet{christian2026} states that this hard-core case lacks such a theory. Existing work treats the mean pattern of correlated arrays through the pair correlation $g(r)$ and structure factor $S(q)$ \citep{christian2026,christian2026eucap}; the tail statistics are modelled by distributions fitted to simulation.
+Practical arrays have a minimum spacing, so elements are correlated; the peak-sidelobe distribution of this correlated case is, as far as we found, not covered (\citet{christian2026} treats second moments and pointwise statistics). Existing work treats the mean pattern of correlated arrays through the pair correlation $g(r)$ and structure factor $S(q)$ \citep{christian2026,christian2026eucap}; the tail statistics are modelled by distributions fitted to simulation.
 The step-function $g(r)$ used there gives $S<0$ at high packing (we checked: at packing fraction $0.45$ it gives $-0.74$ where simulation gives $0.08$), i.e.\ exactly in the regime of dense arrays.
 
 \section{Idea}
 Let $q$ be the direction difference, $a$ the aperture radius, $\rho=N/\pi a^2$ and $d$ the minimum spacing; $\eta=\pi\rho d^2/4$.
 \begin{enumerate}
 \item \textbf{Second moment.} $\mathbb E|AF(q)|^2\approx|W(q)|^2+S(q)/N$ with $W=2J_1(2\pi qa)/(2\pi qa)$ for a uniform disk. $S=1/(1-\rho\hat c)$ with $c$ from the Percus--Yevick closure of hard disks \citep{percus1958}; its accuracy for random hard-disk packings is studied in \citet{nishiyama2025}.
-\item \textbf{Peaks.} This is the two-dimensional analogue of the level-crossing argument of \citet{donvito1979} with a correlated, $q$-dependent variance. Treat $AF$ as a complex Gaussian field with local variance $S(q)/N$. The expected number of excursions of $|AF|^2$ above $x$ follows from the Euler-characteristic density \citep{adler2007}:
+\item \textbf{Peaks.} This is the two-dimensional analogue of the level-crossing argument of \citet{donvito1979} with a correlated, $q$-dependent variance. Treat $AF$ as a complex Gaussian field with mean $W(q)$ and variance $S(q)/N$. With $R=\sqrt{2xN/S(q)}$, $\nu=|W(q)|\sqrt{2N/S(q)}$ and $f_\nu,F_\nu$ the Rice density and distribution function, the Gaussian kinematic formula \citep{adler2007} (mean taken locally constant) gives the Euler-characteristic densities $\rho_1=f_\nu(R)/\sqrt{2\pi}$ and $\rho_2=-f'_\nu(R)/2\pi$. The first mean sidelobe is a ring of Euler characteristic zero, which an area count misses, so it is treated as a circle of radius $q_1=5.136/2\pi a$ and the rest starts at the second null $q_2=7.016/2\pi a$:
 \begin{equation}
-\mathbb E\,\#(x)=\int_{r_0<|q|<q_{\max}}\frac{\pi a^2}{2}\,(2t-1)e^{-t}\;\pi|q|\,d|q|,\qquad t=\frac{(x-|W|^2)_+N}{S(q)} ,
+\begin{split}
+-\ln\Pr\{\mathrm{PSL}\le x\}\approx{}& -\ln F_\nu(R)\big|_{q_1}+\pi q_1\,\pi a\,\frac{\rho_1}{F_\nu(R)}\Big|_{q_1}\\
+&+\int_{q_2}^{q_{\max}}(\pi a)^2\rho_2\,\pi q\,dq+\sum_{q\in\{q_2,q_{\max}\}}\pi a\,\rho_1\,\frac{\pi q}{2}
+\end{split}
 \end{equation}
-(half plane, since $|AF(q)|=|AF(-q)|$; $r_0=0.61/a$; $q_{\max}=(f/f_0)(1+\sin\theta_{\max})$). The median PSL solves $\mathbb E\,\#(x^\star)=\ln 2$.
+(half plane, since $|AF(q)|=|AF(-q)|$; $q_{\max}=(f/f_0)(1+\sin\theta_{\max})>q_2$). The median PSL solves $-\ln\Pr=\ln 2$.
 \end{enumerate}
-No quantity is fitted. The $|W|^2$ correction is a heuristic.
+No quantity is fitted. The ring model (one circle, no radial freedom) is an approximation.
 
 \section{Preliminary results}
 Setting: disk, $N=61$, mean spacing $0.6\lambda$, simulation by equilibrium hard-disk Monte Carlo. Median PSL (dB):
 \begin{center}\small\begin{tabular}{rrrrr}\toprule
 $d/\lambda$ & $\eta$ & window & predicted & simulated\\\midrule
-0 & 0 & 1.9 & $-9.34$ & $-9.38$\\
-0.25 & 0.14 & 1.9 & $-10.75$ & $-10.67$\\
-0.35 & 0.27 & 1.9 & $-10.86$ & $-10.54$\\
-0.45 & 0.44 & 1.9 & $-9.44$ & $-9.26$\\
-0.45 & 0.44 & 3.0 & $-7.87$ & $-8.07$\\\bottomrule\end{tabular}\end{center}
+0 & 0 & 1.9 & $-9.13$ & $-9.38$\\
+0.25 & 0.14 & 1.9 & $-10.49$ & $-10.67$\\
+0.35 & 0.27 & 1.9 & $-10.64$ & $-10.54$\\
+0.45 & 0.44 & 1.9 & $-9.09$ & $-9.26$\\
+0.45 & 0.44 & 3.0 & $-7.86$ & $-8.07$\\\bottomrule\end{tabular}\end{center}
 \begin{figure}[h]\centering\includegraphics[width=.95\linewidth]{fig.pdf}
-\caption{Left: predicted vs.\ simulated median PSL over 30 cases ($N=31$--$253$, three densities, $\eta\in\{0,0.25,0.45\}$). Right: predicted PSL vs.\ $d$ ($N=61$).}\end{figure}
-On a square aperture ($N=64$, six cases) the same formula (with the square's spectral moment) is off by $0.27$\,dB on average ($0.62$\,dB at most). The predicted 5--95\% quantiles of the PSL follow simulation ($N=61$, $d=0.3\lambda$) with a nearly constant optimistic offset of $0.2$--$0.5$\,dB.
-Design consequence: for window $1.9$ (steering to $64^\circ$) the best spacing is $d\approx0.30\lambda$ ($\approx-11$\,dB, $1.6$\,dB better than Poisson); for window $3$ it is $0.175\lambda$ with only a $0.6$\,dB gain.
+\caption{(Drawn with the earlier area-term-only predictor.) Left: predicted vs.\ simulated median PSL over 30 cases ($N=31$--$253$, three densities, $\eta\in\{0,0.25,0.45\}$). Right: predicted PSL vs.\ $d$ ($N=61$).}\end{figure}
+On a square aperture ($N=64$, six cases) the same formula (with the square's spectral moment) (Rice densities and boundary terms, no ring) is off by $0.23$\,dB on average ($0.47$\,dB at most). The predicted 5--95\% quantiles of the PSL follow simulation ($N=61$, $d=0.3\lambda$) with an optimistic offset of $0.06$--$0.2$\,dB.
+Design consequence: for window $1.9$ (steering to $64^\circ$) the best spacing is $d\approx0.30\lambda$ ($\approx-10.7$\,dB, $1.6$\,dB better than Poisson); for window $3$ it is $0.175\lambda$ with only a $0.6$\,dB gain.
 For context, direct position optimisation of the same array reaches about $-13$\,dB over the wide window, so the hard-core process is a fast design rule, not a record-holder. Repulsive generators without PSL optimisation (Ginibre, an energy based on $S(q)$ alone, finite-temperature electrons) did not beat about $-9$\,dB on the wide window in our tests \citep{ginibre1965}.
 
+\paragraph{Small windows and large apertures.} Here the ring matters. On 30 flat-disk cases (radius $1.5$--$6\lambda$, $q_{\max}=0.6$--$3$, $d\in\{0,0.3\lambda\}$) the mean absolute error of the median falls from $0.93$\,dB (area term only, max $4.36$) to $0.17$\,dB (max $0.39$). These cases guided the correction; on 18 further cases not used to build it the error is $0.24$\,dB on average ($0.80$ at most).
+
 \section{Literature position}
-Position optimisation with an extended visible region \citep{schmalenberg2022}, hyperuniform and low-discrepancy layouts \citep{christogeorgos2021,torres2021}, Gaussian peak models \citep{ochiai2005} and achievable-sidelobe analyses for random MIMO arrays \citep{stepanov2026} exist. The level-crossing machinery is therefore not new; what we did not find is its use for correlated hard-core arrays with a hard-disk $S(q)$. The dissertation \citep{christian2026} describes this gap in its survey, and we found no later closure of it. This rests on abstracts, one full thesis (partly read) and a handful of searches; the 2021 hyperuniform paper and the EuCAP paper were not read in full.
+Position optimisation with an extended visible region \citep{schmalenberg2022}, hyperuniform and low-discrepancy layouts \citep{christogeorgos2021,torres2021}, Gaussian peak models \citep{ochiai2005} and achievable-sidelobe analyses for random MIMO arrays \citep{stepanov2026} exist. The level-crossing machinery is therefore not new; what we did not find is its use for correlated hard-core arrays with a hard-disk $S(q)$. The dissertation \citep{christian2026} notes the missing second-moment theory for hard-core arrays and supplies one; we did not find a peak-sidelobe distribution in it. This rests on abstracts, one full thesis (partly read) and a handful of searches; the 2021 hyperuniform paper and the EuCAP paper were not read in full.
 
 \section{Plan}
 \begin{enumerate}
 \item Complete the literature check, including the full text of \citet{christian2026,christian2026eucap,stepanov2026}.
-\item Validate: square apertures, beam steering, other $q_{\max}$, $N$ up to $10^3$, confidence intervals; replace the $|W|^2$ heuristic.
+\item Validate: curved apertures, $N$ up to $10^3$, confidence intervals; improve the ring model.
 \item Realism: element patterns, mutual coupling, position tolerance.
 \item Extend: tails (probability of exceeding a target PSL), non-hard-core generators, multi-user interference metrics.
 \end{enumerate}
