@@ -745,6 +745,57 @@ with $\rho=5\%$ ($\nu\approx0.78$ for $p=0.3$, $0.60$ for $0.2$, $0.50$ for $0.1
 %=====================================================================
 IMAT has a threshold that depends on the iteration counter, and that requires parameters to be tuned for every scenario and noise level. RESCUE replaces it by feedback at three levels: a threshold proportional to the residual norm with conjugate gradients and a relative-change stop; a clean-up by F-tests whose level depends only on the current support size, with the noise variance estimated from the fit, and a growth step; and a second pass whose threshold is lowered by a smooth function of the fraction $\rho$ of the data that the first pass leaves unexplained. It needs neither $K$ nor $\sigma$ and uses the same constants in every experiment. In the six scenarios it was more often within 3\,dB of least squares than tuned IMAT (\nmpoolFin\% against \nmpoolImat\%) and than HTP given $K$ and $\sigma$ (\nmpoolHtp\%), and cheaper than its first version, and with about five measurements per nonzero the second pass takes it from 0\%--40\% to the range of HTP given $K$ and $\sigma$ at 40 and 20\,dB, at about three times the cost. It fails when coefficient magnitudes span 55\,dB, at 10\,dB with few measurements per nonzero, and the analysis covers only the first pass. Open points are a derivation of the constants of the clean-up and of the second pass, a test on other scenario families, on complex matrices and on images and measured data, and a cheaper second pass.
 
+%=====================================================================
+\appendices
+\section{Single-Pass Alternatives to the Second Pass}\label{app:alt}
+%=====================================================================
+The second pass of \cref{sec:method} costs a restart and a gate on $\rho$. We tested three ways of lowering the threshold inside one pass instead. None is part of RESCUE and none beat it; they are reported because they are the obvious alternatives, and because their failures show what the second pass contributes. All comparisons use the success criterion of \cref{sec:experiments} and seeds that were not used for any choice; the code is \texttt{codes/rescue3.py} and \texttt{codes/exp\_rescue3\_full.py}. The numbers below were copied from those runs by hand, not produced by \texttt{make\_tables.py}.
+
+\subsection{Event-driven threshold}
+The core runs as in RESCUE. When it settles (repeated support, conjugate gradients solved, relative change below $\epsilon_{\mathrm{stop}}$), the stop is taken only if $\rho=\mathrm{RSS}/\|\bm y\|^2$ of the current fit is at most $\rho_{\mathrm{thr}}$, which is known from the conjugate-gradient residual at no extra cost; otherwise $\beta\leftarrow\gamma\beta$ (down to $\beta_{\min}=0.5$) and the iteration continues, either from the current coefficients or after resetting them to zero. There is no iteration counter and no second pass.
+With $\rho_{\mathrm{thr}}=0.3$ it was clearly worse in the hard scenarios (without reset; for example $70\%$ against $95\%$ at $p=0.3$, $K=70$, $20$\,dB). With $\rho_{\mathrm{thr}}=0.1$ and $\gamma=0.8$, chosen on other seeds, it matched the success rate of RESCUE ($78.9\%$ with the reset and $79.0\%$ without, against $78.3\%$; nine scenarios, $\{40,20,10\}$\,dB, $60$ new seeds per cell; better in $26$ runs, worse in $17$). Its cost, however, rose to about $630$ transform pairs against $265$ at $10$\,dB. The reason is that for the true support $\rho\approx10^{-\mathrm{SNR}/10}$, so $\rho_{\mathrm{thr}}=0.1$ fires below about $9$\,dB even when no coefficient is missing.
+
+\subsection{Threshold scaled by the relative step}
+Since $\bm r_{i-1}-\bm r_i=\bm A(\bm c_i-\bm c_{i-1})$, the relative step $x_i=\|\bm r_{i-1}-\bm r_i\|/\|\bm r_{i-1}\|$ is free. Taking
+\begin{equation}
+\tau_i=\lambda\,\kappa_\nu\,f(x_i)\,\|\bm r_{i-1}\|,\qquad f(x)=\frac{x+a\beta_{\min}}{x+a},\qquad a=0.02,\ \beta_{\min}=0,
+\label{eq:alt-f}
+\end{equation}
+gives a single pass with one constant $a$, and no $\rho$, clock or restart ($f(x)=x$ and sigmoids were worse). With $a=0.02$ the floor was inactive in the cells tested: $\beta_{\min}\in\{0,0.25,0.5\}$ gave identical results because $x$ stayed above $a$, whereas the smooth floor $\beta_{\min}=0.5$ of \cref{eq:alt-f} lifts the whole curve and lowered the success rate ($77.7\%\to74.6\%$ over $27$ cells). Note that $x_i$ does not measure stalling: the conjugate-gradient solve collapses the residual, so $x_i\approx1$ at the last iteration, and small values occur in the middle of the run.
+This is the closest alternative. It needs about $20\%$ to $30\%$ fewer transform pairs, and it was better at $10$\,dB in S4 ($78\%$ to $83\%$ against $62\%$ to $68\%$) and at $p=0.3$, $K=70$ without noise, but it was below RESCUE on all three seed sets of the full protocol (\cref{tab:alt}), mainly at $p=0.15$, $K=30$ ($8$ to $33$ points lower at $40$ and $20$\,dB and noise-free). On the other transforms and on $N=4096$ of \cref{sec:exp-gen} it was lower in $14$ of $15$ comparisons (by up to $11$ points pooled).
+
+\subsection{Gate on the running $\rho$}
+To apply $f$ only when the iteration is stuck with much unexplained, the factor is scaled by the smooth gate $g$ of the second pass,
+\begin{equation}
+\beta_i=1-g(\rho_{\mathrm{last}})\,\Bigl(1-\frac{x_i}{x_i+a}\Bigr),
+\end{equation}
+where $\rho_{\mathrm{last}}$ comes from the last conjugate-gradient solve. This is \cref{eq:alt-f} with $\beta_{\min}$ made a function of $\rho$. It was worse than $f$ alone (\cref{tab:alt}), also with the gate moved to $\rho\in[0.1,0.3]$, and on all five transforms and sizes of \cref{sec:exp-gen}. Starting with $\rho_{\mathrm{last}}=1$ repaired $p=0.3$, $K=70$ but not $p=0.15$, $K=30$.
+
+\begin{table}[!t]
+\centering\small
+\caption{Single-pass alternatives against RESCUE: success rate (\%) and mean transform pairs. Nine scenarios, $\{40,30,20,10,\infty\}$\,dB, $40$ seeds per cell, three seed sets. ``Gate $[\rho_0,\rho_1]$'' is the smooth gate of the second pass with these limits.}\label{tab:alt}
+\begin{tabular}{lrrrr}
+\toprule
+ & \multicolumn{2}{c}{success (\%)} & \multicolumn{2}{c}{pairs}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & variant & RESCUE & variant & RESCUE\\
+\midrule
+$f(x)$, seeds 173000              & 80.5 & 82.1 & 46.0 & 63.9\\
+$f(x)$, seeds 175000              & 82.7 & 83.4 & 48.7 & 60.1\\
+$f(x)$, seeds 178000              & 82.4 & 83.2 & 46.2 & 61.1\\
+gate $[0.3,0.6]$, $a=0.02$, 175000 & 75.9 & 83.4 & 38.0 & 60.1\\
+gate $[0.3,0.6]$, $a=0.1$, 175000  & 79.2 & 83.4 & 45.6 & 60.1\\
+gate $[0.1,0.3]$, $a=0.02$, 178000 & 79.1 & 83.2 & 38.6 & 61.1\\
+gate $[0.1,0.3]$, $a=0.1$, 178000  & 79.6 & 83.2 & 48.3 & 61.1\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{What the second pass provides}
+In the scenario where the variants fail ($p=0.15$, $K=30$, $40$\,dB, $26$ problems) the first pass does fail: the core stops with a median of $8$ coefficients and the clean-up reduces this to $1$. The unexplained fraction $\rho$ of the raw core fit has median $0.49$, against $0.89$ after the clean-up, which is the value seen by the gate of the second pass; so the in-loop gate is only partly open. This accounts for part of the gap, but we did not isolate the rest. One possibility, not tested, is that an in-loop gate closes in the middle of the run and allows an early stop. In contrast the second pass reads $\rho$ once, after a full clean-up, and restarts from zero with a threshold annealed from $1$.
+
+Two further observations concern the gate of the second pass itself. For the true support, $\rho$ equals $10^{-\mathrm{SNR}/10}$ times the fraction of unfitted samples, divided by $1+10^{-\mathrm{SNR}/10}$; its median in S1a was $0.08$ at $10$\,dB and $0.30$ at $3$\,dB. The region $(0.3,0.6)$ of \cref{eq:bstar} therefore starts at about $3$\,dB, below every noise level in the tables, and the empty-region observation of \cref{sec:limits} holds only for the tested grid. Independently of the second pass, the first pass collapses to a single coefficient below about $6$\,dB (median support size $21$ at $6$\,dB, $1$ at $5$ and $3$\,dB in S1a), and no variant above changes this.
+
 \bibliographystyle{IEEEtran}
 \bibliography{references}
 
