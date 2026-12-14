@@ -1,0 +1,13 @@
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{S1--S6} & \multicolumn{2}{c}{H1--H3} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & success (\%) & pairs & success (\%) & pairs \\
+\midrule
+threshold + stop & 11.5 & 14 & 18.6 & 6 \\
++ CG on the support (RESCUE-C) & 64.4 & 14.5 & 34.9 & 7.5 \\
++ stepwise refinement (RESCUE-1P) & 74.3 & 28 & 43.3 & 19 \\
++ second pass, no ramp & 75.3 & 28 & 60.2 & 26 \\
++ second pass with ramp (RESCUE) & \textbf{75.4} & 28 & \textbf{68.0} & 49 \\
+\bottomrule
+\end{tabular}

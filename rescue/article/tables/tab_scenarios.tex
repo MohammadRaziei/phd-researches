@@ -1,0 +1,16 @@
+\begin{tabular}{llccllll}
+\toprule
+ & scenario & $K$ & $p$ & magnitudes & support & mask & filter $\bm D$ \\
+\midrule
+S1 & Sparse reference & 30 & 0.3 & flat & random & Bernoulli & -- \\
+S2 & More nonzeros & 60 & 0.3 & flat & random & Bernoulli & -- \\
+S3 & Wide dynamic range & 40 & 0.3 & geometric & random & Bernoulli & -- \\
+S4 & Low-pass support & 40 & 0.3 & flat & first $K$ & Bernoulli & -- \\
+S5 & Burst loss & 30 & 0.4 & flat & random & burst (8) & -- \\
+S6 & Filtered & 30 & 0.4 & flat & random in pass band & Bernoulli & low-pass, $0.35N$ \\
+\midrule
+H1 & Few measurements & 30 & 0.15 & flat & random & Bernoulli & -- \\
+H2 & Many nonzeros & 70 & 0.3 & flat & random & Bernoulli & -- \\
+H3 & Dense sampling & 30 & 0.7 & flat & random & Bernoulli & -- \\
+\bottomrule
+\end{tabular}
