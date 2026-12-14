@@ -27,12 +27,13 @@ def beta_star(rho, beta_min=0.5, lo=0.3, hi=0.6):
     return 1.0 - (1.0 - beta_min) * (3 * x * x - 2 * x ** 3)
 
 
-def _core(prob, bstar, lam=1.0, tol=0.01, ncg=30, xi=1e-3, maxit=150, cap_frac=0.5):
-    """RESCUE core; bstar < 1 turns on the annealed threshold and the m/2 support cap.  Returns c, stopped."""
+def _core(prob, bstar, lam=1.0, tol=0.01, ncg=30, xi=1e-3, maxit=150, cap_frac=0.5, ramp=0.1):
+    """RESCUE core; bstar < 1 turns on the annealed threshold and the m/2 support cap.  Returns c, stopped.
+    ramp: rate of the iteration-index decay exp(-ramp (k-1)) of the second pass (0.1 = the paper); None or 0 = no ramp, beta_k = bstar from the first iteration (ablation only)."""
     N, m = prob.N, prob.m; c = np.zeros(N); S = np.zeros(N, bool); stable, solved, bfull, stopped = 0, False, None, False
     kap = kappa_of(prob); cap = int(m * cap_frac); agg = bstar < 1.0
     for k in range(1, maxit + 1):
-        g, r = prob.grad(c); u = c + lam * g; bk = max(bstar, np.exp(-0.1 * (k - 1))) if agg else 1.0
+        g, r = prob.grad(c); u = c + lam * g; bk = (max(bstar, np.exp(-ramp * (k - 1))) if ramp else bstar) if agg else 1.0
         keep = np.abs(u) > kap * bk * np.linalg.norm(r)
         if agg and keep.sum() > cap:
             keep = np.zeros(N, bool); keep[np.argpartition(-np.abs(u), cap)[:cap]] = True
@@ -99,7 +100,7 @@ def _cleanup(prob, c0, bstar, tol_cg, ncg, a, rounds=3):
     c = np.zeros(N); c[idx] = x; return c, rss
 
 
-def rescue2(prob, tol_cg=1e-3, ncg=80, a=5.0, beta_min=0.5, lo=0.3, hi=0.6, maxit=150):
+def rescue2(prob, tol_cg=1e-3, ncg=80, a=5.0, beta_min=0.5, lo=0.3, hi=0.6, maxit=150, ramp=0.1):
     """Returns (c, info).  info: pairs (total A/A^T applications incl. a possible second pass), rho, beta_star, second_pass, stopped."""
     yy = float(prob.y @ prob.y)
     prob.pairs = 0.0; c0, stopped = _core(prob, 1.0, maxit=maxit)
@@ -107,7 +108,7 @@ def rescue2(prob, tol_cg=1e-3, ncg=80, a=5.0, beta_min=0.5, lo=0.3, hi=0.6, maxi
     else: c = c0; rss = float(((prob.y - prob.A(c0)) ** 2).sum()) if hasattr(prob, "A") else yy
     pairs = prob.pairs; rho = min(max(rss / yy, 0.0), 1.0); bs = beta_star(rho, beta_min, lo, hi); second = 1.0 - bs >= 1e-3
     if second:
-        prob.pairs = 0.0; c0b, stopped = _core(prob, bs, maxit=maxit)
+        prob.pairs = 0.0; c0b, stopped = _core(prob, bs, maxit=maxit, ramp=ramp)
         if np.count_nonzero(c0b) >= 2: c, _ = _cleanup(prob, c0b, bs, tol_cg, ncg, a)
         else: c = c0b
         pairs += prob.pairs
