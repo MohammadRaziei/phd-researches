@@ -1,0 +1,871 @@
+\documentclass[aspectratio=169,9pt]{beamer}
+\usetheme[progressbar=frametitle,numbering=fraction,block=fill,sectionpage=none]{metropolis}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,mathtools,bm}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.16}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\algrenewcommand{\algorithmicrequire}{\textbf{Input:}}
+\algrenewcommand{\algorithmicensure}{\textbf{Output:}}
+
+% ---------- colours and macros ----------
+\definecolor{rescueblue}{HTML}{1F5FA8}
+\definecolor{rescueorange}{HTML}{E07B00}
+\definecolor{rescuegreen}{HTML}{2E8B57}
+\definecolor{rescuegray}{HTML}{7A7A7A}
+\setbeamercolor{progress bar}{fg=rescueorange}
+\setbeamercolor{frametitle}{bg=rescueblue}
+\setbeamertemplate{bibliography item}{\insertbiblabel}
+\setbeamertemplate{navigation symbols}{}
+\setbeamerfont{subtitle}{size=\footnotesize}
+
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand*{\hermition}{{\mathsf{H}}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Hs}{\mathcal{H}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\Core}{\textsc{Core}}
+\newcommand{\CleanUp}{\textsc{CleanUp}}
+\newcommand{\rescue}{\textsc{Rescue}}
+\newcommand{\imat}{\textsc{Imat}}
+
+\title{RESCUE}
+\subtitle{Residual-Scaled Thresholding, Conjugate Gradients and Pruning\\for Sparse Recovery without Sparsity or Noise Information}
+\author{Mohammad Raziei}
+\institute{Progress report for Dr.~Fakharzadeh\\Sharif University of Technology}
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+
+% =====================================================================
+\begin{frame}{Outline}
+\setbeamertemplate{section in toc}[sections numbered]
+\tableofcontents
+\end{frame}
+
+% =====================================================================
+\section{Problem and IMAT}
+
+\begin{frame}{Problem: sparse recovery from missing samples}
+\textbf{Model.} Unknown signal $\bm x^\star\in\R^N$, unitary transform $\bm\Psi$ (e.g.\ inverse DCT), sparse coefficients
+\[
+\bm c^\star=\bm\Psi^\hermition\bm x^\star,\qquad K=\norm{\bm c^\star}_0\ll N,\qquad S^\star=\supp(\bm c^\star).
+\]
+Observation through a random mask $\bm M=\diag(\bm\omega)$, $\omega_t\in\{0,1\}$, with $m$ kept samples and density $p=m/N$:
+\[
+\bm y=\bm M\bm x^\star+\bm w=\bm A\bm c^\star+\bm w,\qquad \bm A=\bm M\bm\Psi\quad(\text{or }\bm M\bm H\bm\Psi\text{ with a filter }\bm H).
+\]
+\pause
+\begin{columns}[T]
+\column{0.5\textwidth}
+\textbf{Goal}\\
+reconstruct $\bm c^\star$ from $\bm y,\bm M,\bm\Psi$ \emph{without} knowing $K$ and without knowing the noise level $\sigma$.
+\column{0.5\textwidth}
+\textbf{Uses}\\
+interpolation of lost samples, irregular sampling, band-limited extrapolation, images and video \cite{marvasti-2012-unified-approach}.
+\end{columns}
+\vspace{2mm}
+\begin{block}{Cost unit}
+One \emph{transform pair} = one application of $\bm\Psi^\hermition$ and one of $\bm\Psi$. All methods are compared by transform pairs (machine independent) and by time.
+\end{block}
+\end{frame}
+
+\begin{frame}{IMAT: iterative method with adaptive thresholding}
+Hard threshold $[\Hs_\tau(\bm u)]_j=u_j$ if $|u_j|>\tau$, else $0$. From $\bm c_0=\bm 0$:
+\[
+\bm r_{i-1}=\bm y-\bm A\bm c_{i-1},\qquad
+\bm c_i=\Hs_{\tau_i}\!\bigl(\bm c_{i-1}+\lambda\bm A^\hermition\bm r_{i-1}\bigr),\qquad
+\boxed{\tau_i=T_0\,e^{-\alpha(i-1)}}
+\]
+\vspace{-2mm}
+\begin{columns}[T]
+\column{0.52\textwidth}
+{\small
+\begin{algorithmic}[1]
+\Require $\bm y$, $\bm A$, $\lambda$, $T_0$, $\alpha$, stop rule
+\State $\bm c_0\gets\bm 0$
+\For{$i=1,2,\dots$ until stop}
+  \State $\bm r\gets\bm y-\bm A\bm c_{i-1}$
+  \State $\bm u\gets\bm c_{i-1}+\lambda\bm A^\hermition\bm r$
+  \State $\tau_i\gets T_0e^{-\alpha(i-1)}$ \Comment{clock}
+  \State $\bm c_i\gets\Hs_{\tau_i}(\bm u)$
+\EndFor
+\end{algorithmic}}
+\column{0.46\textwidth}
+\textbf{Parameters}
+\begin{itemize}\small
+\item $\lambda$: relaxation; $\lambda=1$ restores the observed samples exactly when $\bm H=\bm I$.
+\item $T_0$: initial threshold (large, so that only the strongest coefficient enters first).
+\item $\alpha$: decay rate. Too fast: false coefficients; too slow: many iterations.
+\item stop tolerance on $\norm{\bm c_i-\bm c_{i-1}}$.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{IMAT as a block diagram: the threshold is a clock}
+\centering
+\begin{tikzpicture}[
+  blk/.style={draw,rounded corners,minimum height=8mm,minimum width=16mm,fill=blue!6,font=\small},
+  clk/.style={draw,rounded corners,fill=orange!18,font=\small,align=center,inner sep=4pt},
+  >=Stealth]
+\node (a1) at (0,0) {$\bm c_{i-1}$};
+\node[blk] (a2) at (2.6,0) {data step};
+\node[blk] (a4) at (5.6,0) {$\Hs_{\tau_i}$};
+\node (a6) at (8.2,0) {$\bm c_i$};
+\node (a0) at (2.6,1.7) {$\bm y$};
+\node[clk] (a7) at (5.6,1.9) {$\tau_i=T_0e^{-\alpha(i-1)}$\\[-1pt]{\scriptsize depends on $i$ only}};
+\draw[->] (a1)--(a2); \draw[->] (a2)--(a4); \draw[->] (a4)--(a6);
+\draw[->] (a0)--(a2.north); \draw[->] (a7)--(a4.north);
+\draw[->,dashed] (a6.south)--++(0,-0.8)-|(a1.south);
+\end{tikzpicture}
+\vspace{2mm}
+
+\begin{alertblock}{Three things IMAT leaves open}
+\begin{enumerate}\small
+\item $(T_0,\alpha)$ must be tuned per scenario: a good $\alpha$ depends on sparsity, mask density and noise, and sparsity is what is unknown.
+\item The stop tolerance must be tuned too (right for clean data, wrong for noisy data, and vice versa).
+\item Nothing decides whether the found support is right: every coefficient that survived the clock is kept, noise coefficients included.
+\end{enumerate}
+\end{alertblock}
+\end{frame}
+
+\begin{frame}{IMAT: what happens on a settled support}
+\begin{lemma}[thresholded step on a constant support]
+If the threshold keeps exactly the coefficients in $S$ ($S_i=S_{i-1}=S$), the step is the affine map
+\[
+\bm c_i=(\bm I-\lambda\bm F_S)\bm c_{i-1}+\lambda\bm A_S^\hermition\bm y,\qquad \bm F_S=\bm A_S^\hermition\bm A_S .
+\]
+\end{lemma}
+\begin{itemize}
+\item Its fixed point is the least-squares solution on $S$: $\bm F_S\hat{\bm c}=\bm A_S^\hermition\bm y$.
+\item The speed in this phase is set by the conditioning of $\bm F_S$, not by the thresholding: plain gradient iteration needs $\sim\kappa_S$ steps.
+\end{itemize}
+\pause
+\begin{exampleblock}{Idea used later}
+On a fixed support, replace the gradient iteration by conjugate gradients: $\sim\sqrt{\kappa_S}$ steps for the same accuracy, at the same cost per step (one transform pair).
+\end{exampleblock}
+\end{frame}
+
+% =====================================================================
+\section{The RESCUE method}
+
+\begin{frame}{RESCUE at a glance}
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  blk/.style={draw,rounded corners,fill=blue!8,font=\small,align=center,inner sep=4pt,minimum height=9mm},
+  cgb/.style={draw,rounded corners,fill=green!12,font=\small,align=center,inner sep=4pt,minimum height=9mm},
+  dec/.style={draw,rounded corners,fill=orange!18,font=\small,align=center,inner sep=4pt,minimum height=9mm},
+  >=Stealth]
+\node (y) at (0,0) {$\bm y,\bm A,p$};
+\node[blk] (p1) at (2.3,0) {pass 1\\{\scriptsize $\Core(1)$}};
+\node[cgb] (c1) at (5.2,0) {clean-up\\{\scriptsize F-tests, growth}};
+\node[dec] (rho) at (8.6,0) {$\rho=\mathrm{RSS}/\norm{\bm y}^2$\\{\scriptsize unexplained fraction}};
+\node[dec] (bs) at (12.3,0) {$\beta^\ast(\rho)$\\{\scriptsize smooth step}};
+\node[blk,text width=5.4cm] (p2) at (12.3,-2.6) {pass 2: $\Core(\beta^\ast)$\\{\scriptsize lowered threshold, support $\le m/2$}};
+\node[cgb,text width=3.6cm] (c2) at (6.6,-2.6) {clean-up\\{\scriptsize growth at $\beta^\ast\kappa_\nu\norm{\bm r}$}};
+\node (out) at (2.3,-2.6) {$\hat{\bm c}$};
+\draw[->] (y)--(p1); \draw[->] (p1)--(c1); \draw[->] (c1)--(rho); \draw[->] (rho)--(bs);
+\draw[->] (bs.south)--(p2.north); \draw[->] (p2)--(c2); \draw[->] (c2)--(out);
+\draw[->,dashed] (c1.south)--++(0,-1.0)-|(out.north);
+\node[font=\scriptsize,anchor=north west,align=left] at (2.45,-1.45) {$\rho\le0.3$: pass 2 not run,\\ $\hat{\bm c}=\hat{\bm c}_1$};
+\end{tikzpicture}}
+\vspace{3mm}
+
+\begin{itemize}
+\item \textbf{Three feedback levels} replace the clock: (1) the threshold follows the residual, CG on the support, relative-change stop; (2) clean-up by F-tests plus growth; (3) a second pass whose threshold depends on $\rho$.
+\item \textbf{No inputs} $K$ or $\sigma$; the same constants in every experiment.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Idea 1: where the leakage comes from}
+Iterate $\bm c$, error $\bm\varepsilon=\bm c^\star-\bm c$, $\bm e=\bm\Psi\bm\varepsilon$. Take $\bm H=\bm I$, $\bm w=\bm 0$: $\bm r=\bm M\bm e$ and for $j\notin\supp(\bm\varepsilon)$ we have $(\bm\Psi^\hermition\bm e)_j=0$. Subtracting $p$ times this zero:
+\[
+(\bm A^\hermition\bm r)_j=\sum_t\omega_t\,\overline{\Psi_{tj}}\,e_t=\sum_t(\omega_t-p)\,\overline{\Psi_{tj}}\,e_t\quad\text{(leakage of the random mask).}
+\]
+\begin{itemize}
+\item Mean zero, and $\mathbb E|(\bm A^\hermition\bm r)_j|^2=p(1-p)\,w_j\,\norm{\bm e}^2/N$ with energy-profile weight $w_j=N\sum_t|\Psi_{tj}|^2|e_t|^2/\norm{\bm e}^2$.
+\item For the DCT, $w_0=1$ and $w_j=1+\sum_te_t^2\cos\!\bigl(\pi j(2t+1)/N\bigr)/\norm{\bm e}^2\le2$.
+\item $\bm e$ is not observed, but $\norm{\bm r}^2=\sum_t\omega_te_t^2\approx p\norm{\bm e}^2$, so for $w_j\approx1$:
+\[
+\text{rms leakage}\approx\lambda\sqrt{\tfrac{1-p}{N}}\;\norm{\bm r}\quad\Longrightarrow\quad\text{a quantity the iteration observes.}
+\]
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Idea 1: the residual-scaled threshold}
+Universal threshold $\sigma\sqrt{2\ln N}$ \cite{donoho-1994-ideal,donoho-1995-denoising} removes pure-noise coefficients; the role of $\sigma$ is played by the leakage estimate:
+\[
+\boxed{\;\tau_i=\lambda\,\kappa_\nu\,\norm{\bm r_{i-1}},\qquad
+\kappa_\nu=\nu\sqrt{\frac{2(1-p)\ln N}{N}}\;}
+\]
+\begin{columns}[T]
+\column{0.55\textwidth}
+\begin{itemize}\small
+\item \textbf{Closed loop:} the threshold falls when the residual falls, so it follows progress and not the iteration counter.
+\item $\nu>0$ is the \emph{only} free parameter, dimensionless; $\nu=1$ everywhere.
+\item Same device as AMP: noise level estimated from the residual norm \cite{donoho-2009-message-passing,mousavi-2013-parameterless}.
+\item Heuristic: leakage is not exactly Gaussian, $w_j\approx1$ only approximately.
+\end{itemize}
+\column{0.43\textwidth}
+\begin{block}{Dense sampling, $p>0.5$}
+$\sqrt{1-p}$ shrinks, but noise in the residual does not. For $p>0.5$ use $\sqrt{0.7}$ (its value at $p=0.3$, where the rule was calibrated). Empirical, no derivation. At $p=0.7$, 10\,dB: success $0\%\to100\%$.
+\end{block}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Idea 2: conjugate gradients on the identified support}
+When the support repeats ($S_i=S_{i-1}$) the iteration is linear on $S$ (Lemma), with fixed point $\bm F_S\hat{\bm c}=\bm A_S^\hermition\bm y$.
+\begin{proposition}[CG, \cite{grochenig-1993-frame-acceleration}]
+With $a_S=\lambda_{\min}(\bm F_S)$, $b_S=\lambda_{\max}(\bm F_S)$, $\sigma_S=\frac{\sqrt{b_S}-\sqrt{a_S}}{\sqrt{b_S}+\sqrt{a_S}}$:
+\[
+\norm{\bm e_n}_{\bm F_S}\le\frac{2\sigma_S^{\,n}}{1+\sigma_S^{\,2n}}\norm{\bm e_0}_{\bm F_S},
+\]
+at most $|S|$ steps in exact arithmetic, no knowledge of $a_S,b_S$ needed.
+\end{proposition}
+\begin{itemize}\small
+\item Steps for a given accuracy grow like $\sqrt{\kappa_S}$ instead of $\kappa_S$; cost per step = one transform pair, same as IMAT.
+\item \textbf{Parameters:} at most $n_{\mathrm{CG}}=30$ steps, relative residual $10^{-3}$, started from the current coefficients; $\bm A^\hermition\bm y$ computed once.
+\item CG does not reduce noise: $\norm{\bm F_S^{-1}\bm A_S^\hermition\bm w}\le\norm{\bm w}/\sqrt{a_S}$ for any solver.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Idea 3: a stop without $\sigma$}
+\[
+\frac{\norm{\bm c_i-\bm c_{i-1}}}{\norm{\bm y}/\sqrt p}<\epsilon_{\mathrm{stop}}=0.01
+\]
+\begin{itemize}
+\item $\norm{\bm y}^2\approx p\norm{\bm x^\star}^2$ for the noiseless part, so the denominator is of the order of $\norm{\bm c^\star}$: a \emph{relative} test needing neither $K$ nor $\sigma$.
+\item It says the iteration stopped moving, not that the result is good. Whether the support is right is the job of the clean-up.
+\item $\epsilon_{\mathrm{stop}}=0.01$ and $\lambda=1$ were set once and never tuned per scenario; at most 150 iterations per pass.
+\end{itemize}
+\vspace{1mm}
+\begin{alertblock}{Ablation (next sections)}
+Threshold + stop alone stops before the coefficients converge: 0\% success at 40\,dB. CG fixes this (80\%).
+\end{alertblock}
+\end{frame}
+
+\begin{frame}[fragile]{Algorithm: one pass, \Core}
+\small
+\begin{algorithmic}[1]
+\Require $\bm y,\bm A,p$, $\beta^\ast\in(0,1]$ ($\beta^\ast=1$: first pass); $\lambda=1,\nu=1,\epsilon_{\mathrm{stop}}=0.01,n_{\mathrm{CG}}=30$
+\Ensure $\bm c$
+\State $\bm c_0\gets\bm 0$, $S_0\gets\emptyset$, $\kappa_\nu\gets\nu\sqrt{2\ln N}\sqrt{(1-p)/N}$ \Comment{$p>0.5$: $\sqrt{0.7}$ replaces $\sqrt{1-p}$}
+\For{$i=1,2,\dots$}
+  \State $\bm r\gets\bm y-\bm A\bm c_{i-1}$;\quad $\beta_i\gets\max\{\beta^\ast,e^{-0.1(i-1)}\}$
+  \State $\tau_i\gets\lambda\kappa_\nu\beta_i\norm{\bm r}$ \Comment{closed loop}
+  \State $\bm u\gets\bm c_{i-1}+\lambda\bm A^\hermition\bm r$;\quad $\bm c_i\gets\Hs_{\tau_i}(\bm u)$
+  \If{$\beta^\ast<1$ \textbf{and} $|\supp(\bm c_i)|>m/2$} keep the $\lfloor m/2\rfloor$ largest $|u_j|$ \Comment{cap}\EndIf
+  \State $S_i\gets\supp(\bm c_i)$
+  \If{$S_i=S_{i-1}$ \textbf{and} not yet solved on $S_i$}
+    \State $(\bm c_i)_{S_i}\gets\mathrm{CG}\bigl(\bm F_{S_i},\bm A_{S_i}^\hermition\bm y,(\bm c_i)_{S_i},n_{\mathrm{CG}}\bigr)$ \Comment{CG}
+  \EndIf
+  \If{$\beta_i=\beta^\ast$ \textbf{and} $\norm{\bm c_i-\bm c_{i-1}}<\epsilon_{\mathrm{stop}}\norm{\bm y}/\sqrt p$} \textbf{break} \Comment{stop}\EndIf
+\EndFor
+\State \Return $\bm c_i$
+\end{algorithmic}
+\end{frame}
+
+\begin{frame}{Idea 4: clean-up by F-tests (pruning)}
+After the stop fit the support $S$ ($s=|S|$) by CG; $\hat\sigma^2=\mathrm{RSS}_s/(m-s)$ estimated \emph{from the fit}. Removing coefficient $j$ raises the RSS by $\Delta_j$:
+\[
+F_j=\frac{\Delta_j}{\hat\sigma^2}=\frac{\mathrm{RSS}^{(j)}_{s-1}-\mathrm{RSS}_s}{\hat\sigma^2},\qquad\text{keep }j\iff F_j>a\ln(N/s),\quad a=5.
+\]
+\begin{columns}[T]
+\column{0.52\textwidth}
+\begin{itemize}\small
+\item Noise-only coefficient: $F_j=O(1)$; real one: large.
+\item Level $a\ln(N/s)$: the form of sparse model-selection penalties and FDR levels \cite{abramovich-2006-fdr,birge-2001-gaussian,baraud-2009-unknown-variance}; uses the current support size $s$, not $K$.
+\item $a=5$ is \emph{empirical} (1320-run study, see experiments).
+\item \textbf{Floor:} $\hat\sigma^2=\max\{\mathrm{RSS}_s,(\epsilon_{\mathrm{CG}}\norm{\bm y})^2\}/(m-s)$, $\epsilon_{\mathrm{CG}}=10^{-3}$, since CG fits are accurate only to that level.
+\end{itemize}
+\column{0.46\textwidth}
+\textbf{Two steps}
+\begin{enumerate}\small
+\item \emph{Batch, repeated:} remove all $j$ with $\tilde F_j=\frac{(m/N)x_j^2}{\hat\sigma^2}\le a\ln(N/s)$, refit, repeat until nothing changes. $\tilde F_j$ is exact only for near-orthogonal columns: a heuristic to save transforms.
+\item \emph{Exact backward, gated:} remove the smallest $|x_j|$, refit, stop at the first removal with $F>\min\{a\ln(N/s),60\}$ (kept). Skipped if the weakest has $\tilde F_j>5\,a\ln(N/s)$ (gate saves $\sim8\%$ of transforms).
+\end{enumerate}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Idea 5: growth, and the clean-up algorithm}
+\textbf{Growth.} The F-tests only remove. Afterwards add every $j\notin S$ with $|(\bm A^\hermition\bm r)_j|>\beta\kappa_\nu\norm{\bm r}$, refit, clean again (at most 3 rounds). Reason: removing false coefficients lowers the leakage that inflated $\norm{\bm r}$. Effect is concentrated in S1c (largest dynamic range).
+\vspace{-1mm}
+{\scriptsize
+\begin{algorithmic}[1]
+\Require $\bm c,\bm y,\bm A,\beta^\ast$; $a=5$, $\epsilon_{\mathrm{CG}}=10^{-3}$
+\State fit $\bm x_S$ on $S=\supp(\bm c)$ by CG; $s\gets|S|$
+\Repeat \Comment{batch}
+  \State $\hat\sigma^2\gets\max\{\mathrm{RSS}_s,(\epsilon_{\mathrm{CG}}\norm{\bm y})^2\}/(m-s)$;\ $D\gets\{j\in S:(m/N)x_j^2/\hat\sigma^2\le a\ln(N/s)\}$
+  \If{$D\neq\emptyset$ \textbf{and} $D\neq S$} $S\gets S\setminus D$; refit \EndIf
+\Until{nothing removed}
+\If{$\min_{j\in S}(m/N)x_j^2/\hat\sigma^2\le5a\ln(N/s)$} \Comment{exact backward, gated}
+  \While{$|S|>1$}
+    \State $j\gets\arg\min_{k\in S}|x_k|$; refit on $S\setminus\{j\}$; $F\gets(\mathrm{RSS}_{|S|-1}-\mathrm{RSS}_{|S|})/\hat\sigma^2$
+    \If{$F>\min\{a\ln(N/|S|),60\}$} \textbf{break}\EndIf
+    \State $S\gets S\setminus\{j\}$
+  \EndWhile
+\EndIf
+\For{up to three rounds} \Comment{growth}
+  \State $\bm r\gets\bm y-\bm A\bm x_S$;\ $G\gets\{j\notin S:|(\bm A^\hermition\bm r)_j|>\beta^\ast\kappa_\nu\norm{\bm r}\}$; \textbf{break} if $G=\emptyset$
+  \State $S\gets S\cup G$; refit; batch and exact step again; \textbf{break} if $S$ unchanged
+\EndFor
+\end{algorithmic}}
+\end{frame}
+
+\begin{frame}{Idea 6: second pass driven by the unexplained fraction}
+\textbf{Why one pass can stall.} With few measurements per nonzero the first pass stops with few coefficients; the residual still holds the energy of the others, the threshold stays above them, and the clean-up cannot add what the threshold does not admit.
+\vspace{-1mm}
+\begin{columns}[T]
+\column{0.52\textwidth}
+\[
+\rho=\frac{\mathrm{RSS}}{\norm{\bm y}^2}\in[0,1]
+\]
+Share of data energy left unexplained; for a correct support it estimates a noise-to-signal ratio, \emph{without} a noise input, and costs no transform.
+\[
+\beta^\ast(\rho)=1-(1-\beta_{\min})\,S\!\Bigl(\operatorname{clip}\tfrac{\rho-0.3}{0.3}\Bigr)
+\]
+$S(x)=3x^2-2x^3$, $\beta_{\min}=0.5$. Pass 2 runs \Core$(\beta^\ast)$ then clean-up; output is the result of pass 2.
+\column{0.46\textwidth}
+\begin{tikzpicture}
+\begin{axis}[width=\linewidth,height=4.2cm,xlabel={$\rho$},ylabel={$\beta^\ast(\rho)$},xmin=0,xmax=1,ymin=0.4,ymax=1.05,grid=major,
+  every axis label/.append style={font=\small},tick label style={font=\footnotesize}]
+\addplot[thick,rescueblue,domain=0:0.3,samples=2]{1};
+\addplot[thick,rescueblue,domain=0.3:0.6,samples=40]{1-0.5*(3*((x-0.3)/0.3)^2-2*((x-0.3)/0.3)^3)};
+\addplot[thick,rescueblue,domain=0.6:1,samples=2]{0.5};
+\end{axis}
+\end{tikzpicture}
+\end{columns}
+\begin{itemize}\footnotesize
+\item $\rho$ is bimodal in practice: no problem lay between $0.3$ and $0.6$, so any transition inside $(0.1,0.7)$ gives the same decisions; a hard step $\mathbb 1[\rho>0.5]$ gave the same outcomes on 2160 problems, the smooth form is kept for continuity.
+\item Lowering the threshold in every problem and without the cap raised the cost about 5 times and hurt easy scenarios: hence $\beta^\ast$ depends on $\rho$ and the cap is $m/2$.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Algorithm: RESCUE}
+\begin{algorithmic}[1]
+\Require $\bm y,\bm A,p$; $\beta_{\min}=0.5$, transition $(0.3,0.6)$, constants of \Core{} and \CleanUp
+\Ensure $\hat{\bm c}$
+\State $\bm c_1\gets\Core(1)$;\quad $\hat{\bm c}_1\gets\CleanUp(\bm c_1;1)$ \Comment{pass 1}
+\State $\rho\gets\mathrm{RSS}(\hat{\bm c}_1)/\norm{\bm y}^2$;\quad $\beta^\ast\gets\beta^\ast(\rho)$
+\State $\bm c_2\gets\Core(\beta^\ast)$;\quad $\hat{\bm c}\gets\CleanUp(\bm c_2;\beta^\ast)$ \Comment{pass 2; for $\beta^\ast=1$ nothing is recomputed}
+\State \Return $\hat{\bm c}$
+\end{algorithmic}
+\vspace{3mm}
+\begin{block}{No switch, no flag}
+The first version (RESCUE-1) had a Boolean flag turning pruning on or off. The final method has none: the clean-up belongs to every pass and the second pass is a function of $\rho$ only.
+\end{block}
+\begin{block}{Naming used in this report}
+\textbf{RESCUE-1}: one pass of \Core$(1)$ plus a single-batch F-test pruning (first version). \textbf{One pass}: \Core$(1)$ + \CleanUp{} with growth. \textbf{RESCUE}: the final two-level method above.
+\end{block}
+\end{frame}
+
+\begin{frame}{All constants of RESCUE: value, role, origin}
+\scriptsize
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}p{2.1cm}p{1.2cm}p{4.0cm}p{5.6cm}@{}}
+\toprule
+Constant & Value & Role & Where it comes from\\
+\midrule
+$\lambda$ & 1 & step size of the data step & restores observed samples exactly for $\bm H=\bm I$; set once\\
+$\nu$ & 1 & scale of the threshold & analysis: $\nu_\ast\to\sqrt{\mu_e}\le\sqrt2$; fixed before study; study confirms range $0.8$ to $1$\\
+$\sqrt{2\ln N}$ & -- & universal-threshold factor & Donoho and Johnstone \cite{donoho-1994-ideal}\\
+$\sqrt{1-p}$ & -- & leakage of the mask & variance $p(1-p)$ of $\omega_t-p$; for $p>0.5$ replaced by $\sqrt{0.7}$ (empirical)\\
+$\epsilon_{\mathrm{stop}}$ & $0.01$ & relative-change stop & set once, not tuned\\
+$n_{\mathrm{CG}}$, $\epsilon_{\mathrm{CG}}$ & $30$, $10^{-3}$ & CG steps and tolerance & $10^{-3}$ instead of $10^{-9}$: same success, half the cost\\
+$a$ & 5 & F-test level $a\ln(N/s)$ & empirical, 1320-run study: 90.2\% vs 88.6\% ($a{=}4$), 88.0\% ($a{=}6$)\\
+gate, cap & $5$, $60$ & skip exact step; cap on $F$ & gate: same outcomes, $\sim8\%$ fewer transforms\\
+growth rounds & 3 & add missed coefficients & chosen in exploratory runs\\
+$\beta_{\min}$ & $0.5$ & lowest threshold factor of pass 2 & exploratory runs\\
+transition & $(0.3,0.6)$ & range where $\beta^\ast$ moves & arbitrary: no problem has $\rho$ inside\\
+decay & $0.1$ & ramp $e^{-0.1(i-1)}$ of pass 2 & IMAT-like ramp towards the floor $\beta^\ast$\\
+support cap & $m/2$ & pass 2 only & keeps LS problems well conditioned\\
+max iterations & 150 & per pass & safeguard\\
+\bottomrule
+\end{tabular}
+
+\vspace{1mm}
+{\footnotesize Honest status: $a$ and $\nu$ were chosen on the same scenario \emph{family} as reported (other seeds); the other constants of clean-up and pass 2 come from exploratory runs on seeds never used in the tables.}
+\end{frame}
+
+% =====================================================================
+\section{Analysis}
+
+\begin{frame}{What the iteration targets: stationary points}
+$\bm c$ with support $S$ is a fixed point of the thresholded step iff, with $\bm r=\bm y-\bm A\bm c$,
+\[
+(\bm A^\hermition\bm r)_S=\bm 0,\qquad |(\bm A^\hermition\bm r)_j|\le\kappa_\nu\norm{\bm r}\ \ (j\notin S).
+\]
+$\lambda$ cancels: a property of the threshold rule only. First condition = least squares on $S$ (what CG delivers); second = no excluded coefficient above the residual-scaled level.
+\begin{theorem}[a stationary point cannot miss only a few coefficients]
+Noise-free, $\Sigma=\supp\bm c^\star$, $a_\Sigma=\lambda_{\min}(\bm F_\Sigma)>0$, $\bm c$ stationary with $S\subseteq\Sigma$, $T=\Sigma\setminus S\ne\emptyset$:
+\[
+a_\Sigma\le\kappa_\nu^2\Bigl(\tfrac{\norm{\bm c^\star_T}_1}{\norm{\bm c^\star_T}_2}\Bigr)^2\le\kappa_\nu^2|T|,\qquad |T|\ge\frac{a_\Sigma N}{2\nu^2(1-p)\ln N}.
+\]
+If $T=\emptyset$ then $\bm c=\bm c^\star$.
+\end{theorem}
+\vspace{-1mm}
+{\footnotesize Proof idea: $\norm{\bm r}^2=\langle\bm A^\hermition\bm r,\bm\varepsilon\rangle=\sum_{j\in T}\overline{(\bm A^\hermition\bm r)_j}c^\star_j\le\kappa_\nu\norm{\bm r}\norm{\bm c^\star_T}_1$ and $\norm{\bm r}^2\ge a_\Sigma\norm{\bm c^\star_T}_2^2$.}
+\end{frame}
+
+\begin{frame}{Consequences and the false-inclusion bound}
+\small
+\begin{corollary}
+If $\nu<\sqrt{a_\Sigma N/(2(1-p)|\Sigma|\ln N)}$, the only stationary point with $\supp\bm c\subseteq\Sigma$ is $\bm c^\star$.
+\end{corollary}
+\begin{proposition}[zero vector]
+For $\bm y\ne\bm 0$: $\bm c=\bm 0$ is stationary iff $\nu\ge\nu_0(\bm y)=\dfrac{\max_j|(\bm A^\hermition\bm y)_j|}{\kappa_1\norm{\bm y}}$. This is why $\nu=2$ never succeeds.
+\end{proposition}
+\begin{proposition}[leakage bound, Bernstein]
+Real $\bm\Psi$, Bernoulli$(p)$ mask independent of the error $\bm\varepsilon$, $\eta<1$. With probability $\ge1-\delta$ no off-support coefficient exceeds the threshold for every $\nu\ge\nu_\ast$,
+\[
+\nu_\ast=\sqrt{\tfrac{\mu_e}{1-\eta}}\sqrt{\tfrac{\ell}{\ln N}}+\tfrac{\sqrt{\mu_\Psi}\,\ell}{3\sqrt{2p(1-p)(1-\eta)\rho_e\ln N}},\quad \ell=\ln\tfrac{4N}{\delta}.
+\]
+As $N\to\infty$: $\nu_\ast\to\sqrt{\mu_e}\le\sqrt2$, which is where $\nu\approx1$ comes from \cite{boucheron-2013-concentration,maurer-2003-nonnegative-bound}.
+\end{proposition}
+\begin{alertblock}{Not proved}
+Global convergence; anything about clean-up, growth, second pass; independence of iterate and mask (needs sample splitting or an RIP-type bound).
+\end{alertblock}
+\end{frame}
+
+% =====================================================================
+\section{Simulation setup}
+
+\begin{frame}{Simulation model, noise, masks and success criterion}
+\begin{columns}[T]
+\column{0.52\textwidth}
+\textbf{Common setup}
+\begin{itemize}\small
+\item $N=1024$, $\bm\Psi$ = orthonormal inverse DCT-II.
+\item $\bm c^\star$: $K$ nonzeros, independent random signs.
+\item $\bm y=\bm M\bm\Psi\bm D\bm c^\star+\bm w$ ($\bm D=\bm I$ unless a filter is stated).
+\item \textbf{Noise:} white Gaussian on observed samples, $\sigma=\norm{\bm y_0}\,m^{-1/2}10^{-\mathrm{SNR}/20}$, with $\bm y_0$ the noise-free data; input SNR 40, 20, 10\,dB.
+\item \textbf{Bernoulli mask:} keep each sample w.p.\ $p$.
+\item \textbf{Burst mask:} remove blocks of 8 consecutive samples (cyclic) at random until kept fraction $\le p$.
+\end{itemize}
+\column{0.45\textwidth}
+\textbf{Success and cost}
+\begin{itemize}\small
+\item \emph{Success}: the method stopped by its own rule \emph{and} the SNR of $\hat{\bm c}$ is at most 3\,dB below least squares on the true support (best possible with $S^\star$ known).
+\item \emph{Cost}: transform pairs at the stop, including all pruning work; median over successful runs.
+\item \textbf{Seeds:} 40 per cell (20000 to 20039), identical for all methods, so comparisons are paired. IMAT was tuned on separate seeds (100 to 107).
+\item Constants of RESCUE were never chosen on seeds 20000 to 20039.
+\end{itemize}
+\end{columns}
+\vspace{2mm}
+{\small 6 scenarios $\times$ 3 SNRs $\times$ 40 seeds = 720 runs per method.}
+\end{frame}
+
+\begin{frame}{The six scenarios}
+\centering\small
+\begin{tabular}{lcccccl}
+\toprule
+ & $K$ & $p$ & magnitudes & support & mask & filter $\bm D$\\
+\midrule
+S1a sparse & 30 & 0.3 & flat $[1,2]$ & random & Bernoulli & --\\
+S1b denser & 60 & 0.3 & flat & random & Bernoulli & --\\
+S1c separated & 40 & 0.3 & $0.85^k$ (55\,dB) & random & Bernoulli & --\\
+S3a low-pass & 40 & 0.3 & flat & first $K$ & Bernoulli & --\\
+S3b burst & 30 & 0.4 & flat & random & burst (8) & --\\
+S4 filtered & 30 & 0.4 & flat & random in pass band & Bernoulli & low-pass, $0.35N$\\
+\bottomrule
+\end{tabular}
+
+\vspace{2mm}
+\begin{itemize}\footnotesize\setlength{\itemsep}{1pt}
+\item \textbf{S1a:} reference case, comparable magnitudes. \textbf{S1b:} more nonzeros per missing sample, worse conditioned $\bm F_S$.
+\item \textbf{S1c:} magnitudes span $0.85^{39}\approx0.0018$; at 40\,dB the weakest are below noise. Designed to stress the pruning.
+\item \textbf{S3a:} clustered support, columns of $\bm A_S$ unlike random ones. \textbf{S3b:} clustered losses, mask correlation differs from Bernoulli.
+\item \textbf{S4:} $d_j=1/(1+(j/0.35N)^8)$, so $\bm A=\bm M\bm\Psi\bm D$ has columns of unequal norm.
+\end{itemize}
+\vspace{1mm}
+{\footnotesize Harder scenarios (flat magnitudes, $N=1024$): $p{=}0.15,K{=}30$ ($m/K{\approx}5.1$); $p{=}0.3,K{=}70$ ($m/K{\approx}4.4$); $p{=}0.7,K{=}30$ (dense sampling).}
+\end{frame}
+
+\begin{frame}{Compared methods and how their parameters were set}
+\small
+\begin{tabular}{@{}p{2.6cm}p{8.8cm}@{}}
+\toprule
+Method & Parameters and information given\\
+\midrule
+\textbf{RESCUE} & fixed constants (previous table); no $K$, no $\sigma$; at most 150 iterations per pass\\
+RESCUE-1 & first version: one pass, single-batch F-test pruning, CG tol $10^{-9}$, no floor, no growth\\
+\textbf{IMAT (tuned)} & $\lambda=1$, $T_0=0.9\max_j|u_{1,j}|$ (first gradient), at most 300 iterations. For \emph{every scenario and noise level}: $\alpha\in\{0.05,0.07,0.1,0.14,0.2,0.28,0.4,0.57,0.8\}$ and stop tolerance in $\{10^{-4},10^{-3},10^{-2}\}$ picked on tuning seeds (best success, then lowest cost)\\
+HTP \cite{foucart-2011-htp} & given the \emph{exact} $K$ and $\sigma$; stops when $\norm{\bm r}\le1.1\,\sigma\sqrt{m-K}$\\
+CGIHT-R \cite{blanchard-2015-cgiht} & same information and stopping rule as HTP; wrong $\hat K\in\{0.75K,1.25K,1.5K\}$ also tested\\
+\bottomrule
+\end{tabular}
+\vspace{2mm}
+\begin{alertblock}{Fairness}
+IMAT, HTP and CGIHT-R receive information that RESCUE does not have (scenario and noise level, or $K$ and $\sigma$).
+\end{alertblock}
+\end{frame}
+
+% =====================================================================
+\section{Results}
+
+\begin{frame}{Main comparison: pooled success over 720 runs}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\begin{tikzpicture}
+\begin{axis}[xbar,width=\linewidth,height=5.6cm,xmin=0,xmax=100,xlabel={success (\%)},
+  symbolic y coords={CGIHT-R,IMAT,HTP,RESCUE-1,RESCUE},ytick=data,
+  nodes near coords,nodes near coords align={horizontal},bar width=9pt,
+  every node near coord/.append style={font=\footnotesize},tick label style={font=\footnotesize},xmajorgrids]
+\addplot[fill=rescueblue!70] coordinates {(45.3,CGIHT-R) (59.3,IMAT) (66.5,HTP) (77.5,RESCUE-1) (80.0,RESCUE)};
+\end{axis}
+\end{tikzpicture}
+\column{0.43\textwidth}
+\small
+\textbf{Paired over the 720 runs}\\
+RESCUE succeeds where the other fails / fails where the other succeeds:
+\begin{itemize}\footnotesize
+\item tuned IMAT: 154 / 5
+\item HTP: 99 / 2
+\item CGIHT-R: 253 / 3
+\item RESCUE-1: 19 / 1
+\end{itemize}
+Without S1c: RESCUE 91.3\%, IMAT 68.3\%, HTP 79.5\%, CGIHT-R 54.2\%.\\[1mm]
+{\footnotesize With a 6\,dB window: 94.7, 88.1, 64.4, 81.5, 71.1\% (same ranking).}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Success (\%) / median transform pairs: S1a, S1b, S1c}
+\small
+\begin{tabular}{llccccc}
+\toprule
+Scenario & SNR (dB) & IMAT (tuned) & RESCUE-1 & \textbf{RESCUE} & CGIHT-R & HTP\\
+\midrule
+S1a sparse & 40 & 100 / 43 & 100 / 48 & \textbf{100 / 20} & 70 / 8 & 100 / 14\\
+S1a sparse & 20 & 100 / 40 & 100 / 52 & \textbf{100 / 28} & 70 / 6 & 100 / 14\\
+S1a sparse & 10 & 90 / 29 & 100 / 62 & \textbf{100 / 46} & 62 / 6 & 65 / 14\\
+\addlinespace
+S1b denser & 40 & 95 / 74 & 90 / 82 & \textbf{100 / 36} & 80 / 14 & 100 / 26\\
+S1b denser & 20 & 0 / -- & 82 / 95 & \textbf{100 / 56} & 72 / 13 & 100 / 31\\
+S1b denser & 10 & 0 / -- & 12 / 172 & \textbf{15 / 140} & 8 / 18 & 0 / --\\
+\addlinespace
+S1c separated & 40 & 0 / -- & 0 / -- & \textbf{12 / 35} & 2 / 24 & 2 / 27\\
+S1c separated & 20 & 15 / 31 & 28 / 52 & \textbf{28 / 38} & 0 / -- & 2 / 15\\
+S1c separated & 10 & 28 / 38 & 30 / 50 & \textbf{30 / 40} & 0 / -- & 0 / --\\
+\bottomrule
+\end{tabular}
+\vspace{2mm}
+\begin{itemize}\footnotesize
+\item Comparable magnitudes: RESCUE succeeds in all runs at 40 and 20\,dB; tuned IMAT fails in S1b at 20\,dB (0\%).
+\item S1b at 10\,dB and S1c (55\,dB range) are failures for all methods.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Success (\%) / median transform pairs: S3a, S3b, S4}
+\small
+\begin{tabular}{llccccc}
+\toprule
+Scenario & SNR (dB) & IMAT (tuned) & RESCUE-1 & \textbf{RESCUE} & CGIHT-R & HTP\\
+\midrule
+S3a low-pass & 40 & 90 / 62 & 98 / 56 & \textbf{100 / 22} & 70 / 11 & 100 / 16\\
+S3a low-pass & 20 & 65 / 46 & 98 / 62 & \textbf{98 / 35} & 60 / 7 & 100 / 16\\
+S3a low-pass & 10 & 15 / 32 & 82 / 83 & \textbf{82 / 62} & 18 / 7 & 28 / 22\\
+\addlinespace
+S3b burst & 40 & 100 / 29 & 100 / 42 & \textbf{100 / 17} & 68 / 7 & 100 / 8\\
+S3b burst & 20 & 92 / 23 & 100 / 49 & \textbf{100 / 27} & 60 / 5 & 100 / 8\\
+S3b burst & 10 & 98 / 20 & 100 / 59 & \textbf{100 / 42} & 70 / 4 & 65 / 12\\
+\addlinespace
+S4 filtered & 40 & 100 / 74 & 100 / 50 & \textbf{100 / 19} & 48 / 8 & 100 / 14\\
+S4 filtered & 20 & 55 / 50 & 100 / 53 & \textbf{100 / 24} & 38 / 7 & 100 / 14\\
+S4 filtered & 10 & 25 / 35 & 75 / 54 & \textbf{75 / 37} & 20 / 4 & 35 / 14\\
+\bottomrule
+\end{tabular}
+\vspace{2mm}
+\begin{itemize}\footnotesize
+\item At 10\,dB RESCUE beats HTP given $K,\sigma$: S3a 82 vs 28\%, S3b 100 vs 65\%, S4 75 vs 35\%.
+\item Tuned IMAT is cheaper in S3b at 20 and 10\,dB (23 and 20 vs 27 and 42 pairs).
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Cost in transform pairs: scenario S1a}
+\begin{columns}[T]
+\column{0.6\textwidth}
+\vspace*{5mm}
+\begin{tikzpicture}
+\begin{axis}[ybar,width=\linewidth,height=5.6cm,bar width=7pt,ymin=0,ymax=70,
+  symbolic x coords={40 dB,20 dB,10 dB},xtick=data,ylabel={median pairs},
+  legend style={at={(0.5,1.03)},anchor=south,legend columns=4,font=\scriptsize},
+  tick label style={font=\footnotesize},ymajorgrids]
+\addplot[fill=rescueblue] coordinates {(40 dB,20) (20 dB,28) (10 dB,46)};
+\addplot[fill=rescueorange] coordinates {(40 dB,43) (20 dB,40) (10 dB,29)};
+\addplot[fill=rescuegreen] coordinates {(40 dB,14) (20 dB,14) (10 dB,14)};
+\addplot[fill=rescuegray] coordinates {(40 dB,48) (20 dB,52) (10 dB,62)};
+\legend{RESCUE,IMAT (tuned),{HTP ($K,\sigma$ given)},RESCUE-1}
+\end{axis}
+\end{tikzpicture}
+\column{0.37\textwidth}
+\small
+\begin{itemize}
+\item RESCUE needs 20 pairs instead of 48 for its first version (S1a, 40\,dB).
+\item RESCUE is cheaper than tuned IMAT at 40 and 20\,dB; tuned IMAT is cheaper at 10\,dB (29 vs 46) and in S3b at 20 and 10\,dB.
+\item HTP with $K$ and $\sigma$ given is 1.4 to 2 times cheaper at 40 and 20\,dB.
+\item When pass 1 is right, pass 2 is not run: cost of one pass.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Ablation: adding the parts one at a time}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\vspace*{5mm}
+\begin{tikzpicture}
+\begin{axis}[ybar,width=\linewidth,height=6.2cm,bar width=4.5pt,ymin=0,ymax=100,
+  symbolic x coords={IMAT,thr+stop,+CG,+clean,+grow,RESCUE},xtick=data,
+  x tick label style={rotate=30,anchor=east,font=\scriptsize},ylabel={success (\%)},
+  legend style={at={(0.5,1.03)},anchor=south,legend columns=3,font=\scriptsize},ymajorgrids,tick label style={font=\footnotesize}]
+\addplot[fill=rescueblue!90] coordinates {(IMAT,81) (thr+stop,0) (+CG,80) (+clean,82) (+grow,84) (RESCUE,85)};
+\addplot[fill=rescueorange!90] coordinates {(IMAT,55) (thr+stop,8) (+CG,72) (+clean,85) (+grow,85) (RESCUE,88)};
+\addplot[fill=rescuegreen!90] coordinates {(IMAT,42) (thr+stop,31) (+CG,30) (+clean,66) (+grow,66) (RESCUE,67)};
+\legend{40 dB,20 dB,10 dB}
+\end{axis}
+\end{tikzpicture}
+\column{0.48\textwidth}
+\footnotesize
+\begin{itemize}\setlength{\itemsep}{2pt}
+\item Threshold + stop alone stops before convergence: 0\% at 40\,dB.
+\item \textbf{CG:} 80, 72, 30\% at a median of 14 to 18 pairs.
+\item \textbf{Clean-up:} largest gain at 10\,dB (30 to 66\%): the stopped support contains noise coefficients. Same success as RESCUE-1 pruning (81, 85, 67\%) at about half its cost (16 to 32 vs 51 to 63 pairs).
+\item \textbf{Growth:} gain only in S1c (0 to 12\% at 40\,dB).
+\item \textbf{Second pass:} 85, 88, 67\% at 21, 31, 44 pairs.
+\item The saving of the clean-up came from CG tolerance $10^{-3}$ (half the cost, same success) and from the gate ($\sim8\%$).
+\end{itemize}
+Pooled over six scenarios, 240 runs per SNR.
+\end{columns}
+\end{frame}
+
+\begin{frame}{Few measurements per nonzero and dense sampling}
+\begin{columns}[T]
+\column{0.58\textwidth}
+\vspace*{5mm}
+\begin{tikzpicture}
+\begin{axis}[ybar,width=\linewidth,height=5.8cm,bar width=5pt,ymin=0,ymax=105,
+  symbolic x coords={p.15 K30 40dB,p.15 K30 20dB,p.3 K70 40dB,p.3 K70 20dB},xtick=data,
+  x tick label style={rotate=25,anchor=east,font=\scriptsize},ylabel={success (\%)},
+  legend style={at={(0.5,1.03)},anchor=south,legend columns=3,font=\scriptsize},ymajorgrids,tick label style={font=\footnotesize}]
+\addplot[fill=rescuegray] coordinates {(p.15 K30 40dB,8) (p.15 K30 20dB,0) (p.3 K70 40dB,38) (p.3 K70 20dB,30)};
+\addplot[fill=rescueblue] coordinates {(p.15 K30 40dB,78) (p.15 K30 20dB,62) (p.3 K70 40dB,100) (p.3 K70 20dB,98)};
+\addplot[fill=rescuegreen] coordinates {(p.15 K30 40dB,80) (p.15 K30 20dB,70) (p.3 K70 40dB,98) (p.3 K70 20dB,98)};
+\legend{one pass,RESCUE,{HTP ($K,\sigma$)}}
+\end{axis}
+\end{tikzpicture}
+\column{0.4\textwidth}
+\footnotesize
+\begin{itemize}\setlength{\itemsep}{2pt}
+\item One pass stops with too few coefficients; the second pass lifts RESCUE to the range of HTP given $K,\sigma$.
+\item At 10\,dB no method succeeds in the first two scenarios.
+\item Cost grows about 3 times (e.g.\ 111 vs 91 pairs at 40\,dB, $p{=}0.15$; 154 pairs at 20\,dB).
+\item $p=0.7$: one pass and RESCUE succeed in 100\% at 40, 20, 10\,dB (13, 18, 22 pairs); RESCUE-1 fails at 10\,dB (0\%): effect of the $\sqrt{0.7}$ rule; CGIHT-R given $K,\sigma$: 22\% and 12\% at 40 and 20\,dB.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Other transforms and larger $N$; cost scaling}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\scriptsize
+Hard case $p=0.15$; success (\%): one pass / \textbf{RESCUE} / HTP
+\vspace{1mm}
+
+\begin{tabular}{@{}llcc@{}}
+\toprule
+Basis & $N,K$ & 40 dB & 20 dB\\
+\midrule
+DCT & 1024, 30 & 17 / \textbf{73} / 70 & 13 / \textbf{63} / 67\\
+DHT & 1024, 30 & 10 / \textbf{77} / 77 & 10 / \textbf{63} / 73\\
+Hadamard & 1024, 30 & 13 / \textbf{63} / 63 & 7 / \textbf{60} / 70\\
+Random orth. & 1024, 30 & 20 / \textbf{70} / 67 & 17 / \textbf{63} / 60\\
+DCT & 4096, 120 & 0 / \textbf{100} / 90 & 0 / \textbf{100} / 100\\
+\bottomrule
+\end{tabular}
+
+\vspace{1mm}
+30 seeds per cell (10 for $N=4096$): differences between bases are within sampling error ($\sim$9 points). Easy case ($p=0.3$): all five settings 100\% at 40 and 20\,dB, about 21 pairs.
+\column{0.48\textwidth}
+\vspace*{5mm}
+\begin{tikzpicture}
+\begin{axis}[ybar,width=\linewidth,height=4.8cm,bar width=6pt,ymin=0,ymax=400,
+  symbolic x coords={1024,4096,16384},xtick=data,xlabel={$N$ (hard case, $p{=}0.15$)},ylabel={pairs},
+  legend style={at={(0.5,1.03)},anchor=south,legend columns=3,font=\scriptsize},ymajorgrids,tick label style={font=\footnotesize},
+  every axis label/.append style={font=\small}]
+\addplot[fill=rescuegray] coordinates {(1024,42) (4096,65) (16384,126)};
+\addplot[fill=rescueblue] coordinates {(1024,146) (4096,170) (16384,356)};
+\addplot[fill=rescuegreen] coordinates {(1024,213) (4096,56) (16384,63)};
+\legend{one pass,RESCUE,HTP}
+\end{axis}
+\end{tikzpicture}
+
+\scriptsize Easy case: RESCUE = one pass = 21 to 22 pairs for $N$ from 1024 to 16384. Hard case: RESCUE costs 2.6 to 3.4 times one pass; HTP given $K,\sigma$ is cheaper at large $N$.
+\end{columns}
+\end{frame}
+
+\begin{frame}{Sensitivity of the constants $\nu$ and $a$; unknown sparsity}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{tikzpicture}
+\begin{axis}[width=\linewidth,height=4.4cm,xlabel={$\nu$},ylabel={success (\%)},ymin=0,ymax=100,grid=major,
+  every axis label/.append style={font=\small},tick label style={font=\footnotesize},title={\small $\nu$ (RESCUE-1, 360 runs per value)},title style={yshift=-2pt}]
+\addplot[thick,mark=*,rescueblue] coordinates {(0.7,69) (0.8,79) (0.9,80) (1,77) (1.1,69) (1.25,55) (1.5,34) (2,0)};
+\end{axis}
+\end{tikzpicture}
+
+\footnotesize Usable range is narrow ($0.8$ to $1$); $\nu=2$ gives 0\% (zero vector stationary, Proposition 2). Difference between 0.9 and 1 is within sampling error ($\sim$2 points); $\nu=1$ kept (fixed beforehand, suggested by the analysis).
+\column{0.48\textwidth}
+\begin{tikzpicture}
+\begin{axis}[ybar,width=\linewidth,height=4.4cm,bar width=9pt,ymin=50,ymax=95,
+  symbolic x coords={none,3,4,5,6,8},xtick=data,xlabel={pruning constant $a$},ylabel={success (\%)},
+  nodes near coords,every node near coord/.append style={font=\scriptsize},
+  every axis label/.append style={font=\small},tick label style={font=\footnotesize},ymajorgrids,
+  title={\small $a$ (1320 runs, second family)},title style={yshift=-2pt}]
+\addplot[fill=rescueorange!85] coordinates {(none,65.5) (3,75.0) (4,88.6) (5,90.2) (6,88.0) (8,84.8)};
+\end{axis}
+\end{tikzpicture}
+
+\footnotesize At 40 and 20\,dB every $a\ge4$ is above 95\%; at 10\,dB $a=8$ drops to 58\%. Same cost for all $a$ (51 to 53 pairs).
+\end{columns}
+\vspace{1mm}
+{\footnotesize\textbf{Unknown $K$:} CGIHT-R with $\hat K=0.75K$, $1.25K$, $1.5K$ succeeds in 0\% of runs (with exact $K$: 45\%); RESCUE has no such input (80\% pooled).}
+\end{frame}
+
+% =====================================================================
+\section{Conclusion}
+
+\begin{frame}{Limitations (stated in the paper)}
+\begin{itemize}\small
+\item \textbf{Large dynamic range (S1c, 55\,dB):} RESCUE 12, 28, 30\%; all other methods are also weak there.
+\item \textbf{Low SNR with few measurements:} at 10\,dB and $m/K\le5.1$ no method succeeds, HTP and CGIHT-R given $K,\sigma$ included; RESCUE with $p=0.15$ is below HTP at 40 and 20\,dB.
+\item \textbf{Complex matrices:} only RESCUE-1 tested; at $p=0.2$ it fails with fixed constants; the final method was not run on complex models.
+\item \textbf{Cost:} second pass costs about $3\times$ one pass in hard cases; HTP given $K,\sigma$ is cheaper at $N\ge4096$. Python, one CPU core.
+\item \textbf{Scope:} 1-D signals, DCT plus three real transforms, Bernoulli and burst masks, Gaussian noise; no images or measured data.
+\item \textbf{Constants:} $a$, $\nu$ chosen on the same scenario family as reported (other seeds); a confirmation on other families is needed.
+\item \textbf{Theory:} first pass only; no global convergence, nothing for clean-up, growth, second pass.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Summary}
+\begin{block}{What we did}
+\begin{itemize}\small
+\item Replaced IMAT's clock $T_0e^{-\alpha(i-1)}$ by feedback at three levels: residual-scaled threshold with CG and a relative stop; F-test clean-up with growth; a second pass lowered by a smooth function of $\rho$.
+\item No $K$, no $\sigma$, one set of constants for all scenarios.
+\end{itemize}
+\end{block}
+\begin{block}{What we found}
+\begin{itemize}\small
+\item Six scenarios, 720 runs: RESCUE succeeds in \textbf{80.0\%} vs 59.3\% (tuned IMAT), 66.5\% (HTP given $K,\sigma$), 45.3\% (CGIHT-R); paired 154 vs 5 against IMAT.
+\item Easy cases cost one pass (about 21 pairs); hard cases about $3\times$.
+\item The first-pass analysis explains why $\nu\approx1$ and why a stall needs many comparable missing coefficients.
+\end{itemize}
+\end{block}
+\begin{block}{Next steps}
+\begin{itemize}\small
+\item Derive constants of clean-up and second pass; test other families, complex matrices, images and measured data; cheaper second pass.
+\end{itemize}
+\end{block}
+\end{frame}
+
+\begin{frame}{Thank you}
+\centering
+\Large Questions?\\[6mm]
+\normalsize Code, tables and the full paper: \texttt{papers/rescue} in the repository.
+\end{frame}
+
+
+% =====================================================================
+\appendix
+\section{Backup}
+
+\begin{frame}{Backup: complex sensing matrices (preliminary, RESCUE-1)}
+\small
+Complex models, $N=1024$, $K=51$ ($K/N\approx5\%$), 40 seeds per cell (60000 to 60039): random rows of the unitary DFT, and random unit-modulus entries times DFT (not a tight frame, $\norm{\bm A}_2^2\approx2.4$). Random phases, magnitudes in $[1,2]$, complex Gaussian noise. Only change: complex arithmetic. Reference: OMP given the exact $K$. Success (\%):
+\begin{center}\footnotesize
+\begin{tabular}{llrrrrr}
+\toprule
+model & $p$, SNR & $\nu{=}1$ & $\nu{=}1$ pruned & $\nu{=}0.66$ pruned & OMP ($K$)\\
+\midrule
+partial DFT & 0.30, 20\,dB & 97.5 & 97.5 & 100 & 100\\
+ & 0.30, 10\,dB & 82.5 & 70 & 82.5 & 100\\
+ & 0.20, 20\,dB & 0 & 0 & 100 & 75\\
+ & 0.20, 10\,dB & 0 & 0 & 7.5 & 55\\
+ & 0.15, 20\,dB & 0 & 0 & 57.5 & 12.5\\
+\midrule
+random phase $\times$ DFT & 0.30, 20\,dB & 100 & 100 & 100 & 97.5\\
+ & 0.20, 20\,dB & 0 & 0 & 100 & 35\\
+ & 0.20, 10\,dB & 0 & 0 & 0 & 15\\
+\bottomrule
+\end{tabular}\end{center}
+\begin{itemize}\footnotesize\raggedright
+\item About 6 measurements per nonzero ($p{=}0.3$): $\nu=1$ is close to OMP given $K$. At $p{=}0.2$ it stalls with a support of 1 to 4 coefficients.
+\item $\nu=0.66$ (from a sparsity ceiling $\rho{=}5\%$) with pruning helps there, but on the six real scenarios it is clearly worse (51.1\% vs 76.9\%): it does not carry over.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Backup: why $\nu=1$ stalls at $p=0.2$ (an estimate, not a proof)}
+\begin{itemize}
+\item A coefficient $c_j$ gives an entry of $\bm A^\hermition\bm y$ of about $p|c_j|$; the leakage of the others has standard deviation $\approx\sqrt{p(1-p)K/N}\,c_{\mathrm{rms}}$.
+\item Ratio at $|c_j|=c_{\mathrm{rms}}$: $\sqrt{pN/((1-p)K)}=2.9,\ 2.2,\ 1.9$ for $p=0.3,0.2,0.15$; the strongest coefficient here is $1.31\times$ larger. The threshold is $\nu\sqrt{2\ln N}=3.7$.
+\item Only at $p=0.3$ does the strongest coefficient clear the threshold at the start.
+\item Theorem~1 does not exclude the stall: for the DFT model $a_\Sigma\le p$, so the necessary bound is $|T|\ge18.5$ at $p=0.2$, while about 49 coefficients are missing.
+\item Pruning failure log (DFT, $p{=}0.2$, 10\,dB, $\nu{=}0.66$): in the failed runs all false entries are removed first, then true coefficients get removed at support size 51 with median $F=8.2$ against a threshold 15.0.
+\end{itemize}
+\begin{alertblock}{Open}
+The final two-pass method was not run on complex models; whether $\nu=1/\sqrt2$ and $a=2.5$ are still needed is untested.
+\end{alertblock}
+\end{frame}
+
+\begin{frame}{Backup: single-pass alternatives to the second pass}
+Three ways of lowering the threshold inside one pass (none beat RESCUE; code \texttt{rescue3.py}, numbers copied by hand from its runs):
+\begin{enumerate}\small
+\item \textbf{Event-driven:} when the core settles, stop only if $\rho\le\rho_{\mathrm{thr}}$; else $\beta\leftarrow\gamma\beta$ (down to $0.5$) and continue. With $\rho_{\mathrm{thr}}=0.1$, $\gamma=0.8$: success equal to RESCUE (78.9\% / 79.0\% vs 78.3\%, 27 cells), but about 630 vs 265 pairs at 10\,dB, since for the true support $\rho\approx10^{-\mathrm{SNR}/10}$ fires below 9\,dB. With $\rho_{\mathrm{thr}}=0.3$ clearly worse.
+\item \textbf{Relative step:} $\tau_i=\lambda\kappa_\nu f(x_i)\norm{\bm r_{i-1}}$, $x_i=\norm{\bm r_{i-1}-\bm r_i}/\norm{\bm r_{i-1}}$, $f(x)=\frac{x+a\beta_{\min}}{x+a}$, $a=0.02$. Closest alternative: 20 to 30\% fewer pairs, better at 10\,dB in S4, but below RESCUE on all three seed sets, mainly at $p{=}0.15,K{=}30$ (8 to 33 points lower); lower in 14 of 15 comparisons on other transforms.
+\item \textbf{Gate on the running $\rho$:} $\beta_i=1-g(\rho_{\mathrm{last}})\bigl(1-\frac{x_i}{x_i+a}\bigr)$. Worse than $f$ alone, also with the gate on $[0.1,0.3]$.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Backup: single-pass alternatives vs RESCUE}
+\small
+Nine scenarios, $\{40,30,20,10,\infty\}$\,dB, 40 seeds per cell, three seed sets. Success (\%) and mean pairs.
+\begin{center}\footnotesize
+\begin{tabular}{lrrrr}
+\toprule
+ & \multicolumn{2}{c}{success (\%)} & \multicolumn{2}{c}{pairs}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & variant & RESCUE & variant & RESCUE\\
+\midrule
+$f(x)$, seeds 173000 & 80.5 & 82.1 & 46.0 & 63.9\\
+$f(x)$, seeds 175000 & 82.7 & 83.4 & 48.7 & 60.1\\
+$f(x)$, seeds 178000 & 82.4 & 83.2 & 46.2 & 61.1\\
+gate $[0.3,0.6]$, $a{=}0.02$, 175000 & 75.9 & 83.4 & 38.0 & 60.1\\
+gate $[0.3,0.6]$, $a{=}0.1$, 175000 & 79.2 & 83.4 & 45.6 & 60.1\\
+gate $[0.1,0.3]$, $a{=}0.02$, 178000 & 79.1 & 83.2 & 38.6 & 61.1\\
+gate $[0.1,0.3]$, $a{=}0.1$, 178000 & 79.6 & 83.2 & 48.3 & 61.1\\
+\bottomrule
+\end{tabular}\end{center}
+\vspace{2mm}
+\begin{itemize}\footnotesize\raggedright
+\item At $p{=}0.15,K{=}30$, 40\,dB the core stops with a median of 8 coefficients, the clean-up leaves 1; $\rho$ of the raw core fit has median 0.49 vs 0.89 after clean-up, so an in-loop gate is only partly open. The second pass reads $\rho$ once, after a full clean-up, and restarts from zero.
+\item For the true support $\rho\approx10^{-\mathrm{SNR}/10}$ (median 0.08 at 10\,dB, 0.30 at 3\,dB), so the region $(0.3,0.6)$ starts near 3\,dB; below about 6\,dB the first pass collapses to a single coefficient.
+\end{itemize}
+\end{frame}
+
+% =====================================================================
+\begin{frame}[allowframebreaks]{References}
+\footnotesize
+\bibliographystyle{ieeetr}
+\bibliography{ref}
+\end{frame}
+
+\end{document}
