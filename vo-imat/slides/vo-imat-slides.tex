@@ -1,0 +1,818 @@
+% !TEX program = xelatex
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme[progressbar=frametitle,numbering=fraction,block=fill]{metropolis}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{booktabs}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\setbeamertemplate{bibliography item}[text]
+\setbeamertemplate{navigation symbols}{}
+\setbeamerfont{itemize/enumerate body}{size=\small}
+\setbeamerfont{itemize/enumerate subbody}{size=\footnotesize}
+\setbeamerfont{block body}{size=\small}
+\setbeamerfont{block title}{size=\small}
+\AtBeginDocument{\setlength{\abovedisplayskip}{3pt}\setlength{\belowdisplayskip}{3pt}\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{2pt}}
+
+% ---------- macros (same as the article) ----------
+\newcommand{\vc}{\bm c}
+\newcommand{\Hs}{\mathcal H}
+\newcommand{\A}{\bm A}
+\newcommand{\Ah}{\bm A^{\mathsf H}}
+\algrenewcommand{\algorithmicrequire}{\textbf{Input:}}
+\newcommand{\good}[1]{{\color{mDarkTeal}#1}}
+\newcommand{\warn}[1]{{\color{red!65!black}#1}}
+
+\tikzset{blk/.style={draw, rounded corners=2pt, minimum height=7mm, minimum width=10mm, fill=white},
+  add/.style={draw, circle, inner sep=1pt, fill=white},
+  new/.style={blk, thick, fill=mDarkTeal!12}}
+\newcommand{\imatloop}[1]{
+  \node (y) at (0,0) {$\bm y$};
+  \node[add] (e) at (1,0) {$+$};
+  \node[blk] (ah) at (2.5,0) {$\Ah$};
+  \node[new] (gam) at (4.3,0) {#1};
+  \node[add] (sm) at (6.4,0) {$+$};
+  \node[blk] (th) at (8,0) {$\Hs_{\tau_i}$};
+  \node[blk] (d) at (10,0) {$z^{-1}$};
+  \coordinate (q) at (11.3,0);
+  \node[blk] (a) at (2.5,-3.1) {$\A$};
+  \draw[->] (y) -- (e);
+  \draw[->] (e) -- node[above, pos=0.3] {\scriptsize $\bm r$} (ah);
+  \draw[->] (ah) -- node[above] {\scriptsize $\bm g$} (gam);
+  \draw[->] (gam) -- (sm);
+  \draw[->] (sm) -- (th);
+  \draw[->] (th) -- node[above] {\scriptsize $\vc_i$} (d);
+  \draw (d) -- (q);
+  \draw[->] (q) |- node[pos=0.75, above] {\scriptsize $\vc_{i-1}$} (a.east);
+  \draw[->] (a.west) -| node[pos=0.9, left] {\scriptsize $-$} (e.south);
+  \draw[->] (q) |- (6.4,0.9) -- (sm.north);
+}
+\newcommand{\imatmomentum}{
+  \node[add] (m) at (8,-1.1) {$+$};
+  \node[new] (z2) at (9.7,-2.1) {$z^{-1}$};
+  \node[new] (bet) at (6.4,-1.1) {$\beta$};
+  \draw[->] (11.3,-1.1) -- (m);
+  \draw[->] (11.3,-2.1) -- (z2);
+  \draw[->] (z2) -| node[pos=0.8, right] {\scriptsize $-$} (m.south);
+  \draw[->] (m) -- (bet);
+  \draw[->] (bet) -- (sm);
+  \fill (11.3,-1.1) circle (1.2pt) (11.3,-2.1) circle (1.2pt);
+}
+
+\title{VO-IMAT}
+\subtitle{Variable-Order Richardson Iterations for Iterative Thresholding}
+\author{Mohammad Raziei}
+\institute{Progress report for Dr.~Fakharzadeh}
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+
+% =====================================================================
+\begin{frame}{Outline}
+  \setbeamertemplate{section in toc}[sections numbered]
+  \tableofcontents
+\end{frame}
+
+\begin{frame}[shrink=4]{Notation}
+  \footnotesize
+  \begin{tabular}{@{}p{2.6cm}p{11.6cm}@{}}
+    \toprule
+    symbol & meaning\\
+    \midrule
+    $N,\ K$ & signal length ($1024$) and number of nonzero transform coefficients\\
+    $\bm\Psi,\ \bm M$ & unitary transform (DCT) and sampling mask (keeps the observed samples)\\
+    $\A=\bm M\bm\Psi$ & forward operator; $\Ah$ is its adjoint (one pair $\A,\Ah$ $=$ one iteration)\\
+    $\vc,\ \vc^\star$ & coefficient estimate and true sparse coefficients; $\bm y=\A\vc^\star$ the data\\
+    $p$ & fraction of observed samples ($0<p<1$), known\\
+    $S,\ s$ & current support (positions of nonzeros of $\vc_{i-1}$) and its density $s=|S|/N$\\
+    $\bm r,\ \bm g$ & residual $\bm y-\A\vc_{i-1}$ and gradient-like term $\Ah\bm r$\\
+    $\Hs_\tau$ & hard threshold: keeps entries with $|u|>\tau$, sets the others to $0$\\
+    $\tau_i=T_0e^{-\alpha(i-1)}$ & threshold at iteration $i$: starts at $T_0$ and decays at rate $\alpha$\\
+    $\lambda,\ \gamma,\ \beta$ & step size (constant in IMAT, computed in our methods) and momentum weight\\
+    $a,\ b$ & smallest and largest eigenvalue of $\bm F_S=\A_S^{\mathsf H}\A_S$ (used only in the derivation)\\
+    $\rho_1,\ \rho_2$ & contraction factor per iteration of first / second order (smaller is faster)\\
+    $\eta,\ \theta,\ \kappa$ & step safety factor, order weight, support gate: the VO-IMAT controller\\
+    $q,\ \delta$ & residual-progress score in $[0,1]$ and the width of its ramp ($\delta=0.1$)\\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+% =====================================================================
+\section{IMAT: the starting point}
+
+\begin{frame}{The problem: recover a sparse signal from missing samples}
+  \begin{itemize}
+    \item Signal $\bm x=\bm\Psi\vc^\star$, sparse in a unitary transform $\bm\Psi$ (here: DCT).
+    \item Only a fraction $p$ of the samples is observed, selected by a mask $\bm M$.
+    \item With $\A=\bm M\bm\Psi$ the data are
+    \[
+      \bm y=\A\vc^\star,\qquad \vc^\star\ \text{is } K\text{-sparse},\quad K\ll N .
+    \]
+    \item Goal: recover $\vc^\star$ with as \alert{few transform pairs} ($\A$ and $\Ah$) as possible,
+    since each iteration costs one pair.
+  \end{itemize}
+  \vspace{2mm}
+  \begin{block}{Family of methods}
+    Iterative thresholding: ISTA~\cite{daubechies-2004-ista}, IHT~\cite{blumensath-2009-iht},
+    FISTA~\cite{beck-2009-fista}, and \alert{IMAT}~\cite{marvasti-2012-unified-approach}
+    (iterative method with adaptive thresholding), which is our starting point.
+  \end{block}
+\end{frame}
+
+\begin{frame}{IMAT: gradient step + hard threshold}
+  \[
+    \vc_i=\Hs_{\tau_i}\!\big(\vc_{i-1}+\lambda\,\bm g_i\big),\qquad
+    \bm g_i=\Ah(\bm y-\A\vc_{i-1}),\qquad
+    \tau_i=T_0e^{-\alpha(i-1)}
+  \]
+  $\Hs_\tau$ keeps entries with magnitude above $\tau$ and zeros the rest.
+  \vspace{1mm}
+  \begin{center}
+  \begin{tikzpicture}[>=Stealth, node distance=7mm, scale=0.95, transform shape,
+    block/.style={draw, rounded corners=2pt, minimum height=8mm, minimum width=10mm},
+    sum/.style={draw, circle, inner sep=1pt}]
+    \node (y) {$\bm y$};
+    \node[sum, right=of y] (e) {$+$};
+    \node[block, right=of e] (ah) {$\Ah$};
+    \node[block, right=of ah] (lam) {$\lambda$};
+    \node[sum, right=of lam] (s) {$+$};
+    \node[block, right=of s] (th) {$\Hs_{\tau_i}$};
+    \node[block, right=13mm of th] (d) {$z^{-1}$};
+    \node[block, below=11mm of ah] (a) {$\A$};
+    \draw[->] (y) -- (e);
+    \draw[->] (e) -- node[above] {\scriptsize $\bm r$} (ah);
+    \draw[->] (ah) -- node[above] {\scriptsize $\bm g_i$} (lam);
+    \draw[->] (lam) -- (s);
+    \draw[->] (s) -- (th);
+    \draw[->] (th) -- coordinate[midway] (tap) (d);
+    \node (out) [above=6mm of tap] {$\vc_i$};
+    \draw[->] (tap) -- (out);
+    \fill (tap) circle (1.2pt);
+    \draw[->] (d.south) |- node[pos=0.75, above] {\scriptsize $\vc_{i-1}$} (a.east);
+    \draw[->] (d.south) |- ($(s.south)+(0,-4mm)$) -- (s.south);
+    \draw[->] (a.west) -| node[pos=0.9, left] {\scriptsize $-$} (e.south);
+  \end{tikzpicture}
+  \end{center}
+\end{frame}
+
+\begin{frame}[shrink=6]{IMAT: algorithm and its two hand-set knobs}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \small
+      \begin{algorithmic}[1]
+        \Require $\bm y$, $\A$, $\lambda$, $T_0$, $\alpha$
+        \State $\vc_0\gets\bm 0$
+        \For{$i=1,2,\dots$}
+          \State $\bm g\gets\Ah(\bm y-\A\vc_{i-1})$
+          \State $\vc_i\gets\Hs_{T_0e^{-\alpha(i-1)}}(\vc_{i-1}+\lambda\bm g)$
+        \EndFor
+      \end{algorithmic}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{alertblock}{Two choices made by hand}
+        \begin{itemize}
+          \item the step $\lambda$ (constant): too small is slow, too large diverges;
+          \item the threshold decay $\alpha$: the threshold falls by a factor $e^{-\alpha}$ per iteration, so larger $\alpha$ admits new coefficients sooner but risks admitting wrong ones.
+        \end{itemize}
+      \end{alertblock}
+      \footnotesize $T_0$ is the first threshold, set just below the largest entry of the first update $\bm u_1=\vc_0+\lambda\bm g_1$ ($T_0=0.9\max|\bm u_1|$), so only the largest entries pass at first.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{What this work asks}
+  \textbf{Two questions}
+  \begin{enumerate}
+    \item Can $\lambda$ be \alert{computed} instead of tuned (a closed form that needs only $p$ and the current support)?
+    \item Can we add \alert{momentum} (second order) without extra transforms, and keep it safe when the support is still wrong?
+  \end{enumerate}
+\end{frame}
+
+% =====================================================================
+\section{Richardson steps from a spectral model}
+
+\begin{frame}{Idea: freeze the support, get a linear system}
+  If the support $S$ does not change, IMAT is a \alert{Richardson iteration} for
+  \[
+    \bm F_S\vc_S=\A_S^{\mathsf H}\bm y,\qquad \bm F_S=\A_S^{\mathsf H}\A_S,
+    \qquad \mathrm{eig}(\bm F_S)\subset[a,b],\ a>0 .
+  \]
+  \begin{itemize}
+    \item Converges for $0<\gamma<2/b$.
+    \item Best constant step and contraction factor are classical~\cite{grochenig-1993-frame-acceleration}:
+    \[
+      \gamma=\frac{2}{a+b},\qquad \rho_1=\frac{b-a}{b+a}.
+    \]
+    \item Problem: $a,b$ depend on $S$, which changes every iteration, and computing them is expensive.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{A spectral model gives the step for free}
+  \textbf{Heuristic.} Treat $\A_S$ as a random mask applied to a random support. The Jacobi (Wachter)
+  law~\cite{wachter-1980-jacobi} gives, with $s=|S|/N$,
+  \[
+    a,b=\Big(\sqrt{p(1-s)}\mp\sqrt{s(1-p)}\Big)^2
+    \quad\Longrightarrow\quad
+    \boxed{\gamma_1=\frac{2}{a+b}=\frac{1}{p+s-2ps}}
+  \]
+  \vspace{-2mm}
+  \begin{itemize}
+    \item Needs only $p$ (known) and $s=\|\vc_{i-1}\|_0/N$ (free): \alert{no extra transform}.
+    \item At $s=0$ it gives $\gamma_1=1/p$, the natural step for a masked orthogonal transform.
+  \end{itemize}
+  \begin{block}{Status of the model}
+    A model estimate, \alert{not} the spectrum of $\bm F_S$. It is checked numerically later
+    (good for random supports, wrong for low-pass supports).
+  \end{block}
+\end{frame}
+
+\begin{frame}{First-order Richardson IMAT}
+  \begin{columns}[T]
+    \begin{column}{0.58\textwidth}
+      \small
+      \begin{algorithmic}[1]
+        \Require $\bm y$, $\A$, $p$, $T_0$, $\alpha$
+        \State $\vc_0\gets\bm 0$
+        \For{$i=1,2,\dots$}
+          \State $\bm g\gets\Ah(\bm y-\A\vc_{i-1})$
+          \State $s\gets\min(\|\vc_{i-1}\|_0/N,\,0.95)$
+          \State $\gamma\gets 1/(p+s-2ps)$
+          \State $\vc_i\gets\Hs_{T_0e^{-\alpha(i-1)}}(\vc_{i-1}+\gamma\bm g)$
+        \EndFor
+      \end{algorithmic}
+    \end{column}
+    \begin{column}{0.4\textwidth}
+      \begin{block}{Compared with IMAT}
+        The constant $\lambda$ is replaced by a step computed from the current support. The cap $s\le0.95$ avoids a degenerate step.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{First order: block diagram}
+  \centering
+  \begin{tikzpicture}[>=Stealth, scale=0.95, transform shape]
+    \imatloop{$\gamma_1(s)$}
+    \node[new] (sb) at (8,1.8) {$s=\|\vc_{i-1}\|_0/N$};
+    \draw[->] (q) |- (sb);
+    \draw[->] (sb) -| (gam.north);
+    \fill (11.3,0) circle (1.2pt) (11.3,0.9) circle (1.2pt);
+  \end{tikzpicture}
+
+  \small Shaded blocks are new: the step is computed from the support density $s$.
+\end{frame}
+
+\begin{frame}[shrink=4]{Second order: heavy-ball momentum}
+  Polyak's iteration~\cite{polyak-1964-speeding} also uses the previous move:
+  \[
+    \vc_i=\Hs_{\tau_i}\!\big(\vc_{i-1}+\gamma\,\bm g_i+\beta(\vc_{i-1}-\vc_{i-2})\big).
+  \]
+  For a fixed linear system the best parameters are
+  \[
+    \gamma=\frac{4}{(\sqrt a+\sqrt b)^2},\quad
+    \beta=\Big(\frac{\sqrt b-\sqrt a}{\sqrt b+\sqrt a}\Big)^2,\quad \rho_2=\sqrt\beta .
+  \]
+  Inserting the model edges, for $s<p$:
+  \[
+    \boxed{\gamma_2=\frac{1}{p(1-s)},\qquad \beta_2=\frac{s(1-p)}{p(1-s)}}
+  \]
+  Extra cost: one stored vector. Example $p=0.3,\ s=0.2$: $\rho_1\approx0.96\ \to\ \rho_2\approx0.76$.
+  \begin{center}\footnotesize These rates hold for a \emph{fixed} support and only if the model matches the true spectrum; this was not verified in general.\end{center}
+\end{frame}
+
+\begin{frame}{How much faster in theory? Predicted rate against support density}
+  \begin{columns}[c]
+    \begin{column}{0.58\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[width=\textwidth, height=5.6cm, xlabel={$s=|S|/N$}, ylabel={contraction factor},
+          xmin=0, xmax=0.24, ymin=0, ymax=1.02, xtick={0,0.05,0.1,0.15,0.2}, xticklabels={$0$,$0.05$,$0.1$,$0.15$,$0.2$}, legend pos=south east, legend style={font=\small},
+          grid=both, grid style={gray!20}, tick label style={font=\small}, label style={font=\small}]
+          \addplot[thick, color=red!70!black, domain=0.001:0.24, samples=60]
+            {2*sqrt(0.3*x*0.7*(1-x))/(0.3+x-0.6*x)};
+          \addplot[thick, color=mDarkTeal, domain=0.001:0.24, samples=60]
+            {sqrt(x*0.7/(0.3*(1-x)))};
+          \legend{$\rho_1$ (first order),$\rho_2=\sqrt{\beta_2}$ (second order)}
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.4\textwidth}
+      \small
+      $p=0.3$, plotted for $s\le 0.8p$.
+      \begin{itemize}
+        \item $\rho_1=\dfrac{2\sqrt{ps(1-p)(1-s)}}{p+s-2ps}$ is close to $1$ for small $s$.
+        \item $\rho_2=\sqrt{\beta_2}$ is much smaller.
+        \item Momentum gain is largest when the support is already small.
+      \end{itemize}
+      \alert{But:} momentum can hurt while the support is still wrong.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Second-order Richardson IMAT}
+  \begin{columns}[T]
+    \begin{column}{0.62\textwidth}
+      \small
+      \begin{algorithmic}[1]
+        \Require $\bm y$, $\A$, $p$, $T_0$, $\alpha$
+        \State $\vc_{-1}\gets\vc_0\gets\bm 0$
+        \For{$i=1,2,\dots$}
+          \State $\bm g\gets\Ah(\bm y-\A\vc_{i-1})$
+          \State $s\gets\min(\|\vc_{i-1}\|_0/N,\,0.8p)$
+          \State $\gamma\gets 1/(p(1-s))$,\ $\beta\gets s(1-p)/(p(1-s))$
+          \State $\vc_i\gets\Hs_{T_0e^{-\alpha(i-1)}}\!\big(\vc_{i-1}+\gamma\bm g$
+          \Statex \hspace{5.5em}$+\ \beta(\vc_{i-1}-\vc_{i-2})\big)$
+        \EndFor
+      \end{algorithmic}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \begin{block}{Note}
+        The cap $s\le0.8p$ keeps the closed forms valid ($s<p$). Extra cost: one stored vector.
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Second order: block diagram}
+  \centering
+  \begin{tikzpicture}[>=Stealth, scale=0.95, transform shape]
+    \imatloop{$\gamma_2(s)$}
+    \imatmomentum
+    \node[new] (sb) at (8,1.8) {$s=\|\vc_{i-1}\|_0/N$};
+    \draw[->] (q) |- (sb);
+    \draw[->] (sb) -| (gam.north);
+    \draw[->] (sb.west) -- (5.4,1.8) |- (bet.west);
+    \fill (11.3,0) circle (1.2pt) (11.3,0.9) circle (1.2pt) (5.4,1.8) circle (1.2pt);
+  \end{tikzpicture}
+
+  \small A momentum branch $\beta(\vc_{i-1}-\vc_{i-2})$ is added (shaded).
+\end{frame}
+
+% =====================================================================
+\section{VO-IMAT: variable order}
+
+\begin{frame}{Why a variable order?}
+  \begin{itemize}
+    \item Momentum helps once the iteration behaves well, but it can \warn{hurt while the support is still wrong}.
+    \item Simplest controller (\texttt{vo-hard}): use the residual norm, already available, and an \texttt{if}:
+    \begin{itemize}
+      \item start in first order;
+      \item second order only after $>3$ iterations in a row without residual growth \emph{and} $s<0.8p$;
+      \item if $\|\bm r\|$ grows: back to first order at once and $\eta\gets\eta/2$; otherwise $\eta\gets\min(1,1.2\eta)$.
+    \end{itemize}
+    \item Going down is immediate, going up is delayed.
+  \end{itemize}
+  \begin{block}{VO-IMAT}
+    Replace every \texttt{if} by a continuous counterpart, so there is no counter and no hard switch.
+  \end{block}
+\end{frame}
+
+\begin{frame}[shrink=4]{From switch to smooth blending}
+  \small
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    hard switch & smooth counterpart\\
+    \midrule
+    ``second order or not'' & scalar $\theta_i\in[0,1]$\\
+    ``$>3$ good iterations'' & gradual climb of $\theta$\\
+    ``halve the step on growth'' & factor $\eta$ shrinking with the residual ratio\\
+    test $s<0.8p$ & ramp $\kappa(s)$\\
+    \bottomrule
+  \end{tabular}
+  \normalsize
+  \[
+    \beta=\theta_i\,\kappa(s)\,\beta_2(\tilde s),\qquad
+    \gamma=\eta\,(1+\beta)\,\gamma_1(s),\qquad \tilde s=\min(s,0.8p)
+  \]
+  \begin{itemize}
+    \item $\theta=0$: first order; $\theta=1,\kappa=1$: second order, because $\gamma_1(1+\beta_2)=\gamma_2$.
+    \item For a fixed support and given $\beta\le\beta_2$, $\gamma_1(1+\beta)$ is the step that minimises the contraction factor
+    (direct computation from the two roots of the iteration).
+    \item $\eta\le1$ is a safety factor on the step.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{The controller: residual ratio $\to$ order and step}
+  Driven by the ratio $\rho_i=\|\bm r_i\|/\|\bm r_{i-1}\|$ (no extra cost):
+  \[
+    q_i=\operatorname{clip}\!\Big(\frac{1.1-\rho_i}{0.1},0,1\Big)
+    \quad\big(1\text{ if the residual shrinks, }0\text{ if it grows by }\ge10\%\big)
+  \]
+  \[
+    \theta\gets\theta+0.5\,(q-\theta),\qquad
+    \eta\gets\min\!\big(1,\ \eta\,(0.5+0.7\,q)\big)
+  \]
+  \[
+    \kappa(s)=\operatorname{clip}\!\Big(\frac{0.8p-s}{0.4p},0,1\Big)
+  \]
+  \begin{itemize}
+    \item One growing residual drops $\theta$ at once; it climbs back over a few iterations.
+    \item $\kappa$ switches momentum off smoothly as the support density $s$ approaches $0.8p$.
+    \item $\eta$ is multiplied by $0.5$ on strong growth and recovers by up to $\times1.2$ per good iteration.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{VO-IMAT: block diagram}
+  \centering
+  \begin{tikzpicture}[>=Stealth, scale=0.78, transform shape]
+    \imatloop{$\eta\gamma$}
+    \imatmomentum
+    \node[new, minimum width=26mm] (ctl) at (4.3,1.8) {order control};
+    \draw[->, dashed] (1.6,0) |- node[pos=0.75, above] {\scriptsize $\|\bm r\|$} (ctl.west);
+    \draw[->, dashed] (q) |- node[pos=0.75, above] {\scriptsize $s$} (ctl.east);
+    \draw[->, dashed] (ctl.south) -- (gam.north);
+    \draw[->, dashed] ($(ctl.south)+(1.1,0)$) |- (bet.west);
+    \fill (1.6,0) circle (1.2pt) (11.3,0) circle (1.2pt) (11.3,0.9) circle (1.2pt);
+  \end{tikzpicture}
+
+  \small The controller turns $\|\bm r\|$ and $s$ into $\eta\gamma$ and $\beta$ at every iteration; $\theta=0$ gives first order.
+\end{frame}
+
+\begin{frame}{VO-IMAT: algorithm}
+  \small
+  \begin{algorithmic}[1]
+    \Require $\bm y$, $\A$, $p$, $T_0$, $\alpha$
+    \State $\vc_{-1}\gets\vc_0\gets\bm 0$,\quad $\eta\gets1$,\quad $\theta\gets0$
+    \For{$i=1,2,\dots$}
+      \State $\bm r\gets\bm y-\A\vc_{i-1}$,\ $\bm g\gets\Ah\bm r$,\ $s\gets\|\vc_{i-1}\|_0/N$
+      \State $q\gets1$ if $i=1$, else $q\gets\operatorname{clip}\big((1.1-\|\bm r\|/\|\bm r_{\mathrm{prev}}\|)/0.1,0,1\big)$
+      \State $\eta\gets\min(1,\eta(0.5+0.7q))$,\ $\theta\gets\theta+0.5(q-\theta)$,\ $\bm r_{\mathrm{prev}}\gets\bm r$
+      \State $\tilde s\gets\min(s,0.8p)$,\ $\kappa\gets\operatorname{clip}\big((0.8p-s)/(0.4p),0,1\big)$
+      \State $\beta\gets\theta\,\kappa\,\tilde s(1-p)/(p(1-\tilde s))$
+      \State $\gamma\gets\eta(1+\beta)/(p+s'-2ps')$ with $s'=\min(s,0.95)$
+      \State $\vc_i\gets\Hs_{T_0e^{-\alpha(i-1)}}\big(\vc_{i-1}+\gamma\bm g+\beta(\vc_{i-1}-\vc_{i-2})\big)$
+    \EndFor
+  \end{algorithmic}
+  \vspace{1mm}
+  \footnotesize Cost per iteration: one $\A$ and one $\Ah$ (the residual norm and $s$ are by-products), plus one stored vector.
+\end{frame}
+
+\begin{frame}[shrink=6]{Where do the parameters come from?}
+  \footnotesize
+  \begin{tabular}{@{}p{3.1cm}p{7.6cm}l@{}}
+    \toprule
+    quantity & origin & status\\
+    \midrule
+    $\gamma_1=\frac{1}{p+s-2ps}$ & classical Richardson step~\cite{grochenig-1993-frame-acceleration} + Wachter edges~\cite{wachter-1980-jacobi} & \good{derived}\\[1mm]
+    $\gamma_2,\ \beta_2$ & Polyak heavy ball~\cite{polyak-1964-speeding} + Wachter edges & \good{derived}\\
+    $p$ & fraction of observed samples & \good{known}\\
+    $s=\|\vc_{i-1}\|_0/N$, $\|\bm r\|$ & current iterate and residual, already computed & \good{free}\\
+    $\alpha$ & grid of 9 values $0.05\ldots0.8$, picked per scenario on tuning seeds & \warn{tuned}\\
+    $T_0=0.9\max|\bm u_1|$ & first threshold just below the largest entry & \warn{heuristic}\\
+    $0.1,\ 0.5,\ 0.5,\ 1.2$ & ramp width $\delta$, rate of $\theta$, shrink/growth of $\eta$ & \warn{heuristic}\\
+    $0.8p,\ 0.4p,\ 0.95$ & end/start of gate $\kappa$, cap of $s$ & \warn{heuristic}\\
+    \bottomrule
+  \end{tabular}
+  \normalsize
+  \vspace{3mm}
+
+  Derived steps are \emph{model estimates} (spectrum assumed from a random-support model). The heuristic constants are \alert{not} derived; their sensitivity is measured in the experiments.
+\end{frame}
+
+\begin{frame}[shrink=6]{What each controller constant does}
+  \footnotesize
+  \begin{tabular}{@{}p{2.3cm}p{2.0cm}p{9.9cm}@{}}
+    \toprule
+    constant & value & role (read directly from the algorithm)\\
+    \midrule
+    $\delta$ & $0.1$ & width of the ramp for $q$: residual shrinking gives $q=1$, growing by $\ge10\%$ gives $q=0$, in between is linear\\
+    rate of $\theta$ & $0.5$ & $\theta\gets\theta+0.5(q-\theta)$: $\theta$ moves half-way toward $q$ each iteration (fast drop, gradual climb)\\
+    shrink & $0.5$ & $\eta$ is multiplied by $0.5+0.7q$; at $q=0$ (residual grew) the step is halved\\
+    growth & $1.2$ & at $q=1$ the same factor is $1.2$, so $\eta$ recovers by $20\%$ per good iteration (never above $1$)\\
+    gate $0.4p,\ 0.8p$ & --- & $\kappa=1$ for $s\le0.4p$ (momentum fully allowed), falls linearly to $0$ at $s=0.8p$; keeps $s<p$ where $\beta_2$ is valid\\
+    cap on $s$ & $0.95$ & upper limit of $s$ inside $\gamma_1$, so the step stays bounded for very dense supports\\
+    $T_0$ fraction & $0.9$ & first threshold $=0.9\times$ largest entry of the first update\\
+    $\alpha$ & $0.05\ldots0.8$ & threshold decay; the only constant that needs tuning (grid of 9 values per scenario)\\
+    \bottomrule
+  \end{tabular}
+  \normalsize
+  \vspace{2mm}
+
+  The values were chosen by hand; the sensitivity study (later) shows only $\alpha$ matters noticeably.
+\end{frame}
+
+% =====================================================================
+\section{Simulation setup}
+
+\begin{frame}[shrink=6]{Test scenarios (nine, 1-D, noise-free)}
+  \small $N=1024$, DCT-II, Bernoulli mask unless stated. ``Flat'' means $|c|\sim U[1,2]$ with random signs.\par
+  \vspace{1mm}
+  \begin{center}
+  \footnotesize
+  \begin{tabular}{llccl}
+    \toprule
+    name & description & $K$ & $p$ & target\\
+    \midrule
+    S1a & sparse, flat amplitudes & 30 & 0.3 & 40 dB\\
+    S1b & sparse, flat amplitudes & 60 & 0.3 & 40 dB\\
+    S1c & separated magnitudes $|c_i|=0.85^i$ & 40 & 0.3 & 40 dB\\
+    S1d & compressible, power law $i^{-q}$, $q=1.2$ & $N$ & 0.4 & 20 dB\\
+    S3a & low-pass support (first $K$ coefficients) & 40 & 0.3 & 40 dB\\
+    S3b & burst loss (blocks of 8 samples removed) & 30 & 0.4 & 40 dB\\
+    S4 & low-pass filtered, cutoff $0.35N$ & 30 & 0.4 & 40 dB\\
+    X1 & dense & 90 & 0.4 & 40 dB\\
+    X2 & dense, hardest & 80 & 0.3 & 40 dB\\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \small Plus one image: Lena $256\times256$, $p\in\{0.5,0.3,0.2\}$.
+\end{frame}
+
+\begin{frame}[shrink=8]{Evaluation protocol}
+  \begin{itemize}
+    \item \textbf{Cost}: number of transform pairs ($\A$ and $\Ah$); one iteration $=$ one pair.
+    \item \textbf{Success}: SNR reaches the scenario target within the iteration cap
+    (oracle stop: the first iteration that reaches the target, which uses $\vc^\star$).
+    \item \textbf{Pairs}: mean over seeds with a failure counted as the cap; median over successes is also reported.
+    \item \textbf{$\alpha$} is tuned per method and scenario on separate tuning seeds, then results are reported on \alert{fresh seeds} never used for any selection.
+    \item \textbf{Image}: PSNR after 60 pairs, mean over 5 seeds; $\alpha$ tuned on 3 other seeds.
+    \item \textbf{Noise floor}: seed-to-seed standard deviation is quoted; smaller differences are not claimed.
+  \end{itemize}
+  \begin{alertblock}{Why fresh seeds}
+    About twenty control rules were compared on the same scenarios, so small differences may be selection effects.
+  \end{alertblock}
+\end{frame}
+
+% =====================================================================
+\section{Results}
+
+\begin{frame}{Result 1: VO-IMAT against plain IMAT on sparse scenarios}
+  Nine scenarios, 40 fresh seeds, $\alpha$ tuned per method and scenario, oracle stop.
+  \vspace{2mm}
+  \begin{center}
+  \begin{tabular}{lcc}
+    \toprule
+    & success & median pairs\\
+    \midrule
+    IMAT (step $1$, no momentum) & 89.2\,\% & 29.0\\
+    VO-IMAT & \good{93.1\,\%} & \good{8.0}\\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \begin{itemize}
+    \item VO-IMAT needs fewer pairs in \alert{every} scenario, with no hand-tuned $\lambda$.
+    \item The speed-up comes mainly from the closed-form step $1/(p+s-2ps)$ and from momentum when it is safe.
+  \end{itemize}
+  \footnotesize This comparison was run with inline snippets whose output was printed but not saved (see limitations).
+\end{frame}
+
+\begin{frame}[shrink=5]{Result 2: smooth controller against the hard switch}
+  \begin{itemize}
+    \item On the nine scenarios, 40 fresh seeds: mean pairs $17.7$ (smooth) against $17.8$ (switch). \alert{Same.}
+    \item On the hardest scenario X2 ($K=80$, $p=0.3$), 200 further seeds, $\alpha$ tuned per method:
+  \end{itemize}
+  \begin{center}
+  \begin{tabular}{lccc}
+    \toprule
+    & success & only this one succeeded & median pairs (successes)\\
+    \midrule
+    hard switch & 47.5\,\% & 10 & \good{31}\\
+    smooth (VO-IMAT) & \good{59.0\,\%} & 33 & 36.5\\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \begin{itemize}
+    \item Exact sign test on the discordant seeds: $p=0.001$.
+    \item The switch needs fewer pairs when it does succeed; the smooth version succeeds more often.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Check of the spectral model}
+  Measured extreme eigenvalues of $\bm F_S$ against the Wachter edges $a,b$ (\texttt{spectral\_check.py}):
+  \begin{itemize}
+    \item \good{Random support}: model within about $4\%$ ($N=1024$, $p\in\{0.3,0.4\}$, $|S|/N\le0.12$), slightly conservative.
+    \item \good{Burst-loss mask} with random support: same behaviour.
+    \item \warn{Low-pass support}: model fails; $a$ is overestimated by a large factor and $b$ underestimated by up to $10\%$
+    (for $p=0.3$, $|S|=120$: measured stability margin $(a+b)/\lambda_{\max}=0.98$).
+  \end{itemize}
+  \begin{block}{Consequence}
+    With $\gamma=\eta(1+\beta)\gamma_1$ the heavy-ball condition $\gamma\lambda<2(1+\beta)$ becomes $\lambda_{\max}<(a+b)/\eta$
+    for every $\beta$. In a fixed-support analysis $\eta$ is the only safety factor, which is why it is kept.
+  \end{block}
+\end{frame}
+
+\begin{frame}[shrink=10]{Sensitivity of the constants: Morris screening}
+  Eight factors, 4 levels, 30 trajectories (270 runs)~\cite{morris-1991-screening}, nine scenarios, 24 fixed seeds each.
+  $\mu^\ast$: mean absolute change of the output (success rate or pairs) when one factor moves over its range; large means the factor matters. Factors are the constants of the previous slide, with ``seed noise'' as reference.
+  \vspace{1mm}
+  \small
+  \begin{center}
+  \begin{tabular}{lccc}
+    \toprule
+    factor (value used) & $\mu^\ast$ success & $\mu^\ast$ pairs & $\mu^\ast$ success on X2\\
+    \midrule
+    $\alpha$ & \alert{0.595} & \alert{87.4} & \alert{0.44}\\
+    $T_0$ fraction (0.9) & 0.034 & 8.5 & 0.067\\
+    shrink (0.5) & 0.021 & 4.5 & 0.092\\
+    $\delta$ (0.1) & 0.017 & 5.3 & 0.094\\
+    growth (1.2) & 0.015 & 5.6 & 0.104\\
+    rate of $\theta$ (0.5) & 0.010 & 1.8 & 0.037\\
+    gate start ($0.4p$) & 0.009 & 1.8 & 0.021\\
+    gate end ($0.8p$) & 0.004 & 0.6 & 0.021\\
+    \midrule
+    seed noise (sd) & 0.009 & 1.7 & 0.053\\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \normalsize
+  $\alpha$ dominates by far; the controller constants are near the noise level.
+\end{frame}
+
+\begin{frame}[shrink=10]{One-at-a-time sweeps and ablation of the controller}
+  With $\alpha$ \alert{re-tuned} per scenario (24 fresh seeds; noise sd $0.019$, $3.3$ pairs, $0.14$ on X2):
+  \begin{itemize}
+    \item rate, growth, $T_0$ fraction, $\delta\in[0.02,0.2]$, shrink $\in[0.2,0.7]$: no change beyond noise.
+    \item Only a \warn{disabled safeguard} hurts (shrink $0.9$ or $\delta=0.5$).
+  \end{itemize}
+  \small
+  \begin{center}
+  \begin{tabular}{lccc}
+    \toprule
+    controller ($\alpha$ re-tuned) & success & pairs & X2 success\\
+    \midrule
+    article ($\theta$ ramp, $\eta$ ramp) & \good{0.954} & \good{20.2} & \good{0.58}\\
+    first order, $\eta$ ramp & 0.944 & 24.3 & 0.54\\
+    $\theta$ ramp, $\eta=1$ & 0.880 & 32.6 & 0.12\\
+    first order, $\eta=1$ & 0.880 & 34.4 & 0.08\\
+    gradient restart, $\eta$ ramp & 0.949 & 22.1 & 0.58\\
+    gradient restart, $\eta=1$ & 0.894 & 31.1 & 0.21\\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \normalsize
+  \alert{The residual safeguard $\eta$ is the component that matters.}
+\end{frame}
+
+\begin{frame}[shrink=12]{The same safeguard, simpler: are the ramps needed?}
+  Repeat on all nine scenarios with 60 further seeds:
+  \vspace{1mm}
+  \begin{center}
+  \begin{tabular}{lcc}
+    \toprule
+    rule & success & median pairs\\
+    \midrule
+    VO-IMAT (continuous) & 93\,\% & 8\\
+    heavy-ball step $+$ residual safeguard only & 92\,\% & 8\\
+    constant step $1/p$ $+$ residual safeguard only & 93\,\% & 9\\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \begin{itemize}
+    \item The safeguard halves the step and drops momentum when $\|\bm r\|$ grows, otherwise raises the step by $1.2$ up to $1$.
+    \item All three are within seed noise: the ramps for $\theta$ and the gate $\kappa(s)$ are \alert{not shown to be necessary}.
+  \end{itemize}
+  \begin{block}{Honest reading}
+    The gain over IMAT comes from a closed-form step plus a residual safeguard; the smooth blending is a clean formulation, not yet a proven improvement.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Result 3: images (Lena $256\times256$)}
+  \begin{columns}[c]
+    \begin{column}{0.55\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[width=\textwidth, height=5.6cm, xlabel={transform pairs $k$}, ylabel={PSNR (dB)},
+          xmin=0, xmax=60, ymin=15, ymax=30.5, legend pos=south east, legend style={font=\footnotesize},
+          grid=both, grid style={gray!20}, tick label style={font=\small}, label style={font=\small}]
+          \addplot[thick, color=red!70!black, mark=square*, mark size=1.6pt]
+            coordinates {(5,16.30)(10,27.58)(20,29.22)(30,29.39)(40,29.37)(60,29.37)};
+          \addplot[thick, color=mDarkTeal, mark=*, mark size=1.6pt]
+            coordinates {(5,17.10)(10,27.47)(20,28.65)(30,28.65)(40,28.65)(60,28.65)};
+          \legend{IMAT,VO-IMAT}
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \small
+      $p=0.5$, best $\alpha$ per $k$.
+      \begin{itemize}
+        \item VO-IMAT is \good{ahead early} (5 pairs: $+0.8$ dB).
+        \item It is \warn{behind at the plateau}: $28.66$ vs $29.37$ dB ($p=0.5$), $25.27$ vs $25.80$ dB ($p=0.3$).
+        \item Larger than the seed noise ($0.03$--$0.05$ dB).
+      \end{itemize}
+      \alert{On images the order is reversed compared with sparse signals.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[shrink=14]{Why: the cause is the step, not the momentum}
+  \begin{itemize}
+    \item Step $1$, no momentum, $\eta=1$, run through the VO-IMAT code reproduces IMAT exactly ($29.37$ and $25.80$ dB).
+    \item Adding $\eta$ changes nothing (it never acts on the image); adding momentum costs $0.2$ dB.
+    \item So the Richardson step $1/(p+s-2ps)$ trades image quality for sparse speed. On the image $s/p$ reaches $1.8$--$2.4$, outside the model regime ($s<p$).
+  \end{itemize}
+  \footnotesize
+  \begin{center}
+  \begin{tabular}{lcccc}
+    \toprule
+    $\gamma=1+w(\gamma_1-1)$ & sparse success & sparse pairs & PSNR $p{=}0.5$ & PSNR $p{=}0.3$\\
+    \midrule
+    IMAT & 0.926 & 44.9 & 29.37 & 25.80\\
+    $w=0.25$ & 0.926 & 31.3 & 29.10 & 25.56\\
+    $w=0.5$ & 0.931 & 27.0 & 28.98 & 25.36\\
+    $w=0.75$ & 0.931 & 24.1 & 28.82 & 25.18\\
+    $w=1$ (VO-IMAT) & 0.954 & 20.2 & 28.66 & 25.27\\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \normalsize
+  Interpolating the step trades sparse speed against image quality almost linearly: \alert{no free point}.
+\end{frame}
+
+\begin{frame}[shrink=5]{An accelerated start: promising, but not a result}
+  Use the Richardson step and momentum only for the first $m$ iterations (a new constant), then continue as plain IMAT:
+  \vspace{1mm}
+  \small
+  \begin{center}
+  \begin{tabular}{lcccc}
+    \toprule
+    & sparse success & sparse pairs & PSNR $p{=}0.5$ & PSNR $p{=}0.3$\\
+    \midrule
+    IMAT & 0.926 & 44.9 & 29.37 & 25.80\\
+    $m=5$ & 0.921 & 50.0 & 29.36 & 26.04\\
+    $m=10$ & 0.912 & 46.5 & 29.36 & 26.04\\
+    $m=20$ & 0.917 & 27.7 & 29.25 & 26.04\\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \normalsize
+  \begin{itemize}
+    \item $m=20$: $38\%$ fewer pairs than IMAT, $-0.12$ dB at $p=0.5$, $+0.24$ dB at $p=0.3$.
+    \item \warn{But}: $m$ was chosen after looking at these seeds (a new hand-set constant), $m=5,10$ are worse than IMAT on sparse data,
+    X2 success falls from $0.58$ to $0.29$, and only one image was used.
+  \end{itemize}
+\end{frame}
+
+% =====================================================================
+\section{Conclusion}
+
+\begin{frame}{Summary: what we did}
+  \begin{enumerate}
+    \item Reviewed IMAT and identified its hand-set step $\lambda$ as the thing to replace.
+    \item Derived \good{closed-form Richardson steps} from a spectral model of $\A_S^{\mathsf H}\A_S$: first order $\gamma_1$, second order $(\gamma_2,\beta_2)$,
+    using only $p$ and the support density $s$ (no extra transforms).
+    \item Built \good{VO-IMAT}: a smooth blend of both orders driven by the residual ratio, with a safety factor $\eta$.
+    \item Measured it on nine synthetic scenarios and one image, with fresh seeds, noise floors and ablations,
+    and measured how sensitive the added constants are.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}{Findings}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{\good{What works}}
+      \begin{itemize}
+        \item Sparse signals: $93.1\%$ success and median $8$ pairs against $89.2\%$ and $29$ for IMAT.
+        \item The spectral model is accurate (about $4\%$) for random supports.
+        \item Smooth controller beats the hard switch on the hardest scenario ($59.0\%$ vs $47.5\%$, $p=0.001$).
+        \item Constants other than $\alpha$ are insensitive over wide ranges.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \textbf{\warn{What does not (yet)}}
+      \begin{itemize}
+        \item Images: $0.5$--$0.7$ dB below IMAT at the plateau; the Richardson step is the cause.
+        \item Residual safeguard is the only component shown to matter; the ramps are not shown to be necessary.
+        \item No convergence proof for the full nonlinear iteration.
+        \item Model fails for low-pass supports.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Limitations and next steps}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{Not verified so far}
+      \begin{itemize}
+        \item Noisy data, transforms other than DCT, other images, real-world data.
+        \item Interactions between constants (one-at-a-time sweeps cannot see them).
+        \item Methods needing neither $K$ nor $\sigma$: the stop here is an oracle and $\alpha$ is tuned per scenario.
+        \item Part of the IMAT comparison used unsaved snippets; it should be re-run from archived scripts.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \textbf{Next steps}
+      \begin{enumerate}
+        \item Automatic choice of $\alpha$ and a non-oracle stopping rule.
+        \item A support-aware step for images ($s>p$), or the accelerated start with a principled $m$.
+        \item Convergence analysis of the thresholded iteration; a better spectral model for structured supports.
+        \item Evaluation with noise and on real data.
+      \end{enumerate}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[standout]
+  Thank you\\[2mm]
+  {\normalsize Questions?}
+\end{frame}
+
+\begin{frame}[allowframebreaks]{References}
+  \bibliographystyle{ieeetr}
+  \bibliography{ref}
+\end{frame}
+
+\end{document}
