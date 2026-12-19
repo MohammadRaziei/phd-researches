@@ -1,0 +1,16 @@
+\begin{figure}[t]\centering
+\begin{tikzpicture}[>=Stealth, font=\scriptsize, node distance=0.3cm,
+  box/.style={draw, rounded corners, align=center, text width=1.9cm, minimum height=1.7cm, inner sep=3pt, fill=gray!8},
+  hl/.style={box, fill=blue!8}]
+  \node[box, text width=0.9cm] (y) {$y$};
+  \node[hl, text width=2.7cm, right=of y] (cand) {candidates\\ \textbf{IMAT-seq}: one run, $k$ strongest peaks\\ \textbf{OMP-seq}: add the best atom};
+  \node[hl, right=of cand] (gn) {Gauss--Newton refinement of the $k$ angles, $k=1,\dots,k_{\max}$};
+  \node[hl, text width=1.7cm, right=of gn] (e) {residual energies $e_1,\dots,e_{k_{\max}}$};
+  \node[hl, right=of e] (ord) {order rule V2:\\$\hat K=\arg\min_k\mathrm{V2}(k)$};
+  \node[box, text width=1.6cm, right=of ord] (out) {$\hat K,\hat\theta,\hat x$\\$\to$ beamformer};
+  \foreach \a/\b in {y/cand, cand/gn, gn/e, e/ord, ord/out} \draw[->] (\a) -- (\b);
+  \draw[->, gray] (e.south) -- ++(0,-0.5) -| node[pos=0.25, below, text=gray]{angles of the selected model} (out.south);
+\end{tikzpicture}
+\caption{The pipeline. Candidate models of increasing size are generated on the grid, each is refined off the grid, and the model size
+is chosen on the refined residual energy, without being told $K$ or $\sigma$.}\label{fig:pipeline}
+\end{figure}

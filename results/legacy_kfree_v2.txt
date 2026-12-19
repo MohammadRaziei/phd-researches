@@ -1,0 +1,31 @@
+ SNR method                  K_hat=K%  success%  mean K_hat  RMSE_ok
+   0 IMAT-seq disc(sigma)           9         2        1.74    1.046
+   0 OMP-seq  disc(sigma)           7         5        1.60    1.361
+   0 IMAT-seq BIC                  18        13        3.63    1.170
+   0 OMP-seq  BIC                  32        23        4.33    1.262
+     sigma_hat/sigma (BIC):  IMAT-seq 0.94   OMP-seq 0.88
+
+   5 IMAT-seq disc(sigma)          75        74        3.28    0.915
+   5 OMP-seq  disc(sigma)          90        88        2.91    0.949
+   5 IMAT-seq BIC                  44        44        4.44    0.875
+   5 OMP-seq  BIC                  41        40        4.97    0.885
+     sigma_hat/sigma (BIC):  IMAT-seq 0.88   OMP-seq 0.84
+
+  10 IMAT-seq disc(sigma)          99        99        3.01    0.552
+  10 OMP-seq  disc(sigma)          99        99        3.01    0.551
+  10 IMAT-seq BIC                  51        51        4.29    0.529
+  10 OMP-seq  BIC                  43        43        4.76    0.518
+     sigma_hat/sigma (BIC):  IMAT-seq 0.88   OMP-seq 0.85
+
+  15 IMAT-seq disc(sigma)          97        97        3.03    0.329
+  15 OMP-seq  disc(sigma)          97        97        3.03    0.329
+  15 IMAT-seq BIC                  52        52        4.09    0.308
+  15 OMP-seq  BIC                  39        39        4.86    0.306
+     sigma_hat/sigma (BIC):  IMAT-seq 0.90   OMP-seq 0.85
+
+  20 IMAT-seq disc(sigma)          99        99        3.02    0.176
+  20 OMP-seq  disc(sigma)          99        99        3.01    0.176
+  20 IMAT-seq BIC                  60        60        4.05    0.172
+  20 OMP-seq  BIC                  37        37        5.02    0.169
+     sigma_hat/sigma (BIC):  IMAT-seq 0.91   OMP-seq 0.83
+

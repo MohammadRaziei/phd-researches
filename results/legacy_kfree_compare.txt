@@ -1,0 +1,31 @@
+ SNR method                   K_hat=K%  success%  mean K_hat  RMSE_ok(GN)
+   0 IMAT-kf (sigma_hat)             0         0        1.00          nan
+   0 OMP-kf  (sigma_hat)             0         0        1.00          nan
+   0 IMAT-kf (sigma known)          16        11        1.79        1.456
+   0 OMP-kf  (sigma known)          12         7        1.68        1.502
+     (mean sigma_hat / sigma = 1.40)
+
+   5 IMAT-kf (sigma_hat)             0         0        1.06        1.039
+   5 OMP-kf  (sigma_hat)             0         0        1.05          nan
+   5 IMAT-kf (sigma known)          92        91        2.99        0.921
+   5 OMP-kf  (sigma known)          92        91        2.96        0.910
+     (mean sigma_hat / sigma = 1.63)
+
+  10 IMAT-kf (sigma_hat)            17        17        1.91        0.525
+  10 OMP-kf  (sigma_hat)             0         0        1.74        0.187
+  10 IMAT-kf (sigma known)          95        95        3.07        0.553
+  10 OMP-kf  (sigma known)          95        95        3.06        0.553
+     (mean sigma_hat / sigma = 2.10)
+
+  15 IMAT-kf (sigma_hat)            38        38        2.38        0.317
+  15 OMP-kf  (sigma_hat)            10        10        2.10        0.338
+  15 IMAT-kf (sigma known)          59        59        4.05        0.311
+  15 OMP-kf  (sigma known)          60        60        3.49        0.319
+     (mean sigma_hat / sigma = 3.13)
+
+  20 IMAT-kf (sigma_hat)            61        61        2.61        0.176
+  20 OMP-kf  (sigma_hat)            28        28        2.28        0.172
+  20 IMAT-kf (sigma known)           0         0        7.52        0.212
+  20 OMP-kf  (sigma known)           0         0        5.31        0.212
+     (mean sigma_hat / sigma = 5.16)
+

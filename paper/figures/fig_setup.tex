@@ -1,0 +1,72 @@
+% Problem setup: (a) full array receiving K plane waves, (b) compressive RIS with one receive antenna
+\begin{figure}[t]\centering
+\begin{minipage}[t]{0.49\textwidth}\centering
+\begin{tikzpicture}[>=Stealth, font=\footnotesize, scale=0.86]
+  % elements
+  \foreach \i in {0,...,5} {
+    \pgfmathsetmacro{\x}{(\i-2.5)*0.9}
+    \draw[thick] (\x,0) -- (\x,0.22);
+    \draw[thick] (\x-0.11,0.36) -- (\x,0.22) -- (\x+0.11,0.36);
+    \draw[gray] (\x,0) -- (\x,-0.55);
+  }
+  \draw[very thick] (-2.7,0) -- (2.7,0);
+  \draw[gray] (-2.25,-0.55) -- (2.25,-0.55);
+  \draw[->,gray] (0,-0.55) -- (0,-0.95);
+  \node[draw, rounded corners, fill=gray!10, inner sep=3pt] at (0,-1.3) {$y=A(\theta)s+n\in\mathbb C^{M}$};
+  \draw[<->] (-2.25,0.72) -- (-1.35,0.72) node[midway,above=-1pt]{$d$};
+  % normal
+  \draw[dashed, gray] (0,0.4) -- (0,3.6);
+  % three plane waves
+  \foreach \th/\lab/\col/\rr in {-38/\theta_1/blue!70!black/1.0, 14/\theta_2/red!70!black/0.8, 52/\theta_3/green!45!black/1.45} {
+    \pgfmathsetmacro{\sx}{3.9*sin(\th)}
+    \pgfmathsetmacro{\sy}{0.4+3.9*cos(\th)}
+    \draw[->, thick, \col] (\sx,\sy) -- (0,0.4);
+    \pgfmathsetmacro{\px}{2.5*sin(\th)}
+    \pgfmathsetmacro{\py}{0.4+2.5*cos(\th)}
+    \pgfmathsetmacro{\dx}{0.75*cos(\th)}
+    \pgfmathsetmacro{\dy}{0.75*sin(\th)}
+    \draw[\col, dashed] (\px-\dx,\py+\dy) -- (\px+\dx,\py-\dy);
+    \draw[\col] (0,0.4)+(90:\rr) arc[start angle=90, end angle=90-\th, radius=\rr];
+    \pgfmathsetmacro{\mid}{90-\th/2}
+    \pgfmathsetmacro{\lr}{\rr+0.3}
+    \node[\col, fill=white, inner sep=0.6pt] at ($(0,0.4)+(\mid:\lr)$) {$\lab$};
+  }
+  \node[align=center] at (0,-2.05) {\scriptsize ULA, $M$ elements, spacing $d=\lambda/2$\\[-2pt]\scriptsize $K$ plane waves from $\theta_1,\dots,\theta_K$};
+\end{tikzpicture}
+
+\small (a) full array
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering
+\begin{tikzpicture}[>=Stealth, font=\footnotesize, scale=0.86]
+  % RIS elements
+  \foreach \i in {0,...,5} {
+    \pgfmathsetmacro{\x}{(\i-2.5)*0.9}
+    \draw[fill=orange!35] (\x-0.3,-0.1) rectangle (\x+0.3,0.1);
+    \node[font=\tiny] at (\x,-0.3) {$\phi_{\i}$};
+    \draw[->, gray, thin] (\x,-0.45) -- (3.0,-1.75);
+  }
+  \node[anchor=east, font=\scriptsize] at (-2.85,0) {RIS};
+  \draw[dashed, gray] (0,0.2) -- (0,3.6);
+  \foreach \th/\lab/\col/\rr in {-38/\theta_1/blue!70!black/1.0, 14/\theta_2/red!70!black/0.8, 52/\theta_3/green!45!black/1.45} {
+    \pgfmathsetmacro{\sx}{3.9*sin(\th)}
+    \pgfmathsetmacro{\sy}{0.2+3.9*cos(\th)}
+    \draw[->, thick, \col] (\sx,\sy) -- (0,0.2);
+    \draw[\col] (0,0.2)+(90:\rr) arc[start angle=90, end angle=90-\th, radius=\rr];
+    \pgfmathsetmacro{\mid}{90-\th/2}
+    \pgfmathsetmacro{\lr}{\rr+0.3}
+    \node[\col, fill=white, inner sep=0.6pt] at ($(0,0.2)+(\mid:\lr)$) {$\lab$};
+  }
+  % receiver
+  \draw[thick] (3.0,-1.75) -- (3.0,-2.05);
+  \draw[thick] (2.88,-1.62) -- (3.0,-1.75) -- (3.12,-1.62);
+  \node[align=left, anchor=west, font=\scriptsize] at (3.15,-1.95) {one RX\\antenna};
+  \node[draw, rounded corners, fill=gray!10, inner sep=3pt] at (0,-2.45) {$y=\Phi c+n\in\mathbb C^{T}$,\quad $c=A(\theta)s$};
+  \node[align=center] at (0,-3.05) {\scriptsize $N$ elements, $T<N$ phase patterns $\Phi_{t,n}=e^{j\phi_{t,n}}$};
+\end{tikzpicture}
+
+\small (b) compressive RIS
+\end{minipage}
+\caption{The estimation problem. A few plane waves arrive from unknown directions $\theta_k$. (a) Every array element is
+observed. (b) A RIS applies $T$ different phase patterns and one antenna measures a linear combination of the cascaded
+channel $c$ each time. The goal is $K$, $\theta$ and $s$; the use is beamforming.}\label{fig:setup}
+\end{figure}

@@ -1,0 +1,15 @@
+\begin{figure}[t]\centering
+\begin{tikzpicture}\begin{axis}[width=0.86\linewidth, height=5.4cm, xlabel={pair separation (deg)}, ylabel={success (\%)},
+  xmin=2.7, xmax=8.3, ymin=70, ymax=102, xtick={3,4,5,6,8}, grid=major, grid style={gray!25},
+  legend style={font=\scriptsize, at={(0.5,-0.28)}, anchor=north, legend columns=3, draw=none, /tikz/every even column/.append style={column sep=6pt}},
+  tick label style={font=\scriptsize}, label style={font=\footnotesize}, mark size=1.8pt]
+  \draw[dotted, thick, gray] (axis cs:6,70) -- (axis cs:6,102) node[pos=0.1, right, font=\tiny, gray]{Rayleigh};
+  \addplot[blue!70!black, mark=*] coordinates {(3,94)(4,98)(5,100)(6,100)(8,100)}; \addlegendentry{$K$ known, IMAT}
+  \addplot[blue!70!black, dashed, mark=o] coordinates {(3,88)(4,98)(5,100)(6,100)(8,100)}; \addlegendentry{$K$ known, OMP}
+  \addplot[green!45!black, mark=triangle*] coordinates {(3,83)(4,96)(5,98)(6,98)(8,98)}; \addlegendentry{$\sigma$ known, IMAT}
+  \addplot[red!70!black, mark=square*] coordinates {(3,86)(4,94)(5,96)(6,98)(8,93)}; \addlegendentry{V2, IMAT}
+  \addplot[red!70!black, dashed, mark=square] coordinates {(3,77)(4,88)(5,90)(6,90)(8,89)}; \addlegendentry{V2, OMP}
+\end{axis}\end{tikzpicture}
+\caption{Close targets at 15\,dB ($M=25$, $K=3$), plotted from Table~\ref{tab:close}. Success stays high down to half the Rayleigh limit when $K$ is known;
+the cost of not knowing $K$ and $\sigma$ grows below the limit.}\label{fig:close}
+\end{figure}

@@ -1,0 +1,13 @@
+\begin{figure}[t]\centering
+\begin{tikzpicture}\begin{axis}[width=0.86\linewidth, height=5.4cm, xlabel={$T/K$ (measurements per target)}, ylabel={success (\%), V2},
+  xmin=2, xmax=12.6, ymin=-3, ymax=103, grid=major, grid style={gray!25},
+  legend style={font=\scriptsize, at={(0.5,-0.28)}, anchor=north, legend columns=2, draw=none, /tikz/every even column/.append style={column sep=6pt}},
+  tick label style={font=\scriptsize}, label style={font=\footnotesize}, mark size=1.8pt]
+  \addplot[red!70!black, mark=square*] coordinates {(2.4,0)(3.2,10)(3.4,17)(4.6,68)(4.8,80)(6.0,90)(6.9,97)(8.0,100)(12.0,97)}; \addlegendentry{IMAT, 15\,dB}
+  \addplot[red!70!black, dashed, mark=square] coordinates {(2.4,0)(3.2,22)(3.4,42)(4.6,77)(4.8,87)(6.0,90)(6.9,93)(8.0,93)(12.0,92)}; \addlegendentry{OMP, 15\,dB}
+  \addplot[blue!70!black, mark=*] coordinates {(2.4,0)(3.2,2)(3.4,3)(4.6,50)(4.8,47)(6.0,85)(6.9,93)(8.0,100)(12.0,98)}; \addlegendentry{IMAT, 10\,dB}
+  \addplot[blue!70!black, dashed, mark=o] coordinates {(2.4,0)(3.2,0)(3.4,2)(4.6,67)(4.8,63)(6.0,90)(6.9,92)(8.0,100)(12.0,95)}; \addlegendentry{OMP, 10\,dB}
+\end{axis}\end{tikzpicture}
+\caption{Compressive RIS ($N=64$): success of the $K$-free pipeline versus the number of measurements per target, plotted from
+Table~\ref{tab:ris}. Performance collapses below $T/K\approx5$.}\label{fig:ris}
+\end{figure}

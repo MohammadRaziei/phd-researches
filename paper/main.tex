@@ -1,0 +1,440 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usetikzlibrary{arrows.meta,calc,positioning,decorations.pathreplacing}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+\setlist{nosep}
+
+\newcommand{\ie}{i.e.\ }
+\newcommand{\eg}{e.g.\ }
+\newcommand{\Khat}{\hat K}
+\DeclareMathOperator*{\argmin}{arg\,min}
+
+\title{Sparse Targets Without Known \texorpdfstring{$K$}{K} or Noise Level:\\
+Off-Grid Refinement, Model-Order Selection, and a Negative Result for IMAT\\[2pt]
+\large Technical report (draft)}
+\author{Author name \\ \small Affiliation}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A few targets in space make the array or RIS signal sparse in angle. We study how to estimate the number of
+targets $K$ and their directions from one snapshot when neither $K$ nor the noise variance is known, at
+$10$--$15$\,dB, for a full array and for a compressive RIS ($T<N$ random phase patterns, single receive antenna).
+The pipeline generates candidate models with IMAT or OMP, refines all angles jointly with Gauss--Newton, and
+selects $K$ on the \emph{refined} residual with an AICc-type penalty plus an extended-BIC search penalty.
+Over six array configurations it reaches $83$--$98\%$ correct detection and localisation at $10$\,dB without
+knowing $K$ or $\sigma$; in the compressive RIS it works down to roughly $T/K\approx 6$ and degrades below about $5$.
+Replacing OMP by IMAT gives no advantage in our experiments: an apparent edge disappeared when the penalty weight
+was calibrated for each, and in the compressive regime an untuned IMAT is worse and about $3.4\times$ more
+expensive. At beamforming level, RIS phase alignment from the reconstructed channel reaches $98$--$99.6\%$ of the
+ideal gain for $T=48$, and 2-bit phase quantisation (about $0.9$\,dB) costs more than any estimation error observed.
+The components are known individually (the pipeline is close to NOMP); the contribution is an empirical evaluation,
+including negative results. Limitations are listed explicitly; this is a draft, not a validated method.
+\end{abstract}
+
+\section{Introduction: the problem and how sparsity enters}\label{sec:intro}
+\paragraph{The physical problem.}
+An antenna array receives the superposition of plane waves arriving from a few directions: echoes of $K$ radar targets,
+$K$ dominant propagation paths of a mmWave/THz channel, or the $K$ paths that make up the cascaded channel seen through
+a reconfigurable intelligent surface (RIS). The receiver wants to know \emph{how many} waves there are ($K$),
+\emph{where} they come from (the directions of arrival, DOA, $\theta_k$) and \emph{how strong} they are. These
+quantities are then used, \eg to form a beam towards the useful directions, to null interferers, or to set the phases of a RIS
+so that the paths add coherently.
+
+\input{figures/fig_setup}
+
+\paragraph{Why the classical answer is not enough.}
+Scanning a beam over angle (the Bartlett spectrum) cannot separate two sources closer than the beamwidth, about
+$2/M$ in $\sin\theta$ for an $M$-element half-wavelength array (the Rayleigh limit). Capon/MVDR and subspace methods
+(MUSIC, ESPRIT) resolve closer sources, but they estimate a covariance matrix, which takes many snapshots
+($L\gg M$), they need $K<M$, and they degrade when arrivals are coherent (multipath, echoes of the same waveform). With a
+RIS or a hybrid array the receiver may observe only $T<N$ linear combinations of the $N$ elements, so even the
+covariance of the elements is not available.
+
+\paragraph{Where sparsity enters.}
+In all these scenarios $K$ is small compared with both the number of elements and the number of angles one would like
+to resolve. If the field is written on a fine grid of $G\gg K$ candidate directions, the signal becomes a vector with
+only $K$ non-zero entries. The problem then turns into a \emph{sparse linear inverse problem}, the setting of compressive sensing, and sparse-reconstruction DOA estimators were built on it~\cite{malioutov2005}. In this formulation a few non-zeros can be recovered from a single snapshot, from coherent sources, and from fewer measurements than elements (order $K\log(G/K)$ for incoherent measurements; see the tutorial~\cite{marvasti2012unified}).
+
+\paragraph{What remains hard (and what this report studies).}
+Three practical difficulties follow: (i) the true directions are continuous but the grid is not (\emph{grid mismatch});
+(ii) $K$ and the noise variance are not known, yet many algorithms need them as inputs; (iii) the estimate is only a
+means to an end, so its value must be judged at the beamforming level. We study these empirically, with IMAT and OMP as
+candidate generators, in a full array and in a compressive RIS.
+
+\input{figures/fig_chain}
+
+\paragraph{Contributions.}
+(1) A $K$-free, $\sigma$-free pipeline whose stopping decision is taken after off-grid refinement
+(Sec.~\ref{sec:method}). (2) A model-order rule, V2, combining a small-sample penalty with a search-space penalty,
+with a calibration study of its weight (Sec.~\ref{sec:order-results}). (3) A controlled comparison of IMAT and OMP
+as candidate generators, including a negative result for IMAT (Sec.~\ref{sec:imat}). (4) A beamforming-level
+evaluation for RIS phase alignment and array LCMV (Sec.~\ref{sec:bf}).
+We do \emph{not} claim novelty of the components (Sec.~\ref{sec:related}).
+
+\section{Problem formulation}\label{sec:problem}
+This section states the \emph{problem}; solutions are classified in Sec.~\ref{sec:taxonomy}.
+
+\subsection{Signal model}
+Narrowband far-field sources, an $M$-element uniform linear array (ULA) with half-wavelength spacing, steering vector
+\begin{equation}
+  a(\theta)=\big[\,1,\;e^{-j\pi\sin\theta},\;\dots,\;e^{-j\pi(M-1)\sin\theta}\big]^{T},
+\end{equation}
+and $L$ snapshots
+\begin{equation}\label{eq:array}
+  y_\ell=A(\theta)\,s_\ell+n_\ell,\qquad A(\theta)=[a(\theta_1),\dots,a(\theta_K)]\in\mathbb C^{M\times K},\quad
+  n_\ell\sim\mathcal{CN}(0,\sigma^2I),\quad \ell=1,\dots,L .
+\end{equation}
+The \textbf{unknowns} are the number of sources $K$, the directions $\theta=(\theta_1,\dots,\theta_K)$, the amplitudes
+$s_\ell$, and (often) the noise variance $\sigma^2$. The covariance is $R=A R_s A^H+\sigma^2 I$, where $R_s$ is singular
+for coherent sources. In the experiments below $L=1$.
+
+\subsection{Compressive RIS model}
+An $N$-element RIS reflects the paths with the cascaded channel $c=A(\theta)s\in\mathbb C^{N}$. With $T<N$ phase
+configurations (rows of $\Phi\in\mathbb C^{T\times N}$, unit-modulus entries) and one receive antenna,
+\begin{equation}\label{eq:ris}
+  y=\Phi\,c+n=\Phi A(\theta)\,s+n\in\mathbb C^{T}.
+\end{equation}
+Eq.~\eqref{eq:array} with $L=1$ is the special case $\Phi=I_M$. Below, $n_{\rm meas}$ is the number of complex samples
+($M$ or $T$) and $\Phi A(\theta)$ is called the effective steering matrix.
+
+\subsection{Sparse (grid) formulation}
+Choose a grid $\tilde\theta_1,\dots,\tilde\theta_G$ and the dictionary $\Psi=[a(\tilde\theta_1),\dots,a(\tilde\theta_G)]$.
+If every source is on the grid,
+\begin{equation}\label{eq:sparse}
+  y=\Phi\Psi\,x+n,\qquad \|x\|_0=K\ll G,
+\end{equation}
+and the problem is
+\begin{equation}\label{eq:p0}
+  \min_x \|x\|_0\ \ \text{s.t.}\ \ \|y-\Phi\Psi x\|_2\le\varepsilon \qquad(\text{P0, combinatorial}),
+\end{equation}
+usually replaced by a convex relaxation, $\min\|x\|_1$ s.t.\ the same constraint (BPDN), or by
+$\min_x\tfrac12\|y-\Phi\Psi x\|_2^2+\lambda\|x\|_1$ (LASSO). For several snapshots the rows of $X$ share one support
+($\ell_{2,1}$ penalty). The tolerance $\varepsilon$ and the weight $\lambda$ are tied to $\sigma^2$.
+
+\paragraph{Grid mismatch.}
+A source off the grid, $\theta_k=\tilde\theta_{g}+\delta_k$, is no longer $K$-sparse: with $u=\sin\theta$ and an offset $\delta u$ the
+relative energy of the model error is
+\begin{equation}
+  \frac{\|a(u+\delta u)-a(u)\|^2}{M}\;\approx\;\frac{(\pi M\,\delta u)^2}{3}\qquad(\pi M\,\delta u\ll1),
+\end{equation}
+which leaks into neighbouring grid entries and creates an error floor that SNR does not remove. A finer grid reduces the
+offset but increases the coherence between neighbouring columns of the dictionary.
+
+\input{figures/fig_sparse}
+
+\subsection{Continuous (gridless) formulations}
+The maximum-likelihood estimate for known $K$ is the non-linear least-squares problem
+\begin{equation}\label{eq:ml}
+  \min_{\theta,s}\|y-\Phi A(\theta)s\|_2^2\;\;\Longleftrightarrow\;\;
+  \max_{\theta}\ \|P_{\Phi A(\theta)}\,y\|_2^2,\qquad P_B=B(B^HB)^{-1}B^H,
+\end{equation}
+where the amplitudes are eliminated by least squares (variable projection). It is non-convex in $\theta$ and needs a good
+initial point. A convex continuous alternative is atomic-norm minimisation: with
+$\|z\|_{\mathcal A}=\inf\{\sum_k|c_k|:\,z=\sum_k c_k a(\theta_k)\}$,
+\begin{equation}
+  \min_z\ \|z\|_{\mathcal A}\quad\text{s.t.}\quad\|y-\Phi z\|_2\le\varepsilon .
+\end{equation}
+
+\subsection{Unknown \texorpdfstring{$K$}{K} and \texorpdfstring{$\sigma^2$}{sigma squared}}
+When $K$ is not given it must be selected. With nested models of $k=1,2,\dots$ atoms and residual energy $e_k$,
+a Gaussian likelihood with a profiled variance gives scores of the form
+\begin{equation}
+  \hat K=\arg\min_k\ \big[\,n\ln e_k+\mathrm{pen}(k)\,\big],\qquad n=2n_{\rm meas},
+\end{equation}
+where $\mathrm{pen}$ is the AIC/BIC-type penalty; alternatives are a discrepancy rule on $e_k$ (which needs $\sigma^2$)
+or a false-alarm threshold.
+
+\subsection{Downstream objectives}
+\textbf{Array, multi-target beam:} with estimated directions $C=[a(\hat\theta_1),\dots,a(\hat\theta_{\hat K})]$,
+\begin{equation}
+  \min_w\ w^HRw\ \ \text{s.t.}\ \ C^Hw=f\;\;\Rightarrow\;\; w=R^{-1}C\,(C^HR^{-1}C)^{-1}f ,
+\end{equation}
+which for $R=I$ is $w=C(C^HC)^{-1}f$. For one source with direction error $\delta u$ the array gain falls by about
+$(\pi M\delta u)^2/12$ for small errors.
+\textbf{RIS, phase alignment:} choose unit-modulus phases to maximise the received power,
+\begin{equation}
+  \max_{\phi}\ \Big|\sum_{n=1}^{N}e^{j\phi_n}c_n\Big|^2\ \ \Rightarrow\ \ \phi_n=-\angle c_n,\qquad
+  G=\frac{|\sum_n e^{j\phi_n}c_n|^2}{(\sum_n|c_n|)^2}\le1 ,
+\end{equation}
+applied with $\hat c=A(\hat\theta)\hat x$ in place of $c$. With $b$-bit phases the gain is further multiplied by about
+$\mathrm{sinc}^2(\pi/2^b)$ ($-0.91$\,dB for $b=2$).
+
+\subsection{What limits performance}
+\emph{Resolution:} sources closer than the Rayleigh limit ($\Delta u\approx 2/M$) are hard to separate at finite SNR; provable
+guarantees for convex methods are stated for separations of several Rayleigh lengths, whereas practical refinement
+resolves closer pairs (Sec.~\ref{sec:close}). \emph{Coherence:} $\mu=\max_{i\ne j}|\phi_i^H\phi_j|/(\|\phi_i\|\|\phi_j\|)$
+of the effective dictionary; noiseless exact recovery by OMP/BP is guaranteed for $K<\tfrac12(1+1/\mu)$, a pessimistic condition
+for fine grids, since neighbouring columns are always coherent. \emph{Number of measurements:} order $K\log(G/K)$ for
+incoherent $\Phi$; below it recovery fails even if $K$ is known (Sec.~\ref{sec:ris}). \emph{Bounds:} the Cram\'er--Rao bound
+limits the angle error; we did not compute it in the experiments.
+
+\input{figures/fig_rayleigh}
+
+\section{Classification of solutions}\label{sec:taxonomy}
+Solutions differ mainly in (a) whether they use sparsity, (b) how the angle axis is represented (grid, grid with a
+continuous correction, or continuous), and (c) what they need to be told ($K$, $\sigma^2$, tuning parameters).
+Table~\ref{tab:taxonomy} summarises the families; the text below it adds the cross-cutting aspects. Examples are named
+from general knowledge; only the cited works were checked in this project, and the last column is a qualitative
+summary, not a benchmark.
+\input{figures/fig_taxonomy}
+
+\begin{table}[t]\centering\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.12}
+\caption{Families of solutions to the DOA / sparse-direction problem.}\label{tab:taxonomy}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{7.2cm}>{\raggedright\arraybackslash}p{5.2cm}}
+\toprule
+Family & Idea and examples & Properties that matter here\\\midrule
+1. Classical, no sparsity & Beamforming spectrum, Capon/MVDR; MUSIC, ESPRIT; deterministic ML~\eqref{eq:ml} &
+  Covariance needs many snapshots; subspace methods need $K<M$ and fail for coherent arrivals unless smoothed; ML needs $K$ and a multi-dimensional search\\
+2. On-grid, convex & $\ell_1$/BPDN/LASSO, $\ell_1$-SVD for several snapshots~\cite{malioutov2005}; solvers ISTA/FISTA, ADMM &
+  One global optimum; $\lambda$ tied to $\sigma$; grid-mismatch floor; finer grid raises coherence\\
+3. On-grid, greedy & OMP, CoSaMP, subspace pursuit, IHT &
+  Fast; need $K$ or a residual threshold (hence $\sigma$); degrade with coherent dictionaries\\
+4. On-grid, iterative thresholding & IST/IHT, AMP, IMAT~\cite{marvasti2012unified} &
+  Only matrix--vector products; thresholds, schedule and iterations are tuning parameters\\
+5. On-grid, Bayesian / covariance fitting & Sparse Bayesian learning, SPICE-type methods &
+  Estimate powers and usually the noise level; heavier per iteration; often strong at low SNR\\
+6. Learned (unrolled) & LISTA, ISTA-Net, IHT-Net: thresholds and steps learned from data &
+  Fast inference; tied to the SNR and $K$ distribution seen in training\\
+7. Grid + continuous correction & First-order perturbation models, off-grid SBL~\cite{yang2013offgrid}; alternating angle learning, DL-IMAT~\cite{zamani2016dl}; detect-then-refine, NOMP~\cite{mamandipoor2016nomp}, this work &
+  Removes the grid floor at modest cost; refinement is local and needs a good initial support; $K$ and $\sigma$ enter through the stopping rule\\
+8. Gridless & Atomic-norm minimisation~\cite{tang2013offgrid}, Hankel/Toeplitz methods, Prony/matrix pencil &
+  No grid, but rely on array structure (ULA, or sparse arrays with a filled difference coarray); often an SDP; the regularisation needs $\sigma$ or $K$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Measurement design (compressive case).}
+When $\Phi$ can be chosen (RIS phase patterns, hybrid combiners), it is designed for low coherence of $\Phi\Psi$, with random
+unit-modulus patterns as the default and optimised or hierarchical codebooks as alternatives. We use random patterns only.
+Sparse arrays (nested, coprime) pursue the same goal by geometry.
+
+\paragraph{Model order and noise level.}
+Independent of the family, $K$ and $\sigma^2$ can be handled by (i) giving them to the algorithm, (ii) a stopping rule based
+on an estimated noise level (discrepancy principle, CFAR as in NOMP), (iii) an information criterion on the residual
+(AIC/BIC and variants), or (iv) algorithms that estimate $\sigma^2$ internally (Bayesian and covariance-fitting methods).
+For large model spaces the extended BIC~\cite{chen2008ebic} adds a search penalty, and for small samples the corrected
+AIC~\cite{hurvich1989aicc} a size penalty; our rule V2 combines both (Sec.~\ref{sec:method}).
+
+\paragraph{Using the estimate downstream.}
+Estimated directions feed constrained beamformers or interference-covariance reconstruction~\cite{gu2014sparsecov,gu2012covrec}
+and, for a RIS, the single-user phase alignment of~\cite{wu2019irs}.
+
+\subsection{Position of this work}\label{sec:related}
+Our pipeline belongs to family 7, with family 3 (OMP) and family 4 (IMAT) as candidate generators and an
+information-criterion model-order rule. Refinement of \emph{all} atoms with a noise-based stopping rule is
+NOMP~\cite{mamandipoor2016nomp}; IMAT with an angle update by steepest descent is~\cite{zamani2016dl}; the criteria are classical.
+We did not compare against families 5 and 8 (SBL, ANM) and did not perform a systematic literature review; see the
+repository worklog for what was searched. The evaluation, including the negative result for IMAT, is the contribution.
+
+\section{Method}\label{sec:method}
+\paragraph{Candidates.}
+For $k=1,\dots,k_{\max}$ ($k_{\max}=K+5$ in the experiments, which uses $K$ only to size the list)
+a candidate set of $k$ grid angles is produced by one of two generators.
+\emph{IMAT-seq:} one run of IMAT (85 iterations, threshold $\tau_i=\tau_0e^{-0.05\,i}$, step $1/\|A\|_2^2$,
+$\tau_0$ the largest first-step magnitude); the $k$ strongest local maxima of $|s|$ form the $k$-th model.
+\emph{OMP-seq:} the next atom is the grid atom most correlated with the residual of the current refined model.
+
+\input{figures/fig_pipeline}
+
+\paragraph{Refinement.}
+Each candidate set is refined by minimising the variable-projection cost
+$f(\theta)=\|P^\perp_{\Phi A(\theta)}y\|^2$ with Gauss--Newton: with $D_k=(\partial a_k/\partial\theta_k)x_k$ and
+$r=P^\perp y$, the step solves $(\mathrm{Re}(D^HP^\perp D)+\rho I)\,\Delta\theta=\mathrm{Re}(D^Hr)$
+(ridge $\rho$ relative to the trace, step clipped to the grid spacing, up to five backtracking halvings).
+The result is the residual energy $e_k$ of the refined $k$-atom model.
+
+\paragraph{Order selection.}
+With $n=2n_{\rm meas}$ real observations, $p=3k+1$ and $G$ grid points,
+\begin{align}
+  \mathrm{V2}(k)&=n\ln e_k+\frac{n(n+p)}{n-p-2}+2\gamma\ln\binom{G}{k},\qquad
+  \Khat=\argmin_k \mathrm{V2}(k),
+\end{align}
+(infinite where $n-p-2\le0$). The second term is the corrected-AIC penalty, the third the extended-BIC
+search penalty ($\gamma=1.5$ unless stated). The reference rule that \emph{is} given $\sigma^2$ takes the first $k$
+with $e_k\le\sigma^2(d+2.5\sqrt d)$, $d=\max(n_{\rm meas}-1.5k,1)$. The ``K known'' reference takes $k=K$.
+
+\paragraph{Cost.} Refinement of a $K=3$ model takes about four Gauss--Newton iterations, $0.3$\,ms
+(Table~\ref{tab:refine}); IMAT uses about $85$ iterations with two matrix--vector products, OMP about $K$ iterations with one.
+
+\section{Experimental protocol}
+Single snapshot, white Gaussian noise, unit-modulus sources with random phase, fixed seeds; SNR is $K/\sigma^2$ for the array and $KN/\sigma^2$ per measurement for the RIS; grid step $2^\circ$ ($G=90$ unless stated) for the array and $1^\circ$ ($G=180$) for the RIS; $150$--$300$ runs per cell for the array and
+$60$ for the RIS, so differences below about five points are within sampling noise. Success means $\Khat=K$ and every
+refined angle within a stated tolerance (4$^\circ$, or half the pair separation for close pairs, or 1$^\circ$ for RIS).
+Targets in the RIS experiments are redrawn every trial with at least $8^\circ$ separation; one random phase pattern
+($T$ rows) is fixed per experiment. Code, seeds, and the stored output of every table are in the repository
+(Appendix~\ref{app:repro}).
+
+\section{Results}
+\subsection{Refinement solvers}
+\begin{table}[t]\centering\small
+\caption{Angle RMSE (deg) on runs with the correct support, $M=25$, $K=3$ (E02).}\label{tab:refine}
+\begin{tabular}{lcccccc}\toprule
+SNR & on-grid IMAT & DL-IMAT$\times$20 & diag.\ pseudo-Newton & GN & LM & BFGS\\\midrule
+10\,dB & 0.817 & 0.489 & 0.472 & 0.476 & 0.476 & 0.476\\
+20\,dB & 0.721 & 0.252 & 0.164 & 0.159 & 0.159 & 0.159\\\midrule
+time at 20\,dB (ms) & 0 & 20.5 & 0.87 & 0.32 & 0.43 & 1.64\\
+iterations & -- & -- & 20 & 4.1 & 4.1 & 7.4\\\bottomrule
+\end{tabular}
+\end{table}
+Refinement removes the grid floor ($0.72^\circ\to0.16^\circ$ at 20\,dB). Gauss--Newton, LM and BFGS converge to the same
+minimum; Gauss--Newton is the cheapest. The diagonal (pseudo-Newton) update is as accurate here, where targets are far
+apart, but needs about five times the iterations; close pairs were not tested with it.
+
+\subsection{Model-order rules without \texorpdfstring{$K$}{K} and \texorpdfstring{$\sigma$}{sigma}}\label{sec:order-results}
+\begin{table}[t]\centering\small
+\caption{Success (\%) at 10\,dB, IMAT / OMP (E07). Config.\ F is held out (new seed, not used to choose V2).
+ $\gamma=1$.}\label{tab:order}
+\begin{tabular}{lccccc}\toprule
+Config. & $\sigma$ known & BIC & EBIC & V1 & V2\\\midrule
+A: $M{=}25$, $K{=}3$ & 98/99 & 52/44 & 91/92 & 98/99 & 92/92\\
+B: $M{=}16$, $K{=}3$ & 83/96 & 14/2 & 64/64 & 80/92 & 83/96\\
+C: $M{=}32$, $K{=}5$ & 99/99 & 56/42 & 92/92 & 99/98 & 93/92\\
+D: $M{=}25$, coarse grid & 99/99 & 65/44 & 92/88 & 97/97 & 90/86\\
+E: $M{=}25$, $8^\circ$ pair & 98/98 & 60/38 & 96/94 & 100/100 & 94/92\\
+F: $M{=}20$, $K{=}4$ (held out) & 98/98 & 35/12 & 87/80 & 96/95 & 98/98\\\bottomrule
+\end{tabular}
+\end{table}
+Plain BIC over-estimates $K$ (mean $\Khat$ above $4$): each atom is the best of $G$ grid points, and the extended BIC
+penalty (EBIC) corrects this. EBIC fails for the short array ($M=16$), where the small-sample term matters.
+V1 (variance divided by the degrees of freedom) is excellent at 10--15\,dB but under-detects at 5\,dB (mean $\Khat$
+$1.8$--$2.7$ in B, C, F). V2 never under-detects badly and matches the $\sigma$-known rule in B and F; it is $4$--$9$
+points lower in A, C, D, E (up to $13$ for OMP in D). V2 was chosen on A--E; only F is out of sample.
+
+\subsection{Close targets}\label{sec:close}
+\begin{table}[t]\centering\small
+\caption{Success (\%) at 15\,dB, IMAT / OMP, pair separation varied (E08). Tolerance $\min(4,\text{sep}/2)^\circ$, V2 with $\gamma=1$.}\label{tab:close}
+\begin{tabular}{lccc}\toprule
+Separation & $K$ known & $\sigma$ known & V2\\\midrule
+$8^\circ$ & 100/100 & 98/98 & 93/89\\
+$6^\circ$ (Rayleigh) & 100/100 & 98/98 & 98/90\\
+$5^\circ$ & 100/100 & 98/98 & 96/90\\
+$4^\circ$ & 98/98 & 96/96 & 94/88\\
+$3^\circ$ & 94/88 & 83/81 & 86/77\\\bottomrule
+\end{tabular}
+\end{table}
+With $K$ known, the refined pipeline separates a pair at half the Rayleigh limit in $94\%$ (IMAT) and $88\%$ (OMP)
+of the runs at 15\,dB; at 10\,dB the $3^\circ$ pair gives $76/68\%$ and the $4^\circ$ pair $88/87\%$ ($K$ known).
+
+\input{figures/fig_close}
+
+\subsection{IMAT versus OMP as candidate generator}\label{sec:imat}
+With $\gamma=1$, IMAT-seq beat OMP-seq by $4$--$9$ points in several close-pair cells under V2 (Table~\ref{tab:close}).
+We tested two explanations. (a) IMAT's candidate list is shorter: false, it produced the maximum of $12$ candidates
+in every run, and capping both lists at 4, 6, 8, or 12 changed no cell. (b) A calibration difference: OMP admits
+slightly more spurious atoms (mean $\Khat$ $3.04$--$3.08$ against $2.99$--$3.02$). Sweeping $\gamma$ separately supports (b).
+\begin{table}[t]\centering\small
+\caption{Success (\%) at 10\,dB, IMAT / OMP, $\gamma$ swept (E10). ``Best'' is chosen on the same data and is
+optimistic for both.}\label{tab:gamma}
+\begin{tabular}{lccc}\toprule
+Config. & $\gamma=1$ & $\gamma=1.5$ & best $\gamma$\\\midrule
+far targets & 94/94 & 96/98 & 98/100\\
+pair $6^\circ$ & 96/92 & 98/96 & 99/99\\
+pair $4^\circ$ & 84/82 & 84/83 & 84/84\\
+pair $3^\circ$ & 64/62 & 63/63 & 64/63\\\bottomrule
+\end{tabular}
+\end{table}
+With a calibrated $\gamma$ the two generators are within $3$ points in every cell. A single best $\gamma$ does not
+exist: $\gamma=3$ merges close pairs ($\Khat$ $2.6$--$2.8$), so $\gamma=1.5$ is a compromise.
+
+\subsection{Compressive RIS}\label{sec:ris}
+\begin{table}[t]\centering\small
+\caption{Compressive RIS, $N=64$, success (\%), IMAT / OMP, V2 with $\gamma=1.5$ (E11); last column: $K$ known, 15\,dB.}\label{tab:ris}
+\begin{tabular}{rrcccc}\toprule
+$T$ & $K$ & $T/K$ & V2, 10\,dB & V2, 15\,dB & $K$ known, 15\,dB\\\midrule
+48 & 4 & 12.0 & 98/95 & 97/92 & 100/100\\
+48 & 7 & 6.9 & 93/92 & 97/93 & 100/100\\
+48 & 10 & 4.8 & 47/63 & 80/87 & 80/88\\
+32 & 4 & 8.0 & 100/100 & 100/93 & 100/98\\
+32 & 7 & 4.6 & 50/67 & 68/77 & 68/87\\
+32 & 10 & 3.2 & 2/0 & 10/22 & 10/23\\
+24 & 4 & 6.0 & 85/90 & 90/90 & 90/93\\
+24 & 7 & 3.4 & 3/2 & 17/42 & 17/42\\
+24 & 10 & 2.4 & 0/0 & 0/0 & 3/0\\\bottomrule
+\end{tabular}
+\end{table}
+The pipeline works for $T/K\gtrsim 6$ ($85$--$100\%$) and degrades below about $5$. The failures are mostly an
+identifiability limit rather than an order-selection problem: V2 tracks the $K$-known success. OMP is as good as or better
+than IMAT, and its candidate generation is about $3.4\times$ cheaper ($0.33$--$0.56$\,ms against $1.13$--$1.88$\,ms for
+$K=7$, no refinement, this machine).
+\input{figures/fig_ris}
+
+\begin{table}[t]\centering\small
+\caption{IMAT tuning, $K$ known, success (\%), 60 runs (E12).}\label{tab:tune}
+\begin{tabular}{lccc}\toprule
+Cell $(T,K,\mathrm{SNR})$ & OMP & IMAT, 85 it., $\alpha=0.05$ & IMAT, 400 it., $\alpha=0.01$\\\midrule
+$(48,10,10\,\text{dB})$ & 80 & 53 & 80\\
+$(48,10,15\,\text{dB})$ & 87 & 75 & 95\\
+$(32,7,15\,\text{dB})$ & 93 & 67 & 82\\\bottomrule
+\end{tabular}
+\end{table}
+The weakness of IMAT in this regime is largely under-convergence of the default schedule: with $400$ iterations it
+reaches OMP's level in two of three hard cells and stays below it in the third (standard error about $5$ points),
+at an even higher cost.
+
+\subsection{Beamforming level}\label{sec:bf}
+For the RIS we reconstruct $\hat c=A(\hat\theta)\hat x$ ($\hat x$ by least squares on the $T$ measurements) and set
+$\phi_n=-\angle\hat c_n$; the gain is $G=|\sum_n e^{j\phi_n}c_n|^2/(\sum_n|c_n|)^2$ ($1$ is perfect alignment).
+\begin{table}[t]\centering\small
+\caption{RIS phase alignment, mean gain relative to ideal, 15\,dB, 60 runs (E13); V2, $\gamma=1.5$.}\label{tab:bf}
+\begin{tabular}{rrcccccc}\toprule
+$T$ & $K$ & random & genie $\theta$ & IMAT & OMP & IMAT, snap 1$^\circ$ & IMAT, 2-bit\\\midrule
+48 & 4 & 1.9\% & 99.8\% & 99.6\% & 99.6\% & 94.2\% & 81.6\%\\
+48 & 7 & 2.0\% & 99.5\% & 99.2\% & 99.1\% & 93.6\% & 80.8\%\\
+48 & 10 & 2.0\% & 99.2\% & 98.1\% & 98.3\% & 92.7\% & 80.7\%\\
+32 & 7 & 1.9\% & 99.3\% & 94.8\% & 98.6\% & 88.8\% & 76.7\%\\\bottomrule
+\end{tabular}
+\end{table}
+Knowing the channel matters far more than the details: random phases give about $2\%$ ($-17$\,dB). With the pipeline,
+the median loss is $0.01$--$0.07$\,dB. Two-bit phase quantisation costs about $0.9$\,dB in every row (including the genie),
+more than the estimation loss, and off-grid refinement is worth $0.2$--$0.3$\,dB over snapping to a $1^\circ$ grid.
+For $T=32$, $K=7$ (angle success $68$--$77\%$) OMP is better ($98.6\%$ against $94.8\%$). For the full array
+($M=25$) an LCMV multi-target beam built from the estimated angles loses under $0.2$\,dB in the worst-target $10$th percentile for
+well-separated targets; the close-pair case of that experiment is not a valid loss measure (true angles on the grid,
+ill-conditioned reference), and the compressive regime below $T/K\approx5$ was not evaluated at beamforming level.
+
+\section{Discussion and limitations}
+\begin{itemize}
+  \item \textbf{Novelty.} Refinement of all atoms with a noise-based stopping rule is NOMP~\cite{mamandipoor2016nomp};
+        IMAT with angle updates is~\cite{zamani2016dl}; the criteria are classical. We did not compare against NOMP
+        or SBL/ANM implementations, so we make no claim about being better than them.
+  \item \textbf{Selection on test data.} $\gamma$ and V2 were chosen after looking at configurations A--E; F and the RIS
+        runs are the only out-of-sample checks, and $\gamma$ was not re-tuned for the RIS. The ``best $\gamma$'' column is optimistic.
+  \item \textbf{Scope.} Half-wavelength ULA, one snapshot, equal-power sources, white noise, continuous RIS phases,
+        one random phase pattern, one seed per experiment; RIS targets $\ge8^\circ$ apart; no CRB comparison.
+  \item \textbf{Beamforming.} Single user; pipeline overhead (the $T$ measurement slots) was not weighed against gain.
+  \item \textbf{IMAT.} The negative result concerns IMAT as a candidate generator with this schedule and these
+        scenarios; very low SNR, large $K$, and missing-data settings were not tested.
+\end{itemize}
+
+\section{Conclusion}
+Without knowing $K$ or $\sigma$, a candidate--refine--select pipeline detects and localises sparse targets at
+$10$--$15$\,dB in $83$--$98\%$ of the array runs and, in the compressive RIS, down to about $T/K\approx6$.
+Off-grid refinement and a search-space-aware order rule are the ingredients that matter; the choice between IMAT and
+OMP does not, and OMP is cheaper. For RIS phase alignment, channel knowledge dominates and the estimation precision
+beyond that is second-order compared with phase quantisation.
+
+\appendix
+\section{Reproducibility}\label{app:repro}
+The repository contains the library (\texttt{sparse\_doa/}), one script per experiment (\texttt{experiments/e07}--\texttt{e13}
+and the exploratory \texttt{legacy\_exploratory/} scripts E01--E06), the stored outputs (\texttt{results/}), tests, and
+\texttt{docs/WORKLOG.md} (decisions and corrections). Table sources: Table~\ref{tab:refine} \texttt{legacy\_refine\_compare.txt};
+\ref{tab:order} \texttt{e07\_*.txt}; \ref{tab:close} \texttt{e08\_close\_targets.txt};
+\ref{tab:gamma} \texttt{e10\_gamma\_sweep.txt}; \ref{tab:ris} \texttt{e11\_ris\_compressive\_T*.txt};
+\ref{tab:tune} \texttt{e12\_imat\_tuning.txt}; \ref{tab:bf} \texttt{e13\_beamforming\_eval.txt}.
+All experiments run in about ten minutes with Python~3.12, NumPy and SciPy.
+
+\bibliographystyle{unsrt}
+\bibliography{references}
+\end{document}

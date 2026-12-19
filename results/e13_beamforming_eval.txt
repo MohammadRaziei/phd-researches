@@ -1,0 +1,76 @@
+
+--- RIS phase alignment: T=48, K=4, SNR=15 dB (60 runs) ---
+                           mean G  median dB   p10 dB
+genie angles                99.8%      -0.01    -0.02
+genie, 2-bit                81.7%      -0.89    -1.02
+IMAT V2                     99.6%      -0.01    -0.03
+IMAT V2, 2-bit              81.6%      -0.89    -1.02
+IMAT V2, snap-to-grid       94.2%      -0.22    -0.49
+OMP V2                      99.6%      -0.01    -0.03
+OMP V2, 2-bit               81.6%      -0.89    -1.02
+random phase                 1.9%     -17.13   -17.29
+
+--- RIS phase alignment: T=48, K=7, SNR=15 dB (60 runs) ---
+                           mean G  median dB   p10 dB
+genie angles                99.5%      -0.02    -0.04
+genie, 2-bit                81.1%      -0.91    -1.07
+IMAT V2                     99.2%      -0.03    -0.05
+IMAT V2, 2-bit              80.8%      -0.92    -1.07
+IMAT V2, snap-to-grid       93.6%      -0.29    -0.40
+OMP V2                      99.1%      -0.03    -0.06
+OMP V2, 2-bit               80.7%      -0.92    -1.07
+random phase                 2.0%     -17.08   -17.24
+
+--- RIS phase alignment: T=48, K=10, SNR=15 dB (60 runs) ---
+                           mean G  median dB   p10 dB
+genie angles                99.2%      -0.03    -0.05
+genie, 2-bit                81.4%      -0.90    -1.03
+IMAT V2                     98.1%      -0.07    -0.11
+IMAT V2, 2-bit              80.7%      -0.94    -1.07
+IMAT V2, snap-to-grid       92.7%      -0.32    -0.50
+OMP V2                      98.3%      -0.07    -0.11
+OMP V2, 2-bit               80.8%      -0.94    -1.07
+random phase                 2.0%     -17.06   -17.25
+
+--- RIS phase alignment: T=32, K=7, SNR=15 dB (60 runs) ---
+                           mean G  median dB   p10 dB
+genie angles                99.3%      -0.03    -0.05
+genie, 2-bit                80.3%      -0.96    -1.09
+IMAT V2                     94.8%      -0.07    -0.28
+IMAT V2, 2-bit              76.7%      -1.02    -1.36
+IMAT V2, snap-to-grid       88.8%      -0.34    -0.87
+OMP V2                      98.6%      -0.05    -0.09
+OMP V2, 2-bit               79.8%      -0.97    -1.15
+random phase                 1.9%     -17.11   -17.34
+
+--- array LCMV, far targets, SNR=10 dB (100 runs) ---
+                      mean ratio  median dB  p10 worst-target dB
+genie angles              100.0%       0.00                 0.00
+IMAT V2                    98.8%      -0.02                -0.17
+IMAT V2, on-grid           98.2%      -0.01                -0.22
+OMP V2                     99.1%      -0.02                -0.17
+OMP V2, on-grid            98.4%      -0.01                -0.22
+
+--- array LCMV, far targets, SNR=15 dB (100 runs) ---
+                      mean ratio  median dB  p10 worst-target dB
+genie angles              100.0%       0.00                 0.00
+IMAT V2                    99.6%      -0.00                -0.07
+IMAT V2, on-grid           98.8%      -0.01                -0.22
+OMP V2                     99.6%      -0.00                -0.07
+OMP V2, on-grid            98.8%      -0.01                -0.22
+
+--- array LCMV, pair 4 deg, SNR=10 dB (100 runs) ---
+                      mean ratio  median dB  p10 worst-target dB
+genie angles              100.0%       0.00                 0.00
+IMAT V2                   106.8%       0.02                -2.00
+IMAT V2, on-grid          108.4%      -0.03                -1.15
+OMP V2                    106.8%       0.02                -2.00
+OMP V2, on-grid           108.4%      -0.03                -1.15
+
+--- array LCMV, pair 4 deg, SNR=15 dB (100 runs) ---
+                      mean ratio  median dB  p10 worst-target dB
+genie angles              100.0%       0.00                 0.00
+IMAT V2                    99.6%      -0.00                -1.36
+IMAT V2, on-grid          100.1%      -0.03                -0.14
+OMP V2                    100.0%      -0.00                -1.36
+OMP V2, on-grid           100.5%      -0.03                -0.14

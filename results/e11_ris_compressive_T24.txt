@@ -1,0 +1,15 @@
+N=64, T=24 (T/N=0.38), G=180, gamma=1.5; cells: success% | V2 also shows mean K_hat
+  K  SNR gen    K known  sigma known   V2 (no K,sigma)  RMSE_ok
+  4   10 IMAT        85           85         85 ( 4.0)    0.182
+  4   10 OMP         95           95         90 ( 4.1)    0.178
+  4   15 IMAT        90           90         90 ( 4.0)    0.076
+  4   15 OMP         93           93         90 ( 4.0)    0.080
+  7   10 IMAT        13            8          3 ( 1.4)    0.148
+  7   10 OMP         22           13          2 ( 1.3)    0.386
+  7   15 IMAT        17           17         17 ( 2.9)    0.165
+  7   15 OMP         42           42         42 ( 4.1)    0.160
+ 10   10 IMAT         0            0          0 ( 1.1)      nan
+ 10   10 OMP          0            0          0 ( 1.1)      nan
+ 10   15 IMAT         3            3          0 ( 1.0)      nan
+ 10   15 OMP          0            0          0 ( 1.1)      nan
+candidate generation only (no GN), K=7: IMAT 1.13 ms  vs  OMP(9 it) 0.33 ms

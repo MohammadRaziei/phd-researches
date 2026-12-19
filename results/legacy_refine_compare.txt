@@ -1,0 +1,33 @@
+RMSE over runs whose support is correct (all K peaks within 4 deg), deg; refine time ms; avg iterations
+
+SNR 5 dB  | support ok: 77%
+  IMAT(grid)   RMSE  1.074  med  0.500     0.00 ms         
+  DL-IMAT x20  RMSE  9.640  med  0.404    19.53 ms         
+  diag-PN      RMSE  1.009  med  0.372     0.84 ms   20.0 it
+  GN           RMSE  1.021  med  0.388     0.42 ms    6.3 it
+  LM           RMSE  1.021  med  0.388     0.60 ms    6.2 it
+  BFGS         RMSE  1.021  med  0.388     1.93 ms    7.5 it
+
+SNR 10 dB  | support ok: 99%
+  IMAT(grid)   RMSE  0.817  med  0.500     0.00 ms         
+  DL-IMAT x20  RMSE  0.489  med  0.190    20.40 ms         
+  diag-PN      RMSE  0.472  med  0.186     0.85 ms   20.0 it
+  GN           RMSE  0.476  med  0.202     0.36 ms    5.2 it
+  LM           RMSE  0.476  med  0.202     0.52 ms    5.3 it
+  BFGS         RMSE  0.476  med  0.202     1.81 ms    7.4 it
+
+SNR 15 dB  | support ok: 100%
+  IMAT(grid)   RMSE  0.795  med  0.500     0.00 ms         
+  DL-IMAT x20  RMSE  0.310  med  0.121    19.35 ms         
+  diag-PN      RMSE  0.286  med  0.123     0.82 ms   20.0 it
+  GN           RMSE  0.287  med  0.130     0.31 ms    4.5 it
+  LM           RMSE  0.287  med  0.130     0.45 ms    4.5 it
+  BFGS         RMSE  0.287  med  0.130     1.64 ms    7.6 it
+
+SNR 20 dB  | support ok: 100%
+  IMAT(grid)   RMSE  0.721  med  0.500     0.00 ms         
+  DL-IMAT x20  RMSE  0.252  med  0.073    20.47 ms         
+  diag-PN      RMSE  0.164  med  0.070     0.87 ms   20.0 it
+  GN           RMSE  0.159  med  0.070     0.32 ms    4.1 it
+  LM           RMSE  0.159  med  0.070     0.43 ms    4.1 it
+  BFGS         RMSE  0.159  med  0.070     1.64 ms    7.4 it

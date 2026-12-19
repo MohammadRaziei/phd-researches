@@ -1,0 +1,2 @@
+numpy>=1.26
+scipy>=1.11      # only needed by experiments/legacy_exploratory/refine_compare.py (BFGS)

@@ -1,0 +1,27 @@
+\begin{figure}[t]\centering
+\begin{tikzpicture}[font=\scriptsize, >=Stealth,
+  top/.style={draw, rounded corners, fill=gray!12, align=center, inner sep=4pt, font=\footnotesize},
+  mid/.style={draw, rounded corners, fill=blue!8, align=center, inner sep=3pt, text width=3.3cm},
+  leaf/.style={draw, rounded corners=1pt, align=left, inner sep=3pt, text width=3.3cm},
+  ours/.style={draw=red!70!black, very thick, fill=red!6, rounded corners=1pt, align=left, inner sep=3pt, text width=3.3cm},
+  bar/.style={draw, dashed, rounded corners, align=center, inner sep=3pt, fill=gray!5, text width=14.6cm}]
+  \node[top] (root) at (0,0) {estimate $K$, $\theta$, $s$ from $y=\Phi A(\theta)s+n$};
+  \node[mid, fill=gray!10] (cl) at (-5.6,-1.5) {no sparsity\\(classical)};
+  \node[mid] (sp) at (2.9,-1.5) {sparsity-based\\(angle axis represented as\dots)};
+  \draw[->] (root.south) -- ++(0,-0.35) -| (cl.north);
+  \draw[->] (root.south) -- ++(0,-0.35) -| (sp.north);
+  \node[mid] (on) at (-1.1,-3.1) {\textbf{on-grid}\\fixed dictionary};
+  \node[mid] (oc) at (2.9,-3.1) {\textbf{grid + continuous}\\\textbf{correction}};
+  \node[mid] (gl) at (6.9,-3.1) {\textbf{gridless}\\continuous angle};
+  \draw[->] (sp.south) -- ++(0,-0.3) -| (on.north);
+  \draw[->] (sp.south) -- (oc.north);
+  \draw[->] (sp.south) -- ++(0,-0.3) -| (gl.north);
+  \node[leaf, fill=gray!5, anchor=north] at (-5.6,-2.2) {Bartlett, Capon/MVDR\\MUSIC, ESPRIT\\deterministic ML};
+  \node[leaf, anchor=north] at (-1.1,-3.8) {convex: $\ell_1$, LASSO\\greedy: OMP, CoSaMP\\thresholding: IHT, \textbf{IMAT}\\Bayesian: SBL, SPICE\\learned: LISTA, ISTA-Net};
+  \node[ours, anchor=north] at (2.9,-3.8) {off-grid SBL\\DL-IMAT\\NOMP\\\textbf{this work}: IMAT/OMP\\+ Gauss--Newton + order rule};
+  \node[leaf, anchor=north] at (6.9,-3.8) {atomic norm (ANM)\\Hankel / Toeplitz\\Prony, matrix pencil};
+  \node[bar] at (0.65,-6.0) {cross-cutting: model order and noise level (AIC/BIC/EBIC, discrepancy, CFAR, internal $\sigma$ estimate)\quad$\cdot$\quad measurement design ($\Phi$, sparse arrays)};
+\end{tikzpicture}
+\caption{Families of solutions, organised by how the angle axis is represented. The families are detailed in Table~\ref{tab:taxonomy};
+the red box marks the family of this work.}\label{fig:taxonomy}
+\end{figure}

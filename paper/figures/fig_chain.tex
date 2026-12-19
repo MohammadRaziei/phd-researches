@@ -1,0 +1,16 @@
+\begin{figure}[t]\centering
+\begin{tikzpicture}[>=Stealth, font=\footnotesize, node distance=0.9cm,
+  box/.style={draw, rounded corners, align=center, minimum height=1.0cm, inner sep=4pt, fill=gray!8},
+  note/.style={font=\scriptsize, align=center, text=red!60!black}]
+  \node[box] (y) {measurements\\$y$};
+  \node[box, right=of y, fill=blue!8] (est) {estimate\\$\hat K,\ \hat\theta,\ \hat x$};
+  \node[box, right=of est] (bf) {beamformer\\(LCMV, MVDR,\\ RIS phases)};
+  \node[box, right=of bf] (g) {gain /\\SINR};
+  \draw[->] (y) -- (est); \draw[->] (est) -- (bf); \draw[->] (bf) -- (g);
+  \node[note, above=0.55cm of est] (n1) {(i) grid mismatch\\(ii) $K$ and $\sigma$ unknown};
+  \draw[->, red!60!black, thin] (n1) -- (est);
+  \node[note, above=0.55cm of g] (n2) {(iii) judge the estimate\\by what it enables};
+  \draw[->, red!60!black, thin] (n2) -- (g);
+\end{tikzpicture}
+\caption{Where the estimate sits and the three practical difficulties studied here.}\label{fig:chain}
+\end{figure}

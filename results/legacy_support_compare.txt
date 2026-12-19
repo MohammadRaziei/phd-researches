@@ -1,0 +1,28 @@
+success = support ok (all K within 4 deg) | RMSE_ok = RMSE on successful runs | RMSE_all = all runs, 20 deg penalty if fewer than K peaks
+
+ SNR method    success%  RMSE_ok  RMSE_all  median
+   0 IMAT            30    1.368    26.602   3.350
+   0 OMP             65    1.358    14.396   0.800
+   0 IMAT+GN         30    1.387    26.693   3.962
+   0 OMP+GN          65    1.374    14.508   0.862
+
+   5 IMAT            75    1.063    16.226   0.500
+   5 OMP             96    1.091     1.226   0.500
+   5 IMAT+GN         75    0.966    16.265   0.502
+   5 OMP+GN          96    0.974     1.074   0.406
+
+  10 IMAT            99    0.898     1.106   0.500
+  10 OMP            100    0.738     0.757   0.500
+  10 IMAT+GN         99    0.564     0.839   0.211
+  10 OMP+GN         100    0.565     0.570   0.211
+
+  15 IMAT           100    0.784     0.784   0.500
+  15 OMP            100    0.650     0.650   0.500
+  15 IMAT+GN        100    0.309     0.309   0.118
+  15 OMP+GN         100    0.309     0.309   0.118
+
+  20 IMAT           100    0.751     0.751   0.500
+  20 OMP            100    0.634     0.634   0.500
+  20 IMAT+GN        100    0.167     0.167   0.072
+  20 OMP+GN         100    0.167     0.167   0.072
+
