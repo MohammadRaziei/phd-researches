@@ -78,7 +78,7 @@ Sparse recovery, missing samples, iterative thresholding, IMAT, conjugate gradie
 %=====================================================================
 A bandlimited or otherwise sparse signal that has lost a random part of its samples can be recovered by iterating a data step and a hard threshold. IMAT \cite{marvasti-2012-unified-approach} is the best known member of this family for missing samples. Its threshold starts at a fraction of the largest correlation and decays exponentially with the iteration counter, so that large coefficients enter first and small ones later. Three choices decide whether it works: the decay rate, which must be slow enough that no coefficient outside the support enters before the true ones are in, the stopping tolerance, and the starting value. The right decay rate depends on the sparsity and on the noise level, which is exactly what one does not know in practice. Other methods address the choice of thresholds in other families of algorithms, among them approximate message passing \cite{mousavi-2013-parameterless}, stagewise orthogonal matching pursuit \cite{donoho-2012-stagewise-omp}, residual-ratio thresholding \cite{kallummil-2019-generalized-rrt} and adaptive iterative soft thresholding based on the median absolute deviation \cite{feng-2025-adaptive-ista-mad}; a null-space-projection variant of IMAT uses an adaptive threshold as well \cite{esmaeili-2018-null-space-projection}.
 
-\paragraph*{Contributions.}
+\paragraph*{Contributions}
 \begin{enumerate}
   \item \textbf{A residual-scaled threshold} (\cref{sec:core}). The threshold of step $i$ is $\tau_i=\lambda\kappa_\nu\norm{\bm r_{i-1}}$. The constant $\kappa_\nu$ is derived from the sampling model, so the threshold follows the size of the current error and not the counter. Conjugate gradients on the current support and a stopping rule on the relative change of the coefficients complete the iteration, which we call \RescueC.
   \item \textbf{An analysis} of \RescueC (\cref{sec:analysis}): a stationary point cannot miss only a few coefficients, the zero vector is stationary exactly for $\nu\ge\nu_0(\bm y)$, and a Bernstein bound shows how large $\nu$ must be to avoid false inclusions in one step.
@@ -86,7 +86,7 @@ A bandlimited or otherwise sparse signal that has lost a random part of its samp
   \item \textbf{An evaluation} (\cref{sec:exp}) against IMAT, NIHT, HTP and restarted CGIHT on nine scenarios, in success rate, transform pairs and wall-clock time, including an ablation of every component and the scaling with the signal length.
 \end{enumerate}
 
-\paragraph*{The three algorithms.} \Cref{tab:variants} lists what each variant contains. \RescueC and \RescueOneP are reduced forms of \Rescue; we evaluate all three because they show what each step contributes.
+\paragraph*{The three algorithms} \Cref{tab:variants} lists what each variant contains. \RescueC and \RescueOneP are reduced forms of \Rescue; we evaluate all three because they show what each step contributes.
 
 \begin{table}[!t]
 \centering\small
@@ -102,7 +102,7 @@ second pass with $\beta^\ast(\rho)$ (\cref{sec:second}) & & & \checkmark \\
 \end{tabular}
 \end{table}
 
-\paragraph*{Notation.} Vectors are bold, $\norm{\cdot}$ is the Euclidean norm, $\supp\bm c$ the set of nonzero entries, $\Hs_\tau$ the hard threshold ($\Hs_\tau(u)=u$ if $|u|>\tau$, else $0$), and $\bm A_S$ the columns of $\bm A$ in $S$. The signals are real.
+\paragraph*{Notation} Vectors are bold, $\norm{\cdot}$ is the Euclidean norm, $\supp\bm c$ the set of nonzero entries, $\Hs_\tau$ the hard threshold ($\Hs_\tau(u)=u$ if $|u|>\tau$, else $0$), and $\bm A_S$ the columns of $\bm A$ in $S$. The signals are real.
 
 %=====================================================================
 \section{Problem Statement and IMAT}\label{sec:imat}
@@ -144,7 +144,7 @@ Let the support be constant, $\supp\bm c_i=S$ for all $i$ in a range, and let $\
 With $\bm e_i=\bm c_{i,S}-\bm F_S^{-1}\bm b_S$ we get $\bm e_i=(\bm I-\lambda\bm F_S)\bm e_{i-1}$. The matrix $\bm I-\lambda\bm F_S$ is symmetric with eigenvalues $1-\lambda\lambda_k(\bm F_S)$, so $\bm e_i\to\bm 0$ for every $\bm e_0$ iff all $|1-\lambda\lambda_k|<1$, i.e.\ $0<\lambda<2/\lambda_{\max}$; the contraction factor is the largest of these moduli.
 \end{proof}
 
-\paragraph*{What IMAT leaves open.} \Cref{lem:linear} describes the iteration between two changes of the support. IMAT changes its support at every step in which $\tau_i$ crosses a coefficient, and the schedule $\tau_i$ is a function of the counter alone; we know of no convergence statement for the full iteration, and we make none. In practice three things have to be chosen: (i) $\alpha$, which has to be small enough that the coefficients already admitted have largely converged before the next ones are admitted (otherwise the leakage of the unconverged error pushes false coefficients over the threshold), but not so small that hundreds of steps are needed; (ii) the start $T_0$; (iii) the stopping tolerance, which with noise has to be matched to $\sigma$. The next section replaces (i) and (ii) by a rule that uses the residual, so that the threshold follows the error, and (iii) by a rule that does not use $\sigma$.
+\paragraph*{What IMAT leaves open} \Cref{lem:linear} describes the iteration between two changes of the support. IMAT changes its support at every step in which $\tau_i$ crosses a coefficient, and the schedule $\tau_i$ is a function of the counter alone; we know of no convergence statement for the full iteration, and we make none. In practice three things have to be chosen: (i) $\alpha$, which has to be small enough that the coefficients already admitted have largely converged before the next ones are admitted (otherwise the leakage of the unconverged error pushes false coefficients over the threshold), but not so small that hundreds of steps are needed; (ii) the start $T_0$; (iii) the stopping tolerance, which with noise has to be matched to $\sigma$. The next section replaces (i) and (ii) by a rule that uses the residual, so that the threshold follows the error, and (iii) by a rule that does not use $\sigma$.
 
 %=====================================================================
 \section{Residual-Scaled Threshold: \RescueC}\label{sec:core}
@@ -332,13 +332,13 @@ the support is limited to $\lfloor m/2\rfloor$ coefficients, the stopping rule \
 \node[cgb] (c1) at (5.1,0) {$\Refine$\\[-1pt]{\scriptsize $F$-tests, growth}};
 \node[dec] (rho) at (8.4,0) {$\rho=\mathrm{RSS}_1/\norm{\bm y}^2$\\[-1pt]{\scriptsize unexplained fraction}};
 \node[dec] (bs) at (12.0,0) {$\beta^\ast(\rho)$\\[-1pt]{\scriptsize smooth step \cref{eq:bstar}}};
-\node[blk,text width=5.6cm] (p2) at (12.0,-2.7) {pass 2: $\Core(\beta^\ast)$\\[-1pt]{\scriptsize $\beta_i=\max\{\beta^\ast,e^{-0.1(i-1)}\}$, support $\le m/2$}};
-\node[cgb,text width=3.6cm] (c2) at (6.4,-2.7) {$\Refine$\\[-1pt]{\scriptsize growth at $\beta^\ast\kappa_\nu\norm{\bm r}$}};
-\node (out) at (2.2,-2.7) {$\hat{\bm c}$};
+\node[blk,text width=5.6cm] (p2) at (12.0,-3.5) {pass 2: $\Core(\beta^\ast)$\\[-1pt]{\scriptsize $\beta_i=\max\{\beta^\ast,e^{-0.1(i-1)}\}$, support $\le m/2$}};
+\node[cgb,text width=3.6cm] (c2) at (6.4,-3.5) {$\Refine$\\[-1pt]{\scriptsize growth at $\beta^\ast\kappa_\nu\norm{\bm r}$}};
+\node (out) at (2.2,-3.5) {$\hat{\bm c}$};
 \draw[->] (y) -- (p1); \draw[->] (p1) -- (c1); \draw[->] (c1) -- (rho); \draw[->] (rho) -- (bs);
 \draw[->] (bs.south) -- (p2.north); \draw[->] (p2) -- (c2); \draw[->] (c2) -- (out);
-\draw[->,dashed] (c1.south) -- ++(0,-1.0) -| (out.north);
-\node[font=\scriptsize,anchor=north west,align=left] at (2.35,-1.6) {$\beta^\ast=1$ ($\rho\le0.3$):\\ pass 2 is not run, $\hat{\bm c}=\bm c_1$};
+\draw[->,dashed] (c1.south) -- ++(0,-1.5) -| (out.north);
+\node[font=\scriptsize,anchor=south east,align=right] at (4.95,-1.95) {$\beta^\ast=1$ ($\rho\le0.3$):\\ pass 2 is not run, $\hat{\bm c}=\bm c_1$};
 \end{tikzpicture}}
 \caption{\Rescue. The first pass is \RescueC followed by the refinement. The unexplained fraction $\rho$ of its refined solution sets $\beta^\ast\in[\beta_{\min},1]$ through the smooth step of \cref{eq:bstar}; the threshold of the second pass is lowered to $\beta^\ast$ along the ramp \cref{eq:ramp}. If $\rho\le0.3$ the second pass is skipped.}\label{fig:rescue}
 \end{figure}
@@ -352,7 +352,7 @@ The constants $\lambda=1$, $\nu=1$, $\epsilon_{\mathrm{stop}}=0.01$, the CG limi
 %=====================================================================
 Unless stated otherwise the data are noise-free, $\bm y=\bm A\bm c^\star$. Two questions are asked: \emph{where can the iteration stop?} (\cref{sec:stationary}) and \emph{how large must $\nu$ be to avoid false inclusions?} (\cref{sec:false}). Between two changes of the support the iteration is the linear problem of \cref{lem:linear}, which the conjugate-gradient phase solves.
 
-\paragraph*{Scope.} The analysis concerns the first pass up to its stop, that is, \Core$(1)$ = \RescueC, with $\kappa_\nu$ as written in \cref{eq:tres} (the dense-sampling safeguard $0.7$ for $p>\tfrac12$ is not covered). It says nothing about the refinement, the growth step or the second pass. In the second pass the threshold corresponds to $\beta^\ast\nu$, which can be below the sufficient value of \cref{prop:leak}; false inclusions are then possible, and the refinement is what removes them.
+\paragraph*{Scope} The analysis concerns the first pass up to its stop, that is, \Core$(1)$ = \RescueC, with $\kappa_\nu$ as written in \cref{eq:tres} (the dense-sampling safeguard $0.7$ for $p>\tfrac12$ is not covered). It says nothing about the refinement, the growth step or the second pass. In the second pass the threshold corresponds to $\beta^\ast\nu$, which can be below the sufficient value of \cref{prop:leak}; false inclusions are then possible, and the refinement is what removes them.
 
 \subsection{Stationary Points of the Residual-Scaled Threshold}\label{sec:stationary}
 A stationary point cannot miss only a few coefficients: if the iteration stalls, it must be missing many comparable coefficients. The step size $\lambda$ does not enter \cref{eq:stat1,eq:stat2}, so everything below holds for any step rule and for the CG phases, which only have to deliver $(\bm A^\transpose\bm r)_S=\bm 0$.
@@ -426,7 +426,7 @@ Assume $\eta<1$. With probability at least $1-\delta$, $\max_{j\in J}|(\bm A^\tr
 As $N\to\infty$ with $\delta$ fixed and $\rho_e\gg\ln N/(p(1-p))$ we have $\ell/\ln N\to1$ and $\eta\to0$, so $\nu_\ast\to\sqrt{\mu_e}\le\sqrt2$. This indicates where the factor $\sqrt{2\ln N}$ in \cref{eq:tres} and the value $\nu\approx1$ come from.
 
 \begin{remark}[what is not proved]
-(a) \Cref{eq:nustar} is a \emph{sufficient} condition. The matching statement, that a false inclusion occurs below $\nu\approx1$, is not proved. (b) In the algorithm the iterate depends on the mask, so $\bm\varepsilon$ is not independent of $\bm M$; making the argument rigorous requires sample splitting or a uniform (RIP-type) bound with worse constants. (c) For burst masks the variance is $p(1-p)\,\bm a^\transpose\bm R\bm a$-like with the mask correlation, which suggests that the usable $\nu$ rises with the burst length; this was not computed. (d) At finite $N$ the bound is conservative. Global convergence to a stationary point is not proved, and the refinement and the second pass have no guarantee in this paper; their justification is empirical (\cref{sec:exp-ablation}).
+(a) \Cref{eq:nustar} is a \emph{sufficient} condition. The matching statement, that a false inclusion occurs below $\nu\approx1$, is not proved. (b) In the algorithm the iterate depends on the mask, so $\bm\varepsilon$ is not independent of $\bm M$; making the argument rigorous requires sample splitting or a uniform (RIP-type) bound with worse constants. (c) For burst masks the $\omega_t$ are correlated, so the variance \cref{eq:wj} changes; we did not compute how the usable $\nu$ changes. (d) At finite $N$ the bound is conservative. Global convergence to a stationary point is not proved, and the refinement and the second pass have no guarantee in this paper; their justification is empirical (\cref{sec:exp-ablation}).
 \end{remark}
 
 %=====================================================================
@@ -454,11 +454,11 @@ All scenarios use $N=1024$, the DCT-II, a real coefficient vector with random si
 \end{itemize}
 
 \subsection{Methods and Protocol}\label{sec:protocol}
-\paragraph*{Methods.} IMAT (\cref{alg:imat}) has $\lambda=1$, $T_0=0.9\max|u_1|$, at most $300$ iterations, and its decay $\alpha\in\{0.05,\dots,0.8\}$ (nine values) and stopping tolerance $\epsilon\in\{10^{-4},10^{-3},10^{-2}\}$ are \emph{tuned for every scenario and noise level} on eight tuning seeds (highest success rate, ties broken by the lowest median cost); IMAT therefore knows the scenario and the noise level, which \Rescue does not. NIHT \cite{blumensath-2010-niht}, HTP \cite{foucart-2011-htp} and restarted CGIHT \cite{blanchard-2015-cgiht} are \emph{given the exact $K$ and the exact $\sigma$}: they stop when $\norm{\bm y-\bm A\bm x}\le1.1\,\sigma\sqrt{m-K}$ (at most $150$ iterations). \RescueC, \RescueOneP and \Rescue use no information beyond $\bm y$, $\bm A$ and $p$. Everything is implemented on the same operators and the same pair counter in \texttt{codes/rescue\_lib}.
+\paragraph*{Methods} IMAT (\cref{alg:imat}) has $\lambda=1$, $T_0=0.9\max|u_1|$, at most $300$ iterations, and its decay $\alpha\in\{0.05,\dots,0.8\}$ (nine values) and stopping tolerance $\epsilon\in\{10^{-4},10^{-3},10^{-2}\}$ are \emph{tuned for every scenario and noise level} on eight tuning seeds (highest success rate, ties broken by the lowest median cost); IMAT therefore knows the scenario and the noise level, which \Rescue does not. NIHT \cite{blumensath-2010-niht}, HTP \cite{foucart-2011-htp} and restarted CGIHT \cite{blanchard-2015-cgiht} are \emph{given the exact $K$ and the exact $\sigma$}: they stop when $\norm{\bm y-\bm A\bm x}\le1.1\,\sigma\sqrt{m-K}$ (at most $150$ iterations). \RescueC, \RescueOneP and \Rescue use no information beyond $\bm y$, $\bm A$ and $p$. Everything is implemented on the same operators and the same pair counter in \texttt{codes/rescue\_lib}.
 
-\paragraph*{Success.} A noisy run \emph{succeeds} if the algorithm stops by its own rule and the SNR of its output is within $3$\,dB of the SNR of least squares on the \emph{true} support (the best any method can do on that support with that noise; it is used only for scoring). A noise-free run succeeds if it stops and its support equals the true one. Input SNR levels are $40,35,\dots,5$\,dB; every cell uses the same \nmSeeds{} test seeds for all methods, so comparisons are paired, and no test seed is used to tune anything. A pooled success rate over \nmMainRuns{} runs has a binomial standard error of about one point, which slightly understates it because the seeds are shared across the noise levels; we therefore also give paired counts of runs that one method wins and the other loses.
+\paragraph*{Success} A noisy run \emph{succeeds} if the algorithm stops by its own rule and the SNR of its output is within $3$\,dB of the SNR of least squares on the \emph{true} support (the best any method can do on that support with that noise; it is used only for scoring). A noise-free run succeeds if it stops and its support equals the true one. Input SNR levels are $40,35,\dots,5$\,dB; every cell uses the same \nmSeeds{} test seeds for all methods, so comparisons are paired, and no test seed is used to tune anything. A pooled success rate over \nmMainRuns{} runs has a binomial standard error of about one point, which slightly understates it because the seeds are shared across the noise levels; we therefore also give paired counts of runs that one method wins and the other loses.
 
-\paragraph*{Cost.} The cost is the number of transform pairs of the whole algorithm, including CG steps and the refinement. Wall-clock times are measured around the call of the algorithm in a single Python/NumPy/SciPy process on one core; at $N=1024$ they are dominated by per-call overhead, and the scaling experiment (\cref{sec:exp-scaling}) is the better evidence.
+\paragraph*{Cost} The cost is the number of transform pairs of the whole algorithm, including CG steps and the refinement. Wall-clock times are measured around the call of the algorithm in a single Python/NumPy/SciPy process on one core; at $N=1024$ they are dominated by per-call overhead, and the scaling experiment (\cref{sec:exp-scaling}) is the better evidence.
 
 \subsection{Quality against Noise}\label{sec:exp-quality}
 \begin{figure}[!t]
@@ -561,7 +561,7 @@ Over S1--S6 \Rescue recovers the exact support in \nmFreeRescue\% of the \nmFree
 %=====================================================================
 Replacing the iteration counter of IMAT by the residual gives a threshold with one dimensionless constant, \cref{eq:tres}, that needs neither the sparsity nor the noise level, together with conjugate gradients on the support and a stop on the relative change of the coefficients (\RescueC). On six scenarios it is already ahead of IMAT tuned to each scenario and noise level, and needs about \nmMainCorePairs{} instead of \nmMainImatPairs{} pairs; a standard stepwise refinement (\RescueOneP) removes the noise coefficients it lets through, and a second pass controlled by the unexplained energy (\Rescue) recovers many of the cases in which weak coefficients were missed. The theory explains the first iteration only. The second pass keeps an IMAT-like ramp, which is needed in our experiments, and on the scenario with the fewest measurements per nonzero a method that is given the sparsity and the noise level is still better. Extending the analysis to the refinement and the second pass, other transforms and complex data are open.
 
-\paragraph*{Reproducibility.} The folder \texttt{codes/} contains the implementation, the experiment driver (\texttt{experiments.py}, one command per experiment) and \texttt{make\_report.py}, which writes every figure, every table and every number quoted in this text (\texttt{tables/numbers.tex}) from the stored results in \texttt{codes/results/}.
+\paragraph*{Reproducibility} The folder \texttt{codes/} contains the implementation, the experiment driver (\texttt{experiments.py}, one command per experiment) and \texttt{make\_report.py}, which writes every figure, every table and every number quoted in this text (\texttt{tables/numbers.tex}) from the stored results in \texttt{codes/results/}.
 
 \bibliographystyle{IEEEtran}
 \bibliography{ref}
