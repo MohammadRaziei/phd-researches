@@ -1,0 +1,464 @@
+{
+ "S1a sparse K=30": {
+  "imat": {
+   "par": 0.0,
+   "tune_loss": null,
+   "time": 0.0021832202000041435,
+   "pairs": 25.95,
+   "success": 1.0,
+   "metric": 94.64660064415791
+  },
+  "o1": {
+   "par": 0.0,
+   "tune_loss": null,
+   "time": 0.0006904417500095406,
+   "pairs": 11.95,
+   "success": 1.0,
+   "metric": 100.0
+  },
+  "o2": {
+   "par": 0.0,
+   "tune_loss": null,
+   "time": 0.000549096850039632,
+   "pairs": 10.6,
+   "success": 1.0,
+   "metric": 100.0
+  },
+  "m1": {
+   "par": 0.5658846936916853,
+   "tune_loss": 10.25,
+   "time": 0.0006347241000014492,
+   "pairs": 10.65,
+   "success": 1.0,
+   "metric": 100.0
+  },
+  "m2": {
+   "par": 0.1112739613338854,
+   "tune_loss": 10.25,
+   "time": 0.0008196805500347182,
+   "pairs": 10.7,
+   "success": 1.0,
+   "metric": 100.0
+  }
+ },
+ "S1b sparse K=60": {
+  "imat": {
+   "par": 0.0,
+   "tune_loss": null,
+   "time": 0.008335619249953652,
+   "pairs": 167.5,
+   "success": 0.2,
+   "metric": 29.5308596118271
+  },
+  "o1": {
+   "par": 0.0,
+   "tune_loss": null,
+   "time": 0.0010307147000162332,
+   "pairs": 18.75,
+   "success": 1.0,
+   "metric": 100.0
+  },
+  "o2": {
+   "par": 0.0,
+   "tune_loss": null,
+   "time": 0.00103597654998282,
+   "pairs": 15.05,
+   "success": 1.0,
+   "metric": 100.0
+  },
+  "m1": {
+   "par": 0.9800568747373198,
+   "tune_loss": 15.125,
+   "time": 0.0013572985999587672,
+   "pairs": 15.1,
+   "success": 1.0,
+   "metric": 100.0
+  },
+  "m2": {
+   "par": 0.1112739613338854,
+   "tune_loss": 15.125,
+   "time": 0.0013645554000078163,
+   "pairs": 15.4,
+   "success": 1.0,
+   "metric": 100.0
+  }
+ },
+ "S1c separated mags K=40": {
+  "imat": {
+   "par": 0.0,
+   "tune_loss": null,
+   "time": 0.0029283231000249545,
+   "pairs": 36.15,
+   "success": 1.0,
+   "metric": 78.57096087300576
+  },
+  "o1": {
+   "par": 0.0,
+   "tune_loss": null,
+   "time": 0.002997098649944974,
+   "pairs": 33.85,
+   "success": 1.0,
+   "metric": 100.0
+  },
+  "o2": {
+   "par": 0.0,
+   "tune_loss": null,
+   "time": 0.0028524458500157833,
+   "pairs": 33.45,
+   "success": 1.0,
+   "metric": 100.0
+  },
+  "m1": {
+   "par": 0.5658846936916853,
+   "tune_loss": 33.375,
+   "time": 0.0022912592000466246,
+   "pairs": 33.6,
+   "success": 1.0,
+   "metric": 100.0
+  },
+  "m2": {
+   "par": 0.45247205937195945,
+   "tune_loss": 33.5,
+   "time": 0.0033117908499605163,
+   "pairs": 33.7,
+   "success": 1.0,
+   "metric": 100.0
+  }
+ },
+ "S1d compressible q=1.2": {
+  "imat": {
+   "par": 0.0,
+   "tune_loss": null,
+   "time": 0.002464839849983491,
+   "pairs": 26.25,
+   "success": 1.0,
+   "metric": 27.741271126721596
+  },
+  "o1": {
+   "par": 0.0,
+   "tune_loss": null,
+   "time": 0.0025402134000273692,
+   "pairs": 25.7,
+   "success": 1.0,
+   "metric": 27.454796291678036
+  },
+  "o2": {
+   "par": 0.0,
+   "tune_loss": null,
+   "time": 0.0024932271499977787,
+   "pairs": 25.55,
+   "success": 1.0,
+   "metric": 27.011117603192456
+  },
+  "m1": {
+   "par": 0.5658846936916853,
+   "tune_loss": 25.0,
+   "time": 0.0018584687999975813,
+   "pairs": 25.45,
+   "success": 1.0,
+   "metric": 26.9531693630924
+  },
+  "m2": {
+   "par": 0.5713728287309585,
+   "tune_loss": 25.0,
+   "time": 0.0015350738499847693,
+   "pairs": 25.5,
+   "success": 1.0,
+   "metric": 26.92754433794578
+  }
+ },
+ "S3a low-pass support K=40": {
+  "imat": {
+   "par": 0.0,
+   "tune_loss": null,
+   "time": 0.00756950655002413,
+   "pairs": 89.9,
+   "success": 0.65,
+   "metric": 57.88887487345504
+  },
+  "o1": {
+   "par": 0.0,
+   "tune_loss": null,
+   "time": 0.0015200991500137206,
+   "pairs": 18.85,
+   "success": 1.0,
+   "metric": 99.66575579620624
+  },
+  "o2": {
+   "par": 0.0,
+   "tune_loss": null,
+   "time": 0.0008956777499577129,
+   "pairs": 16.6,
+   "success": 1.0,
+   "metric": 100.0
+  },
+  "m1": {
+   "par": 0.8882666207351549,
+   "tune_loss": 38.25,
+   "time": 0.0010266727500265916,
+   "pairs": 17.15,
+   "success": 1.0,
+   "metric": 99.90007591328656
+  },
+  "m2": {
+   "par": 0.05494202727250808,
+   "tune_loss": 38.375,
+   "time": 0.0009014405499868872,
+   "pairs": 16.65,
+   "success": 1.0,
+   "metric": 98.8766170303912
+  }
+ },
+ "S3b burst loss K=30": {
+  "imat": {
+   "par": 0.0,
+   "tune_loss": null,
+   "time": 0.0008874559000332738,
+   "pairs": 17.75,
+   "success": 1.0,
+   "metric": 100.0
+  },
+  "o1": {
+   "par": 0.0,
+   "tune_loss": null,
+   "time": 0.0005940599000098246,
+   "pairs": 9.8,
+   "success": 1.0,
+   "metric": 100.0
+  },
+  "o2": {
+   "par": 0.0,
+   "tune_loss": null,
+   "time": 0.0007379313999791748,
+   "pairs": 9.1,
+   "success": 1.0,
+   "metric": 100.0
+  },
+  "m1": {
+   "par": 0.9558429948709675,
+   "tune_loss": 9.0,
+   "time": 0.0005614980999894215,
+   "pairs": 9.1,
+   "success": 1.0,
+   "metric": 100.0
+  },
+  "m2": {
+   "par": 0.06239649781122403,
+   "tune_loss": 9.125,
+   "time": 0.0007260297999835075,
+   "pairs": 9.15,
+   "success": 1.0,
+   "metric": 100.0
+  }
+ },
+ "S4 filtered (fc=0.35N)": {
+  "imat": {
+   "par": 0.0,
+   "tune_loss": null,
+   "time": 0.002112673850018609,
+   "pairs": 36.65,
+   "success": 1.0,
+   "metric": 66.67693744600362
+  },
+  "o1": {
+   "par": 0.0,
+   "tune_loss": null,
+   "time": 0.001268577050009867,
+   "pairs": 21.05,
+   "success": 1.0,
+   "metric": 100.0
+  },
+  "o2": {
+   "par": 0.0,
+   "tune_loss": null,
+   "time": 0.001322223950018042,
+   "pairs": 19.65,
+   "success": 1.0,
+   "metric": 100.0
+  },
+  "m1": {
+   "par": 0.9800568747373198,
+   "tune_loss": 19.375,
+   "time": 0.001204263399984029,
+   "pairs": 19.75,
+   "success": 1.0,
+   "metric": 100.0
+  },
+  "m2": {
+   "par": 0.05035747398201044,
+   "tune_loss": 19.75,
+   "time": 0.002001036249978938,
+   "pairs": 20.0,
+   "success": 1.0,
+   "metric": 100.0
+  }
+ },
+ "X1 dense K=90 p=0.4": {
+  "imat": {
+   "par": 0.0,
+   "tune_loss": null,
+   "time": 0.004368658549870475,
+   "pairs": 84.05,
+   "success": 0.7,
+   "metric": 58.98056823844731
+  },
+  "o1": {
+   "par": 0.0,
+   "tune_loss": null,
+   "time": 0.0011452996999992138,
+   "pairs": 18.45,
+   "success": 1.0,
+   "metric": 100.0
+  },
+  "o2": {
+   "par": 0.0,
+   "tune_loss": null,
+   "time": 0.0007674548999744956,
+   "pairs": 14.6,
+   "success": 1.0,
+   "metric": 100.0
+  },
+  "m1": {
+   "par": 0.9558429948709675,
+   "tune_loss": 15.125,
+   "time": 0.0011454745499747787,
+   "pairs": 14.6,
+   "success": 1.0,
+   "metric": 100.0
+  },
+  "m2": {
+   "par": 0.06931774804368401,
+   "tune_loss": 15.125,
+   "time": 0.0008495436999908179,
+   "pairs": 14.8,
+   "success": 1.0,
+   "metric": 100.0
+  }
+ },
+ "X2 dense K=80 p=0.3": {
+  "imat": {
+   "par": 0.0,
+   "tune_loss": null,
+   "time": 0.010047192000001814,
+   "pairs": 200.0,
+   "success": 0.0,
+   "metric": 7.380725534035929
+  },
+  "o1": {
+   "par": 0.0,
+   "tune_loss": null,
+   "time": 0.008163466849975976,
+   "pairs": 157.25,
+   "success": 0.25,
+   "metric": 30.18128961804745
+  },
+  "o2": {
+   "par": 0.0,
+   "tune_loss": null,
+   "time": 0.007985400249944518,
+   "pairs": 154.85,
+   "success": 0.25,
+   "metric": 30.522317832780477
+  },
+  "m1": {
+   "par": 0.8882666207351549,
+   "tune_loss": 133.75,
+   "time": 0.011305907649980896,
+   "pairs": 147.15,
+   "success": 0.3,
+   "metric": 32.03744751732677
+  },
+  "m2": {
+   "par": 0.18193944042897942,
+   "tune_loss": 155.25,
+   "time": 0.007908213400014574,
+   "pairs": 146.95,
+   "success": 0.3,
+   "metric": 33.70003312456191
+  }
+ },
+ "IMG p=0.5": {
+  "imat": {
+   "par": 0.0,
+   "tune_loss": null,
+   "time": 0.09387738540003739,
+   "pairs": 60,
+   "success": null,
+   "metric": 28.796272766999017
+  },
+  "o1": {
+   "par": 0.0,
+   "tune_loss": null,
+   "time": 0.09645198799997842,
+   "pairs": 60,
+   "success": null,
+   "metric": 28.34162532881104
+  },
+  "o2": {
+   "par": 0.0,
+   "tune_loss": null,
+   "time": 0.0952749019999942,
+   "pairs": 60,
+   "success": null,
+   "metric": 28.013193448695727
+  },
+  "m1": {
+   "par": 0.7821982957899478,
+   "tune_loss": -27.99761108876587,
+   "time": 0.1085786880000228,
+   "pairs": 60,
+   "success": null,
+   "metric": 27.874002228350445
+  },
+  "m2": {
+   "par": 0.05245054980589814,
+   "tune_loss": -28.062189518784223,
+   "time": 0.10010481540007277,
+   "pairs": 60,
+   "success": null,
+   "metric": 28.058849461232636
+  }
+ },
+ "IMG p=0.3": {
+  "imat": {
+   "par": 0.0,
+   "tune_loss": null,
+   "time": 0.09219992880005065,
+   "pairs": 60,
+   "success": null,
+   "metric": 25.690086965760514
+  },
+  "o1": {
+   "par": 0.0,
+   "tune_loss": null,
+   "time": 0.09519141240011778,
+   "pairs": 60,
+   "success": null,
+   "metric": 24.903746430349447
+  },
+  "o2": {
+   "par": 0.0,
+   "tune_loss": null,
+   "time": 0.10078166580000243,
+   "pairs": 60,
+   "success": null,
+   "metric": 22.508134288870348
+  },
+  "m1": {
+   "par": 0.5658846936916853,
+   "tune_loss": -24.61860940951054,
+   "time": 0.11478100079996238,
+   "pairs": 60,
+   "success": null,
+   "metric": 24.479899719739375
+  },
+  "m2": {
+   "par": 0.057624161511882925,
+   "tune_loss": -24.711855267403266,
+   "time": 0.099180604600042,
+   "pairs": 60,
+   "success": null,
+   "metric": 22.52661555304416
+  }
+ }
+}
