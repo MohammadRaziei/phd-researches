@@ -1,6 +1,7 @@
 \documentclass[11pt,a4paper]{article}
 \usepackage[margin=2.3cm]{geometry}
 \usepackage{amsmath,amssymb,bm}
+\usepackage{graphicx,booktabs}
 \usepackage{algorithm,algpseudocode}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,calc}
@@ -201,6 +202,157 @@ with $\beta_i=0$ for the first-order iteration, and
 for the second-order one. The step then equals $(1+\beta_i)\gamma_1(s_i)=\dfrac{p+s_i-2ps_i}{p(1-s_i)}\cdot\dfrac{1}{p+s_i-2ps_i}=\dfrac{1}{p(1-s_i)}=\gamma_2$, so \eqref{eq:both} is the second-order iteration of the previous section written with the first-order step. The only constants left are those of the threshold, $T_0$ and $\alpha$.
 
 \paragraph{Scope.} The formulas come from the Wachter edges \eqref{eq:edges}, that is, from a random mask and a random support, and they describe a fixed support; neither the match with the true spectrum of $\bm F_S$ nor the convergence of the thresholded iteration was verified here. They need $s_i<p$: at $s_i=p$ the second-order $\beta_i$ equals $1$, and for $s_i>p$ it exceeds $1$, which is outside the range where the heavy-ball iteration converges. No rule for this case is part of the method.
+
+\section{vo-new: a frozen variant without per-scenario tuning}\label{sec:vonew}
+The formulas above leave $\alpha$ to be tuned for every scenario, and the second-order iteration diverges on noisy data and on images. This section records the variant that came out of the experiments. It is still the second-order iteration \eqref{eq:both}, with four changes, and every constant is fixed once for all scenarios. The numbers below are measured values; no convergence proof is claimed.
+
+\paragraph{The four changes.} With $s_i=\|\vc_{i-1}\|_0/N$:
+\begin{enumerate}
+\item \emph{Upper edge.} For $p+s_i>1$ the support always contains vectors lying inside the observed samples, so an eigenvalue equal to $1$ appears while \eqref{eq:edges} gives a smaller $b$. We set $b_i=1$ there (the match with the true spectrum was not checked numerically).
+\item \emph{Bounded momentum.} $\tilde\beta_i=\beta_i/(1+\beta_i)<1$ for every $s_i$.
+\item \emph{Constant safety factor} $\eta=0.85$ on the step.
+\item \emph{Automatic threshold.} The decay rate of $\tau_i$ follows the contraction factor of the model, so $\alpha$ is no longer chosen by hand.
+\end{enumerate}
+
+\paragraph{Formulas.} Let $\bm r_i=\bm y-\A\vc_{i-1}$ and $\bm g_i=\Ah\bm r_i$. Then
+\begin{equation}\label{eq:vonew-edges}
+a_i=\Big(\sqrt{p(1-s_i)}-\sqrt{s_i(1-p)}\Big)^2,\qquad
+b_i=\begin{cases}\Big(\sqrt{p(1-s_i)}+\sqrt{s_i(1-p)}\Big)^2,& p+s_i\le 1,\\[2pt] 1,& p+s_i>1,\end{cases}
+\end{equation}
+\begin{equation}\label{eq:vonew-par}
+\gamma_i=\frac{2}{a_i+b_i},\qquad
+\rho_i=\frac{\sqrt{b_i}-\sqrt{a_i}}{\sqrt{b_i}+\sqrt{a_i}},\qquad
+\beta_i=\rho_i^{2},\qquad
+\tilde\beta_i=\frac{\beta_i}{1+\beta_i},
+\end{equation}
+\begin{equation}\label{eq:vonew-it}
+\boxed{\ \vc_i=\Hs_{\tau_i}\Big(\vc_{i-1}+\eta\,(1+\tilde\beta_i)\,\gamma_i\,\bm g_i+\tilde\beta_i\,(\vc_{i-1}-\vc_{i-2})\Big)\ }
+\end{equation}
+\begin{equation}\label{eq:vonew-tau}
+\tau_1=0.9\,\|\bm u_1\|_\infty,\qquad
+\tau_i=\tau_{i-1}\,e^{-\alpha_i},\qquad
+\alpha_i=\min\!\Big(0.8,\ \kappa\ln\frac{1}{\rho_i}\Big),\quad \kappa=0.14\quad(i\ge 2),
+\end{equation}
+where $\bm u_i$ is the argument of $\Hs_{\tau_i}$ in \eqref{eq:vonew-it}. For $p+s_i\le 1$ we have $\gamma_i=\gamma_1(s_i)$ and $\beta_i$ equals the second-order $\beta$ of the earlier sections, so without $\tilde\beta$ and $\eta$ the step is $\gamma_2$. At $i=1$: $s_1=0$, $a_1=b_1=p$, $\rho_1=0$, $\tilde\beta_1=0$, $\gamma_1=1/p$. If $\rho_i\le 0$ we use $\alpha_i=0.8$. When $s_i\to p$, $a_i\to0$, $\rho_i\to1$ and $\alpha_i\to0$: the threshold stops falling on its own. The remaining constants are $\kappa$, $\eta$, the cap $0.8$ (any value above $0.8$ gave identical results), the factor $0.9$ in $\tau_1$, and nothing per scenario. Code: \texttt{vo\_new} in \texttt{codes/richardson\_imat.py}.
+
+\begin{algorithm}[h]
+\caption{vo-new}
+\begin{algorithmic}[1]
+\Require $\bm y$, $\A$, $p$; $\eta=0.85$, $\kappa=0.14$
+\State $\vc_{-1}\gets\vc_0\gets\bm 0$
+\For{$i=1,2,\dots$}
+  \State $\bm g\gets\Ah(\bm y-\A\vc_{i-1})$, \quad $s\gets\|\vc_{i-1}\|_0/N$
+  \State $a,b$ from \eqref{eq:vonew-edges}; \quad $\gamma,\rho,\tilde\beta$ from \eqref{eq:vonew-par}
+  \State $\bm u\gets\vc_{i-1}+\eta(1+\tilde\beta)\gamma\bm g+\tilde\beta(\vc_{i-1}-\vc_{i-2})$
+  \State $\tau\gets 0.9\|\bm u\|_\infty$ if $i=1$, else $\tau\gets\tau\,e^{-\min(0.8,\,\kappa\ln(1/\rho))}$
+  \State $\vc_i\gets\Hs_\tau(\bm u)$
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Evidence}
+\paragraph{Setup.} Each table cell holds four numbers: pairs of operations (one $\A$ and one $\Ah$) to reach $40$\,dB error against the true coefficients, time in ms for that run, success rate in \%, and SNR in dB after $60$ pairs (PSNR in dB for images, where pairs and success do not apply and the time is that of $60$ pairs). The synthetic scenarios are DCT with $N=1024$ and a noise-free target (N10 and N30 add noise of $10$ and $30$\,dB); $40$ fresh seeds for the synthetic ones, $5$ images. The target is an oracle (it needs $\vc^\star$), see the stopping rule below. In the first table IMAT, O1 and O2 are the versions of the earlier sections (no safeguard) with $\alpha$ tuned per scenario on separate seeds; vo-new tunes nothing per scenario.
+
+\begin{table}[h]
+\centering\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllll}
+\toprule
+scenario & IMAT & O1 & O2 & vo-new\\
+\midrule
+S1b $K{=}60$ & 59 / 2 / 100 / 44 & 55 / 3 / 80 / 80 & 45 / 2 / 88 / 82 & \textbf{13} / 1 / 100 / 100\\
+S3a $K{=}75$ & 178 / 8 / 20 / 11 & 180 / 8 / 12 / 0 & 176 / 6 / 15 / $-7$ & \textbf{128} / 5 / \textbf{42} / 42\\
+S4 $K{=}70$ & 49 / 2 / 100 / 51 & 19 / 1 / 100 / 91 & \textbf{16} / 1 / 100 / 100 & 20 / 1 / 100 / 100\\
+X1 $p{=}0.4$ & 42 / 1 / 98 / 72 & 19 / 1 / 100 / 100 & 15 / 1 / 100 / 100 & \textbf{13} / 1 / 100 / 100\\
+X2 $p{=}0.3$ & 167 / 8 / 28 / 11 & 183 / 8 / 10 / 3 & 183 / 9 / 10 / $-36$ & \textbf{125} / 7 / \textbf{42} / 45\\
+H2 $p{=}0.9$ & 148 / 5 / 35 / 26 & 195 / 6 / 8 / $-7$ & 189 / 7 / 12 / $-32$ & \textbf{10} / 0 / \textbf{100} / 100\\
+noise 10\,dB & 4 / 0 / 100 / 7 & 8 / 0 / 98 / 9 & 3 / 0 / 100 / $-151$ & \textbf{3} / 0 / 100 / 9\\
+noise 30\,dB & 16 / 1 / 100 / 30 & 10 / 1 / 98 / 30 & 5 / 0 / 100 / $-38$ & 6 / 0 / 100 / 28\\
+image $p{=}0.5$ & -- / 90 / -- / \textbf{29.4} & -- / 103 / -- / 28.2 & -- / 94 / -- / 27.4 & -- / 101 / -- / 27.5\\
+image $p{=}0.3$ & -- / 75 / -- / \textbf{25.8} & -- / 115 / -- / 24.9 & -- / 77 / -- / 24.9 & -- / 101 / -- / 24.3\\
+\bottomrule
+\end{tabular}}
+\caption{Fresh seeds, four numbers per cell. IMAT, O1, O2: $\alpha$ tuned per scenario ($0.05$ to $0.57$); vo-new: nothing tuned.}
+\end{table}
+
+vo-new is best in six of the eight synthetic scenarios and by a wide margin in H2 and S1b. The unsafeguarded O2 of the earlier sections diverges with noise and in H2 even with its best $\alpha$ (SNR $-151$ and $-38$\,dB). S3a and X2 stay hard: vo-new fails in more than half of the runs there. On images plain IMAT is better by $1.5$ to $2$\,dB.
+
+\paragraph{Ablation.} Random family of $400$ noise-free problems ($N=1024$, $p\in[0.2,0.9]$, $\rho=K/(pN)\in[0.05,0.5]$, random or low-pass support, flat or geometric amplitudes, Bernoulli or burst mask; one seed each). Every variant chose its free parameters on half A ($200$ problems) and is reported on half B.
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lccc}
+\toprule
+variant & chosen on A & pairs (B) & success (B)\\
+\midrule
+vo-new & $\eta=0.7$, $\kappa=0.14$ & \textbf{54.9} & \textbf{78.0\%}\\
+$-$ corrected edge $b$ & $\eta=0.7$, $\kappa=0.14$ & 55.7 & 77.5\%\\
+$-\ \tilde\beta$ (use $\beta$) & $\eta=0.85$, $\kappa=0.14$ & 55.7 & 77.0\%\\
+$-\ \eta$ ($\eta=1$) & $\kappa=0.18$ & 58.8 & 74.5\%\\
+$-$ automatic $\alpha$ (fixed $\alpha$) & $\eta=0.85$, $\alpha=0.2$ & 69.2 & 71.5\%\\
+O2 of the earlier sections (all four off) & $\alpha=0.14$ & 70.2 & 73.0\%\\
+\bottomrule
+\end{tabular}
+\caption{Ablation on the random family. The standard error of a success rate on $200$ problems is about $3$ points.}
+\end{table}
+The automatic threshold is the part that matters most ($14$ pairs and $6.5$ points), then $\eta$ (about $4$ pairs and $3.5$ points). The edge and $\tilde\beta$ change less than the noise of the test in this noise-free family. This does \emph{not} show that they can be dropped: the table of the previous paragraph shows that the O2 without them diverges with noise and for $p+s>1$, which this family does not contain. About $22\%$ of the problems (those with $\rho\gtrsim0.3$) were not solved by any $\kappa$ tried.
+
+\paragraph{Choice of $\kappa$ and $\alpha_{\max}$.} Selected on the tune seeds only (mean of pairs$/200$ over the eight synthetic scenarios, lower is better), then reported on fresh seeds:
+\begin{center}\small
+\begin{tabular}{lccccc}
+\toprule
+$\alpha_{\max}$ & $\kappa=0.05$ & $0.07$ & $0.1$ & $0.14$ & $0.18$\\
+\midrule
+$0.4$ & 0.279 & 0.237 & 0.237 & 0.252 & 0.294\\
+$0.8$ & 0.279 & 0.237 & \textbf{0.234} & 0.239 & 0.273\\
+$1.6$ & 0.279 & 0.237 & 0.234 & 0.239 & 0.273\\
+\bottomrule
+\end{tabular}
+\end{center}
+The surface is flat for $\kappa\in[0.07,0.14]$, and $\alpha_{\max}\ge0.8$ is never active. $\kappa=0.1$ was best on the scenarios and $0.14$ to $0.18$ on the random family (mean pairs $56.9$ at $0.14$, $56.7$ at $0.18$, $59.4$ at $0.1$); we froze $0.14$. A single fixed $\alpha$ is clearly worse on the random family: the best constant ($0.2$) gives $66.3$ pairs and $72.8\%$ success, against $56.9$ and $76.2\%$ for $\kappa=0.14$, while a per-problem oracle $\alpha$ gives $53.5$ and $76.7\%$. Choosing the constant on one half and testing on the other gave $69.3$ pairs and $73.5\%$ for fixed $\alpha$, and $56.6$ and $76.5\%$ for $\kappa$. The best $\kappa$ per region was not monotone in $p$ or $\rho$, and a regression of $\ln\kappa^\star$ on $p$, $\rho$, support type, amplitude type and mask type gave $R^2=0.38$, almost all of it from the amplitude type, which is not observable at run time; so $\kappa$ stays a single constant.
+
+\paragraph{The safeguard is a constant.} In earlier experiments a step factor that is halved when the residual rises and multiplied by $1.2$ otherwise (cap $1$) was the only thing that helped in the hard scenarios. A constant $\eta$ does the same (same step $\kappa=0.14$; cells as above):
+\begin{table}[h]
+\centering\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llllll}
+\toprule
+scenario & adaptive & $\eta=0.5$ & $0.7$ & $0.85$ & $0.95$\\
+\midrule
+S1b & 13 / 1 / 100 / 100 & 21 / 1 / 100 / 100 & 15 / 1 / 100 / 100 & 13 / 1 / 100 / 100 & 21 / 1 / 95 / 95\\
+S3a & 129 / 5 / 40 / 44 & 142 / 5 / 35 / 36 & 128 / 5 / 42 / 43 & \textbf{116} / 4 / \textbf{48} / 52 & 152 / 6 / 28 / 27\\
+S4 & 18 / 1 / 100 / 100 & 29 / 2 / 100 / 83 & 22 / 1 / 100 / 100 & 20 / 1 / 100 / 100 & 19 / 1 / 100 / 100\\
+X1 & 12 / 1 / 100 / 100 & 21 / 1 / 100 / 99 & 15 / 1 / 100 / 100 & 13 / 1 / 100 / 100 & 12 / 0 / 100 / 100\\
+X2 & 135 / 5 / 38 / 38 & 147 / 5 / 32 / 31 & 134 / 5 / 38 / 40 & 130 / 5 / 40 / 40 & 158 / 6 / 22 / 20\\
+H2 & 23 / 1 / 95 / 96 & 15 / 1 / 100 / 100 & 11 / 0 / 100 / 100 & \textbf{10} / 0 / 100 / 100 & 16 / 1 / 98 / 98\\
+noise 10\,dB & 3 / 0 / 100 / 8 & 4 / 0 / 100 / 9 & 3 / 0 / 100 / 9 & 3 / 0 / 100 / 8 & 3 / 0 / 100 / 3\\
+noise 30\,dB & 6 / 0 / 100 / 29 & 9 / 0 / 100 / 29 & 7 / 0 / 100 / 29 & 6 / 0 / 100 / 28 & 6 / 0 / 100 / 17\\
+image $p{=}0.5$ & -- / 90 / -- / 27.6 & -- / 90 / -- / 28.0 & -- / 87 / -- / 27.7 & -- / 85 / -- / 27.5 & -- / 84 / -- / 27.6\\
+image $p{=}0.3$ & -- / 85 / -- / 24.4 & -- / 85 / -- / 24.7 & -- / 95 / -- / 24.4 & -- / 114 / -- / 24.2 & -- / 120 / -- / 14.8\\
+\bottomrule
+\end{tabular}}
+\caption{Adaptive safeguard (factor $0.5$ / $1.2$) against a constant $\eta$.}
+\end{table}
+For $\eta\in[0.7,0.85]$ the results match or beat the adaptive rule; $\eta=0.95$ breaks down (noise $30$\,dB: $17$\,dB, image $p=0.3$: $14.8$\,dB), which suggests that the step $\gamma_i$ sits very close to the stability limit of the true spectrum. This is a reading of the numbers, not a verified fact. So the safeguard acts as a fixed margin on the step, not as an adaptive mechanism. We froze $\eta=0.85$ (chosen on the scenarios; $\eta=0.7$ was chosen on half A of the random family).
+
+\paragraph{Things that did not help.} All tested against the same scenarios and none of them matched the constant $\eta$ or the plain iteration (numbers in \texttt{NOTES.md}): cutting $\tilde\beta$ or restarting the momentum from the residual or from the support change; step factors from the residual ratio, from the best residual so far, from the local curvature $\|\bm r_{i-1}-\bm r_i\|^2/\|\vc_{i-1}-\vc_{i-2}\|^2$, or weighted by the change of the support (Dice distance); a threshold that falls only when the residual improved (it stalls with noise and on images, down to $-22$\,dB); a cap $1+a/b$ above $1$ on $\eta$.
+
+\paragraph{Stopping rule.} The iteration has no stopping rule of its own. The relative residual $\|\bm y-\A\vc_k\|/\|\bm y\|$ is a usable one for noise-free data; on the random family:
+\begin{center}\small
+\begin{tabular}{lcccc}
+\toprule
+tol & stops & SNR at stop $\ge40$\,dB & median pairs & wrong stop ($<30$\,dB)\\
+\midrule
+$10^{-1}$ & 100\% & 0\% & 8 & 100\%\\
+$3\cdot10^{-2}$ & 100\% & 0\% & 11 & 52\%\\
+$10^{-2}$ & 99.8\% & 43\% & 14 & 22\%\\
+$3\cdot10^{-3}$ & 99.8\% & 77\% & 18 & 22\%\\
+$10^{-3}$ & 99.8\% & 77\% & 22 & 22\%\\
+\bottomrule
+\end{tabular}
+\end{center}
+The median of the $40$\,dB target for the solved problems is $13$ pairs, so $3\cdot10^{-3}$ costs about five more. The $22\%$ of wrong stops do not shrink with the tolerance; this equals the fraction of problems that no setting solves, and the likely reason is a solution consistent with the data but not the true one (the overlap of the two sets was not checked). A small residual therefore shows convergence, not that the support is right. With noise the tolerance has to follow the noise level, and this was not tested.
+
+\paragraph{Scope of vo-new.} Everything above is measured, not proved: no convergence proof for the thresholded iteration, no proof for $\tilde\beta$ and $\eta$, and the use of $a_i,b_i$ for $s_i>p$ is a heuristic ($\A_S$ then has more columns than rows and the true lower edge is $0$). The random family is noise-free, DCT with $N=1024$, one seed per problem; the edge and $\tilde\beta$ were not ablated with noise; $\eta$ and $\kappa$ were chosen on the same kind of scenarios as those tested, although with different seeds; only five images were used; the data model is a random mask and a random support. Structured masks, correlated dictionaries and one-bit measurements were not tested.
 
 \bibliographystyle{unsrt}
 \bibliography{ref}
