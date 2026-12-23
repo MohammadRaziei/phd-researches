@@ -162,22 +162,37 @@ The formulas of Section~\ref{sec:second} leave $\alpha$ to be tuned for every sc
 \boxed{\ \bm u_i=\vc_{i-1}+\eta\,(1+\tilde\beta_i)\,\gamma_i\,\bm g_i+\tilde\beta_i\,(\vc_{i-1}-\vc_{i-2}),\qquad \vc_i=\Hs_{\tau_i}(\bm u_i)\ }
 \end{equation}
 \begin{equation}\label{eq:sa-tau}
-\tau_1=0.9\,\|\bm u_1\|_\infty,\qquad
-\tau_i=\tau_{i-1}\,e^{-\alpha_i},\qquad
-\alpha_i=\min\!\Big(0.8,\ \kappa\ln\frac{1}{\rho_i}\Big),\quad \kappa=0.14\quad(i\ge 2).
+\tau_1=c_0\,\|\bm u_1\|_\infty,\qquad
+\boxed{\ \tau_i=\tau_{i-1}\,\max\!\big(\rho_i^{\,\kappa},\,\delta\big)\ }\quad(i\ge 2),
 \end{equation}
-For $p+s_i\le1$ we have $\gamma_i=\gamma^{(1)}(s_i)$ and $\beta_i$ equals the second-order $\beta$ of \eqref{eq:second}; without $\tilde\beta$ and $\eta$ the step is $\gamma^{(2)}$. At $i=1$: $s_1=0$, $\hmin{1}=\hmax{1}=p$, $\rho_1=0$, $\tilde\beta_1=0$ and $\gamma_1=1/p$. If $\rho_i\le0$ we use $\alpha_i=0.8$. When $s_i\to p$ we get $\hmin{i}\to0$, $\rho_i\to1$ and $\alpha_i\to0$, so the threshold stops falling on its own. The only constants are $\eta$, $\kappa$, the cap $0.8$ and the factor $0.9$ in $\tau_1$; none depends on the scenario.
+with the parameters $c_0=0.9$ (initial level), $\kappa=0.14$ (decay rate) and $\delta=e^{-0.8}\approx0.45$ (smallest factor per iteration). For $p+s_i\le1$, $\rho_i^2=\min(a_i,b_i)/\max(a_i,b_i)$ with $a_i=s_i(1-p)$ and $b_i=p(1-s_i)$, so the threshold needs no square roots of the edges.
+For $p+s_i\le1$ we have $\gamma_i=\gamma^{(1)}(s_i)$, and if also $s_i<p$, $\beta_i$ equals the second-order $\beta$ of \eqref{eq:second}; without $\tilde\beta$ and $\eta$ the step is $\gamma^{(2)}$. At $i=1$: $s_1=0$, $\hmin{1}=\hmax{1}=p$, $\rho_1=0$, $\tilde\beta_1=0$ and $\gamma_1=1/p$. For $\rho_i=0$ the factor is $\delta$. When $s_i\to p$ we get $\hmin{i}\to0$, $\rho_i\to1$ and the factor $\rho_i^{\,\kappa}\to1$, so near $s_i=p$ the threshold stops falling on its own. The only constants are $\eta$, $\kappa$, $\delta$ and $c_0$; none depends on the scenario.
+
+\paragraph{Closed form of the momentum.} Let $p+s\le1$ (index $i$ omitted), $a=s(1-p)$ and $b=p(1-s)$. Then $\gamma=1/(a+b)$ and $\rho^2=\min(a,b)/\max(a,b)$, so
+\begin{equation}\label{eq:closed}
+\boxed{\ \tilde\beta=\frac{2\min(a,b)}{a+b}=1-|p-s|\,\gamma\ }
+\end{equation}
+For $s<p$ this is $\tilde\beta=2s(1-p)/(p+s-2ps)$, and for $s>p$ it is $\tilde\beta=2p(1-s)/(p+s-2ps)$. The momentum is $0$ at $s=0$, reaches $1$ at $s=p$ and decreases again for $s>p$; it never exceeds $1$. Beyond $s=p$ the model is only a heuristic (Section~\ref{sec:scope}), $\rho_i$ falls below $1$ again and the threshold resumes its decay, so nothing stops the support from growing further. For $p+s>1$ we have $\hmax{}=1$ and \eqref{eq:closed} does not apply.
+
+\paragraph{Remark (simplified form for $p+s_i\le1$).} With $a_i=s_i(1-p)$ and $b_i=p(1-s_i)$, all square roots disappear:
+\begin{equation}\label{eq:simple}
+\gamma_i=\frac{1}{a_i+b_i},\quad
+\beta_i=\frac{\min(a_i,b_i)}{\max(a_i,b_i)},\quad
+\tilde\beta_i=1-|p-s_i|\,\gamma_i,\quad
+\tau_i=\tau_{i-1}\max\!\big(\beta_i^{\kappa/2},\,\delta\big)\ \ (i\ge2).
+\end{equation}
+For $p+s_i>1$ use \eqref{eq:sa-edges}--\eqref{eq:sa-tau}.
 
 \begin{algorithm}[h]
 \caption{SA-IMAT}\label{alg:sa}
 \begin{algorithmic}[1]
-\Require $\bm y$, $\A$, $p$; $\eta=0.85$, $\kappa=0.14$
+\Require $\bm y$, $\A$, $p$; $\eta=0.85$, $c_0=0.9$, $\kappa=0.14$, $\delta=e^{-0.8}$
 \State $\vc_{-1}\gets\vc_0\gets\bm 0$
 \For{$i=1,2,\dots$}
   \State $\bm g\gets\Ah(\bm y-\A\vc_{i-1})$, \quad $s\gets\|\vc_{i-1}\|_0/N$
   \State $\hat\mu_{\min},\hat\mu_{\max}$ from \eqref{eq:sa-edges}; \quad $\gamma,\rho,\tilde\beta$ from \eqref{eq:sa-par}
   \State $\bm u\gets\vc_{i-1}+\eta(1+\tilde\beta)\gamma\bm g+\tilde\beta(\vc_{i-1}-\vc_{i-2})$
-  \State $\tau\gets 0.9\|\bm u\|_\infty$ if $i=1$, else $\tau\gets\tau\,e^{-\min(0.8,\,\kappa\ln(1/\rho))}$
+  \State $\tau\gets c_0\|\bm u\|_\infty$ if $i=1$, else $\tau\gets\tau\max(\rho^{\kappa},\delta)$
   \State $\vc_i\gets\Hs_\tau(\bm u)$
 \EndFor
 \end{algorithmic}
@@ -246,6 +261,25 @@ SA-IMAT needs the fewest pairs in S1b, X1, X2, H2 and N30; in X2 this comes with
 \end{figure}
 
 \paragraph{Phase diagram.} Figure~\ref{fig:phase} shows where each method recovers the signal. SA-IMAT succeeds at least as often as IMAT in all $48$ cells and more often in $13$ of them (by up to $80$ percentage points, at $p=0.9$, $\rho=0.6$). It is never better than the best of the three methods that do not need $K$: the two agree in $37$ cells, all of them at $0\,\%$ or $100\,\%$, and in the other $11$ cells SA-IMAT is lower, by up to $50$ points (at $p=0.6$, $\rho=0.4$ it succeeds in $20\,\%$ of the runs, the best of the three in $70\,\%$). The transition of SA-IMAT is thus between that of IMAT and that of the three tuned methods, at most one grid step ($0.1$) in $\rho$ below the latter. The grid is coarse and each cell has $20$ runs, so a single cell is known to about $\pm 10$ points.
+
+\paragraph{Sensitivity to the momentum map.} We replaced $\tilde\beta=2\beta/(1+\beta)$ by other maps $f(\beta)$, with $\eta$ and $\kappa$ unchanged, on all eight scenarios with $100$ seeds each (seeds $300000$--$300099$, script \texttt{codes/f\_sensitivity.py}). Failures count as $200$ iterations.
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+$f(x)$ & success \% & iterations & S3a success \% \\
+\midrule
+$2x-x^2$ & 87.0 & 36.0 & 51 \\
+$2x/(1+x)$ & 86.9 & 36.2 & 51 \\
+$2(x-x^2+x^3)$ & 86.6 & 36.6 & 50 \\
+$x-x^2+x^3$ & 85.9 & 39.3 & 40 \\
+$x/(1+x)$ & 85.9 & 39.3 & 41 \\
+$\min(2x,1)$ & 85.8 & 38.1 & 47 \\
+$x$ & 85.6 & 39.3 & 41 \\
+$\sqrt x$ & 85.1 & 39.5 & 41 \\
+\bottomrule
+\end{tabular}
+\end{center}
+The three smooth maps with slope $2$ at zero give nearly the same results, so the exact form of $f$ is not critical in these tests. This does not derive the factor $2$.
 
 \FloatBarrier
 
