@@ -1,0 +1,1106 @@
+{
+ "0.2|0.1": {
+  "K": 20,
+  "IMAT": {
+   "succ": 95.0,
+   "pairs": 46.45
+  },
+  "FISTA-C": {
+   "succ": 95.0,
+   "pairs": 37.575
+  },
+  "AMP": {
+   "succ": 100.0,
+   "pairs": 13.2
+  },
+  "SL0": {
+   "succ": 100.0,
+   "pairs": 25.1
+  },
+  "SA-IMAT": {
+   "succ": 100.0,
+   "pairs": 7.55
+  }
+ },
+ "0.2|0.2": {
+  "K": 41,
+  "IMAT": {
+   "succ": 30.0,
+   "pairs": 157.3
+  },
+  "FISTA-C": {
+   "succ": 75.0,
+   "pairs": 98.525
+  },
+  "AMP": {
+   "succ": 85.0,
+   "pairs": 93.4
+  },
+  "SL0": {
+   "succ": 85.0,
+   "pairs": 73.925
+  },
+  "SA-IMAT": {
+   "succ": 70.0,
+   "pairs": 69.15
+  }
+ },
+ "0.2|0.3": {
+  "K": 61,
+  "IMAT": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "FISTA-C": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "AMP": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "SL0": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "SA-IMAT": {
+   "succ": 0.0,
+   "pairs": 200.0
+  }
+ },
+ "0.2|0.4": {
+  "K": 82,
+  "IMAT": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "FISTA-C": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "AMP": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "SL0": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "SA-IMAT": {
+   "succ": 0.0,
+   "pairs": 200.0
+  }
+ },
+ "0.2|0.5": {
+  "K": 102,
+  "IMAT": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "FISTA-C": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "AMP": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "SL0": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "SA-IMAT": {
+   "succ": 0.0,
+   "pairs": 200.0
+  }
+ },
+ "0.2|0.6": {
+  "K": 123,
+  "IMAT": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "FISTA-C": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "AMP": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "SL0": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "SA-IMAT": {
+   "succ": 0.0,
+   "pairs": 200.0
+  }
+ },
+ "0.3|0.1": {
+  "K": 31,
+  "IMAT": {
+   "succ": 100.0,
+   "pairs": 25.75
+  },
+  "FISTA-C": {
+   "succ": 100.0,
+   "pairs": 23.15
+  },
+  "AMP": {
+   "succ": 100.0,
+   "pairs": 11.85
+  },
+  "SL0": {
+   "succ": 100.0,
+   "pairs": 20.35
+  },
+  "SA-IMAT": {
+   "succ": 100.0,
+   "pairs": 7.4
+  }
+ },
+ "0.3|0.2": {
+  "K": 61,
+  "IMAT": {
+   "succ": 95.0,
+   "pairs": 59.2
+  },
+  "FISTA-C": {
+   "succ": 95.0,
+   "pairs": 59.475
+  },
+  "AMP": {
+   "succ": 100.0,
+   "pairs": 26.25
+  },
+  "SL0": {
+   "succ": 100.0,
+   "pairs": 30.25
+  },
+  "SA-IMAT": {
+   "succ": 100.0,
+   "pairs": 11.45
+  }
+ },
+ "0.3|0.3": {
+  "K": 92,
+  "IMAT": {
+   "succ": 5.0,
+   "pairs": 194.1
+  },
+  "FISTA-C": {
+   "succ": 30.0,
+   "pairs": 178.05
+  },
+  "AMP": {
+   "succ": 25.0,
+   "pairs": 168.4
+  },
+  "SL0": {
+   "succ": 25.0,
+   "pairs": 165.275
+  },
+  "SA-IMAT": {
+   "succ": 15.0,
+   "pairs": 173.9
+  }
+ },
+ "0.3|0.4": {
+  "K": 123,
+  "IMAT": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "FISTA-C": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "AMP": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "SL0": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "SA-IMAT": {
+   "succ": 0.0,
+   "pairs": 200.0
+  }
+ },
+ "0.3|0.5": {
+  "K": 154,
+  "IMAT": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "FISTA-C": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "AMP": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "SL0": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "SA-IMAT": {
+   "succ": 0.0,
+   "pairs": 200.0
+  }
+ },
+ "0.3|0.6": {
+  "K": 184,
+  "IMAT": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "FISTA-C": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "AMP": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "SL0": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "SA-IMAT": {
+   "succ": 0.0,
+   "pairs": 200.0
+  }
+ },
+ "0.4|0.1": {
+  "K": 41,
+  "IMAT": {
+   "succ": 100.0,
+   "pairs": 16.55
+  },
+  "FISTA-C": {
+   "succ": 100.0,
+   "pairs": 16.2
+  },
+  "AMP": {
+   "succ": 100.0,
+   "pairs": 8.1
+  },
+  "SL0": {
+   "succ": 100.0,
+   "pairs": 22.5
+  },
+  "SA-IMAT": {
+   "succ": 100.0,
+   "pairs": 7.05
+  }
+ },
+ "0.4|0.2": {
+  "K": 82,
+  "IMAT": {
+   "succ": 100.0,
+   "pairs": 32.95
+  },
+  "FISTA-C": {
+   "succ": 100.0,
+   "pairs": 28.05
+  },
+  "AMP": {
+   "succ": 100.0,
+   "pairs": 16.1
+  },
+  "SL0": {
+   "succ": 100.0,
+   "pairs": 28.65
+  },
+  "SA-IMAT": {
+   "succ": 100.0,
+   "pairs": 10.4
+  }
+ },
+ "0.4|0.3": {
+  "K": 123,
+  "IMAT": {
+   "succ": 15.0,
+   "pairs": 179.6
+  },
+  "FISTA-C": {
+   "succ": 85.0,
+   "pairs": 95.175
+  },
+  "AMP": {
+   "succ": 60.0,
+   "pairs": 138.0
+  },
+  "SL0": {
+   "succ": 85.0,
+   "pairs": 74.175
+  },
+  "SA-IMAT": {
+   "succ": 45.0,
+   "pairs": 117.9
+  }
+ },
+ "0.4|0.4": {
+  "K": 164,
+  "IMAT": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "FISTA-C": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "AMP": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "SL0": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "SA-IMAT": {
+   "succ": 0.0,
+   "pairs": 200.0
+  }
+ },
+ "0.4|0.5": {
+  "K": 205,
+  "IMAT": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "FISTA-C": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "AMP": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "SL0": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "SA-IMAT": {
+   "succ": 0.0,
+   "pairs": 200.0
+  }
+ },
+ "0.4|0.6": {
+  "K": 246,
+  "IMAT": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "FISTA-C": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "AMP": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "SL0": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "SA-IMAT": {
+   "succ": 0.0,
+   "pairs": 200.0
+  }
+ },
+ "0.5|0.1": {
+  "K": 51,
+  "IMAT": {
+   "succ": 100.0,
+   "pairs": 12.55
+  },
+  "FISTA-C": {
+   "succ": 100.0,
+   "pairs": 16.35
+  },
+  "AMP": {
+   "succ": 100.0,
+   "pairs": 6.65
+  },
+  "SL0": {
+   "succ": 100.0,
+   "pairs": 20.75
+  },
+  "SA-IMAT": {
+   "succ": 100.0,
+   "pairs": 6.65
+  }
+ },
+ "0.5|0.2": {
+  "K": 102,
+  "IMAT": {
+   "succ": 100.0,
+   "pairs": 21.3
+  },
+  "FISTA-C": {
+   "succ": 100.0,
+   "pairs": 19.1
+  },
+  "AMP": {
+   "succ": 100.0,
+   "pairs": 14.15
+  },
+  "SL0": {
+   "succ": 100.0,
+   "pairs": 22.35
+  },
+  "SA-IMAT": {
+   "succ": 100.0,
+   "pairs": 9.3
+  }
+ },
+ "0.5|0.3": {
+  "K": 154,
+  "IMAT": {
+   "succ": 85.0,
+   "pairs": 74.65
+  },
+  "FISTA-C": {
+   "succ": 100.0,
+   "pairs": 45.8
+  },
+  "AMP": {
+   "succ": 100.0,
+   "pairs": 45.35
+  },
+  "SL0": {
+   "succ": 100.0,
+   "pairs": 30.5
+  },
+  "SA-IMAT": {
+   "succ": 90.0,
+   "pairs": 32.2
+  }
+ },
+ "0.5|0.4": {
+  "K": 205,
+  "IMAT": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "FISTA-C": {
+   "succ": 10.0,
+   "pairs": 189.35
+  },
+  "AMP": {
+   "succ": 25.0,
+   "pairs": 183.65
+  },
+  "SL0": {
+   "succ": 20.0,
+   "pairs": 183.55
+  },
+  "SA-IMAT": {
+   "succ": 0.0,
+   "pairs": 200.0
+  }
+ },
+ "0.5|0.5": {
+  "K": 256,
+  "IMAT": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "FISTA-C": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "AMP": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "SL0": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "SA-IMAT": {
+   "succ": 0.0,
+   "pairs": 200.0
+  }
+ },
+ "0.5|0.6": {
+  "K": 307,
+  "IMAT": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "FISTA-C": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "AMP": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "SL0": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "SA-IMAT": {
+   "succ": 0.0,
+   "pairs": 200.0
+  }
+ },
+ "0.6|0.1": {
+  "K": 61,
+  "IMAT": {
+   "succ": 100.0,
+   "pairs": 9.9
+  },
+  "FISTA-C": {
+   "succ": 100.0,
+   "pairs": 16.05
+  },
+  "AMP": {
+   "succ": 100.0,
+   "pairs": 6.1
+  },
+  "SL0": {
+   "succ": 100.0,
+   "pairs": 20.8
+  },
+  "SA-IMAT": {
+   "succ": 100.0,
+   "pairs": 6.15
+  }
+ },
+ "0.6|0.2": {
+  "K": 123,
+  "IMAT": {
+   "succ": 100.0,
+   "pairs": 15.5
+  },
+  "FISTA-C": {
+   "succ": 100.0,
+   "pairs": 16.65
+  },
+  "AMP": {
+   "succ": 100.0,
+   "pairs": 10.95
+  },
+  "SL0": {
+   "succ": 100.0,
+   "pairs": 22.8
+  },
+  "SA-IMAT": {
+   "succ": 100.0,
+   "pairs": 8.3
+  }
+ },
+ "0.6|0.3": {
+  "K": 184,
+  "IMAT": {
+   "succ": 100.0,
+   "pairs": 35.55
+  },
+  "FISTA-C": {
+   "succ": 100.0,
+   "pairs": 24.65
+  },
+  "AMP": {
+   "succ": 100.0,
+   "pairs": 17.9
+  },
+  "SL0": {
+   "succ": 100.0,
+   "pairs": 21.45
+  },
+  "SA-IMAT": {
+   "succ": 100.0,
+   "pairs": 11.15
+  }
+ },
+ "0.6|0.4": {
+  "K": 246,
+  "IMAT": {
+   "succ": 5.0,
+   "pairs": 193.4
+  },
+  "FISTA-C": {
+   "succ": 65.0,
+   "pairs": 116.625
+  },
+  "AMP": {
+   "succ": 65.0,
+   "pairs": 118.05
+  },
+  "SL0": {
+   "succ": 70.0,
+   "pairs": 116.55
+  },
+  "SA-IMAT": {
+   "succ": 20.0,
+   "pairs": 163.5
+  }
+ },
+ "0.6|0.5": {
+  "K": 307,
+  "IMAT": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "FISTA-C": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "AMP": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "SL0": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "SA-IMAT": {
+   "succ": 0.0,
+   "pairs": 200.0
+  }
+ },
+ "0.6|0.6": {
+  "K": 369,
+  "IMAT": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "FISTA-C": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "AMP": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "SL0": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "SA-IMAT": {
+   "succ": 0.0,
+   "pairs": 200.0
+  }
+ },
+ "0.7|0.1": {
+  "K": 72,
+  "IMAT": {
+   "succ": 100.0,
+   "pairs": 7.55
+  },
+  "FISTA-C": {
+   "succ": 100.0,
+   "pairs": 15.8
+  },
+  "AMP": {
+   "succ": 100.0,
+   "pairs": 5.1
+  },
+  "SL0": {
+   "succ": 100.0,
+   "pairs": 13.8
+  },
+  "SA-IMAT": {
+   "succ": 100.0,
+   "pairs": 5.8
+  }
+ },
+ "0.7|0.2": {
+  "K": 143,
+  "IMAT": {
+   "succ": 100.0,
+   "pairs": 10.65
+  },
+  "FISTA-C": {
+   "succ": 100.0,
+   "pairs": 16.6
+  },
+  "AMP": {
+   "succ": 100.0,
+   "pairs": 7.45
+  },
+  "SL0": {
+   "succ": 100.0,
+   "pairs": 21.9
+  },
+  "SA-IMAT": {
+   "succ": 100.0,
+   "pairs": 7.1
+  }
+ },
+ "0.7|0.3": {
+  "K": 215,
+  "IMAT": {
+   "succ": 100.0,
+   "pairs": 18.8
+  },
+  "FISTA-C": {
+   "succ": 100.0,
+   "pairs": 17.1
+  },
+  "AMP": {
+   "succ": 100.0,
+   "pairs": 11.6
+  },
+  "SL0": {
+   "succ": 100.0,
+   "pairs": 18.45
+  },
+  "SA-IMAT": {
+   "succ": 100.0,
+   "pairs": 9.2
+  }
+ },
+ "0.7|0.4": {
+  "K": 287,
+  "IMAT": {
+   "succ": 50.0,
+   "pairs": 133.35
+  },
+  "FISTA-C": {
+   "succ": 90.0,
+   "pairs": 56.0
+  },
+  "AMP": {
+   "succ": 100.0,
+   "pairs": 49.05
+  },
+  "SL0": {
+   "succ": 100.0,
+   "pairs": 34.95
+  },
+  "SA-IMAT": {
+   "succ": 90.0,
+   "pairs": 33.4
+  }
+ },
+ "0.7|0.5": {
+  "K": 358,
+  "IMAT": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "FISTA-C": {
+   "succ": 15.0,
+   "pairs": 178.925
+  },
+  "AMP": {
+   "succ": 10.0,
+   "pairs": 197.55
+  },
+  "SL0": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "SA-IMAT": {
+   "succ": 0.0,
+   "pairs": 200.0
+  }
+ },
+ "0.7|0.6": {
+  "K": 430,
+  "IMAT": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "FISTA-C": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "AMP": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "SL0": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "SA-IMAT": {
+   "succ": 0.0,
+   "pairs": 200.0
+  }
+ },
+ "0.8|0.1": {
+  "K": 82,
+  "IMAT": {
+   "succ": 100.0,
+   "pairs": 5.85
+  },
+  "FISTA-C": {
+   "succ": 100.0,
+   "pairs": 15.55
+  },
+  "AMP": {
+   "succ": 100.0,
+   "pairs": 4.1
+  },
+  "SL0": {
+   "succ": 100.0,
+   "pairs": 14.65
+  },
+  "SA-IMAT": {
+   "succ": 100.0,
+   "pairs": 5.0
+  }
+ },
+ "0.8|0.2": {
+  "K": 164,
+  "IMAT": {
+   "succ": 100.0,
+   "pairs": 8.05
+  },
+  "FISTA-C": {
+   "succ": 100.0,
+   "pairs": 16.35
+  },
+  "AMP": {
+   "succ": 100.0,
+   "pairs": 6.25
+  },
+  "SL0": {
+   "succ": 100.0,
+   "pairs": 15.8
+  },
+  "SA-IMAT": {
+   "succ": 100.0,
+   "pairs": 6.15
+  }
+ },
+ "0.8|0.3": {
+  "K": 246,
+  "IMAT": {
+   "succ": 85.0,
+   "pairs": 40.15
+  },
+  "FISTA-C": {
+   "succ": 100.0,
+   "pairs": 16.75
+  },
+  "AMP": {
+   "succ": 100.0,
+   "pairs": 9.4
+  },
+  "SL0": {
+   "succ": 100.0,
+   "pairs": 15.8
+  },
+  "SA-IMAT": {
+   "succ": 100.0,
+   "pairs": 7.55
+  }
+ },
+ "0.8|0.4": {
+  "K": 328,
+  "IMAT": {
+   "succ": 90.0,
+   "pairs": 42.25
+  },
+  "FISTA-C": {
+   "succ": 100.0,
+   "pairs": 19.5
+  },
+  "AMP": {
+   "succ": 100.0,
+   "pairs": 19.75
+  },
+  "SL0": {
+   "succ": 95.0,
+   "pairs": 28.325
+  },
+  "SA-IMAT": {
+   "succ": 100.0,
+   "pairs": 9.6
+  }
+ },
+ "0.8|0.5": {
+  "K": 410,
+  "IMAT": {
+   "succ": 5.0,
+   "pairs": 193.75
+  },
+  "FISTA-C": {
+   "succ": 90.0,
+   "pairs": 58.95
+  },
+  "AMP": {
+   "succ": 90.0,
+   "pairs": 79.5
+  },
+  "SL0": {
+   "succ": 80.0,
+   "pairs": 82.1
+  },
+  "SA-IMAT": {
+   "succ": 55.0,
+   "pairs": 97.45
+  }
+ },
+ "0.8|0.6": {
+  "K": 492,
+  "IMAT": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "FISTA-C": {
+   "succ": 5.0,
+   "pairs": 193.825
+  },
+  "AMP": {
+   "succ": 5.0,
+   "pairs": 198.85
+  },
+  "SL0": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "SA-IMAT": {
+   "succ": 0.0,
+   "pairs": 200.0
+  }
+ },
+ "0.9|0.1": {
+  "K": 92,
+  "IMAT": {
+   "succ": 100.0,
+   "pairs": 4.7
+  },
+  "FISTA-C": {
+   "succ": 100.0,
+   "pairs": 15.5
+  },
+  "AMP": {
+   "succ": 100.0,
+   "pairs": 4.3
+  },
+  "SL0": {
+   "succ": 100.0,
+   "pairs": 14.65
+  },
+  "SA-IMAT": {
+   "succ": 100.0,
+   "pairs": 4.8
+  }
+ },
+ "0.9|0.2": {
+  "K": 184,
+  "IMAT": {
+   "succ": 100.0,
+   "pairs": 5.8
+  },
+  "FISTA-C": {
+   "succ": 100.0,
+   "pairs": 15.95
+  },
+  "AMP": {
+   "succ": 100.0,
+   "pairs": 5.35
+  },
+  "SL0": {
+   "succ": 100.0,
+   "pairs": 14.4
+  },
+  "SA-IMAT": {
+   "succ": 100.0,
+   "pairs": 5.25
+  }
+ },
+ "0.9|0.3": {
+  "K": 276,
+  "IMAT": {
+   "succ": 100.0,
+   "pairs": 7.8
+  },
+  "FISTA-C": {
+   "succ": 100.0,
+   "pairs": 16.5
+  },
+  "AMP": {
+   "succ": 100.0,
+   "pairs": 7.45
+  },
+  "SL0": {
+   "succ": 100.0,
+   "pairs": 14.3
+  },
+  "SA-IMAT": {
+   "succ": 100.0,
+   "pairs": 6.0
+  }
+ },
+ "0.9|0.4": {
+  "K": 369,
+  "IMAT": {
+   "succ": 100.0,
+   "pairs": 12.25
+  },
+  "FISTA-C": {
+   "succ": 100.0,
+   "pairs": 16.5
+  },
+  "AMP": {
+   "succ": 100.0,
+   "pairs": 11.7
+  },
+  "SL0": {
+   "succ": 100.0,
+   "pairs": 15.05
+  },
+  "SA-IMAT": {
+   "succ": 100.0,
+   "pairs": 6.85
+  }
+ },
+ "0.9|0.5": {
+  "K": 461,
+  "IMAT": {
+   "succ": 85.0,
+   "pairs": 53.5
+  },
+  "FISTA-C": {
+   "succ": 100.0,
+   "pairs": 17.1
+  },
+  "AMP": {
+   "succ": 100.0,
+   "pairs": 20.6
+  },
+  "SL0": {
+   "succ": 95.0,
+   "pairs": 27.675
+  },
+  "SA-IMAT": {
+   "succ": 100.0,
+   "pairs": 8.35
+  }
+ },
+ "0.9|0.6": {
+  "K": 553,
+  "IMAT": {
+   "succ": 0.0,
+   "pairs": 200.0
+  },
+  "FISTA-C": {
+   "succ": 95.0,
+   "pairs": 39.525
+  },
+  "AMP": {
+   "succ": 95.0,
+   "pairs": 50.65
+  },
+  "SL0": {
+   "succ": 70.0,
+   "pairs": 109.95
+  },
+  "SA-IMAT": {
+   "succ": 80.0,
+   "pairs": 49.55
+  }
+ }
+}

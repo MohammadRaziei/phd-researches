@@ -1,0 +1,264 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{graphicx,booktabs}
+\usepackage{algorithm,algpseudocode}
+\usepackage{tikz}
+\usepackage{placeins}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[hidelinks]{hyperref}
+
+\newcommand{\vc}{\bm c}
+\newcommand{\Hs}{\mathcal H}
+\newcommand{\A}{\bm A}
+\newcommand{\Ah}{\bm A^{\mathsf H}}
+\newcommand{\hmin}[1]{\hat\mu_{\min,#1}}
+\newcommand{\hmax}[1]{\hat\mu_{\max,#1}}
+\algrenewcommand{\algorithmicrequire}{\textbf{Input:}}
+
+\title{SA-IMAT: Spectrum-Adaptive Iterative Thresholding\\with First- and Second-Order Richardson Steps}
+\author{Mohammad Raziei}
+\date{Study notes}
+
+\begin{document}
+\maketitle
+
+%% ------------------------------------------------------------------
+\section{Problem and IMAT}\label{sec:imat}
+A signal $\bm x=\bm\Psi\vc^\star$ is sparse in a unitary transform $\bm\Psi$ and only a fraction $p$ of its samples is observed. With the sampling mask $\bm M$ (it keeps the observed samples) and $\A=\bm M\bm\Psi$ the data are
+\begin{equation}
+\bm y=\A\vc^\star,\qquad \vc^\star\ \text{is $K$-sparse},\quad K\ll N .
+\end{equation}
+The goal is to recover $\vc^\star$ with as few transform pairs ($\A$ and $\Ah$) as possible, since one iteration costs one pair.
+
+The iterative method with adaptive thresholding (IMAT)~\cite{marvasti-2012-unified-approach} repeats a gradient step and a hard threshold:
+\begin{equation}\label{eq:imat}
+\vc_i=\Hs_{\tau_i}\big(\vc_{i-1}+\lambda\,\bm g_i\big),\qquad
+\bm g_i=\Ah(\bm y-\A\vc_{i-1}),\qquad
+\tau_i=T_0e^{-\alpha(i-1)} .
+\end{equation}
+Each part has a role:
+\begin{itemize}
+\item $\bm r_i=\bm y-\A\vc_{i-1}$ is the residual and $\bm g_i=\Ah\bm r_i$ is the gradient of $\tfrac12\|\bm y-\A\vc\|^2$ (up to sign); the term $\lambda\bm g_i$ moves the estimate towards the data.
+\item $\Hs_\tau$ is the hard threshold: it keeps the entries with magnitude above $\tau$ and sets the others to zero. It enforces sparsity and defines the current support $S_i=\operatorname{supp}(\vc_i)$.
+\item $\tau_i$ falls exponentially from $T_0$. At first only the largest entries pass, so the support is small and mostly correct; as $\tau_i$ falls, smaller coefficients are admitted. $T_0$ is set just below the largest entry of the first update, $T_0=0.9\|\vc_0+\lambda\bm g_1\|_\infty$.
+\end{itemize}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[>=Stealth, node distance=7mm,
+  block/.style={draw, rounded corners=2pt, minimum height=8mm, minimum width=10mm},
+  sum/.style={draw, circle, inner sep=1pt}]
+  \node (y) {$\bm y$};
+  \node[sum, right=of y] (e) {$+$};
+  \node[block, right=of e] (ah) {$\Ah$};
+  \node[block, right=of ah] (lam) {$\lambda$};
+  \node[sum, right=of lam] (s) {$+$};
+  \node[block, right=of s] (th) {$\Hs_{\tau_i}$};
+  \node[block, right=13mm of th] (d) {$z^{-1}$};
+  \node[block, below=11mm of ah] (a) {$\A$};
+  \draw[->] (y) -- (e);
+  \draw[->] (e) -- node[above] {\scriptsize $\bm r$} (ah);
+  \draw[->] (ah) -- node[above] {\scriptsize $\bm g_i$} (lam);
+  \draw[->] (lam) -- (s);
+  \draw[->] (s) -- (th);
+  \draw[->] (th) -- coordinate[midway] (tap) (d);
+  \node (out) [above=6mm of tap] {$\vc_i$};
+  \draw[->] (tap) -- (out);
+  \fill (tap) circle (1.2pt);
+  \draw[->] (d.south) |- node[pos=0.75, above] {\scriptsize $\vc_{i-1}$} (a.east);
+  \draw[->] (d.south) |- ($(s.south)+(0,-4mm)$) -- (s.south);
+  \draw[->] (a.west) -| node[pos=0.9, left] {\scriptsize $-$} (e.south);
+\end{tikzpicture}
+\caption{One IMAT iteration in the coefficient domain.}
+\end{figure}
+
+\begin{algorithm}[h]
+\caption{IMAT}\label{alg:imat}
+\begin{algorithmic}[1]
+\Require $\bm y$, $\A$, $\lambda$, $T_0$, $\alpha$
+\State $\vc_0\gets\bm 0$
+\For{$i=1,2,\dots$}
+  \State $\bm g\gets\Ah(\bm y-\A\vc_{i-1})$
+  \State $\vc_i\gets\Hs_{T_0e^{-\alpha(i-1)}}(\vc_{i-1}+\lambda\bm g)$
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+%% ------------------------------------------------------------------
+\section{Limitations of IMAT}\label{sec:limits}
+\begin{enumerate}
+\item \emph{The step $\lambda$ is a constant chosen by hand.} If the support $S$ stays fixed, \eqref{eq:imat} is a linear iteration for $\bm F_S\vc_S=\A_S^{\mathsf H}\bm y$ with $\bm F_S=\A_S^{\mathsf H}\A_S$ (Section~\ref{sec:first}). It converges for $0<\lambda<2/\mu_{\max}$, where $\mu_{\max}$ and $\mu_{\min}$ are the largest and the smallest eigenvalue of $\bm F_S$, and the best constant is $2/(\mu_{\min}+\mu_{\max})$. Both $\mu_{\min}$ and $\mu_{\max}$ depend on $S$, which changes at every iteration, so no single $\lambda$ can be good throughout: too small is slow, too large diverges.
+\item \emph{The decay $\alpha$ of the threshold is chosen by hand.} It controls how fast new coefficients are admitted. A fast decay admits wrong coefficients early; a slow decay wastes iterations. The best value is not the same for different signals and sampling ratios, so it has to be tuned for every scenario.
+\item \emph{No use of the previous move.} The first-order iteration has contraction factor $\frac{\mu_{\max}-\mu_{\min}}{\mu_{\max}+\mu_{\min}}$, which is close to $1$ when $\bm F_S$ is badly conditioned. A second-order iteration (momentum) can reduce it, but it needs parameters that again depend on $\mu_{\min}$ and $\mu_{\max}$.
+\item \emph{Computing $\mu_{\min}$ and $\mu_{\max}$ is expensive} and would have to be repeated every time the support changes.
+\end{enumerate}
+The rest of the note replaces $\lambda$ (and later $\alpha$ and the momentum) by quantities computed from $p$ and from the current support size only.
+
+%% ------------------------------------------------------------------
+\section{First-order Richardson step}\label{sec:first}
+If the support $S$ does not change, \eqref{eq:imat} is the Richardson iteration for $\bm F_S\vc_S=\A_S^{\mathsf H}\bm y$. Let the eigenvalues of $\bm F_S$ lie in $[\mu_{\min},\mu_{\max}]$, $\mu_{\min}>0$. For $0<\gamma<2/\mu_{\max}$ the iteration converges, and the best constant step and its contraction factor are classical~\cite{grochenig-1993-frame-acceleration}:
+\begin{equation}
+\gamma=\frac{2}{\mu_{\min}+\mu_{\max}},\qquad \rho^{(1)}=\frac{\mu_{\max}-\mu_{\min}}{\mu_{\max}+\mu_{\min}}.
+\end{equation}
+\paragraph{Spectral model.} We do not compute $\mu_{\min},\mu_{\max}$. As a heuristic we treat $\A_S$ as a random mask applied to a random support; the Jacobi (Wachter) law~\cite{wachter-1980-jacobi} then gives, with $s=|S|/N$, estimates of the two edges of the spectrum (a hat marks a model quantity, as opposed to the true eigenvalue):
+\begin{equation}\label{eq:edges}
+\hat\mu_{\min},\hat\mu_{\max}=\Big(\sqrt{p(1-s)}\mp\sqrt{s(1-p)}\Big)^2
+\quad\Longrightarrow\quad
+\boxed{\gamma^{(1)}(s)=\frac{2}{\hat\mu_{\min}+\hat\mu_{\max}}=\frac{1}{p+s-2ps}}
+\end{equation}
+This needs only $p$ and the current support size $s_i=\|\vc_{i-1}\|_0/N$, so it costs no extra transform. At $s=0$ it gives $\gamma^{(1)}(0)=1/p$, the natural step for a masked orthogonal transform. The first-order method is Algorithm~\ref{alg:imat} with $\lambda$ replaced by $\gamma^{(1)}(s_i)$.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\linewidth]{fig_spectrum.pdf}
+\caption{Spectral model against the true extreme eigenvalues of $\bm F_S$ ($N=1024$, DCT). (a)~Random mask with $pN$ samples and random support of density $s<p$: lines are the model edges \eqref{eq:edges} (with $\hat\mu_{\max}=1$ for $p+s>1$), markers are the mean of $8$ draws and bars the range. (b)~The supports that SA-IMAT produces on scenario S1b (seed $210000$): true edges of $\bm F_{S_i}$ against the model edges at $s_i$.}\label{fig:spec}
+\end{figure}
+
+\paragraph{How well does the model hold?} Figure~\ref{fig:spec} compares the model edges with the eigenvalues of $\bm F_S$ computed explicitly. For random supports with $s<p$ the mean of the true edges differs from the model by at most $0.021$ ($\mu_{\min}$) and $0.017$ ($\mu_{\max}$); the relative error of $\mu_{\min}$ is large only when $s$ is close to $p$, where $\mu_{\min}$ itself is below $0.01$. For the supports that SA-IMAT builds in S1b the largest differences are $0.031$ and $0.033$ (the model gives $\mu_{\min}\approx0.11$, $\mu_{\max}\approx0.54$ at the end, the true values are about $0.13$ and $0.51$). This check was made on these two kinds of support only; it does not cover structured masks or correlated dictionaries.
+
+%% ------------------------------------------------------------------
+\section{Second-order Richardson step}\label{sec:second}
+The second-order (heavy-ball) iteration~\cite{polyak-1964-speeding} also uses the previous move:
+\begin{equation}
+\vc_i=\Hs_{\tau_i}\big(\vc_{i-1}+\gamma\,\bm g_i+\beta\,(\vc_{i-1}-\vc_{i-2})\big).
+\end{equation}
+For a fixed support the best parameters are
+\begin{equation}
+\gamma=\frac{4}{(\sqrt{\mu_{\min}}+\sqrt{\mu_{\max}})^2},\qquad
+\beta=\Big(\frac{\sqrt{\mu_{\max}}-\sqrt{\mu_{\min}}}{\sqrt{\mu_{\max}}+\sqrt{\mu_{\min}}}\Big)^2,\qquad
+\rho^{(2)}=\sqrt\beta .
+\end{equation}
+Inserting the model edges \eqref{eq:edges}, for $s<p$,
+\begin{equation}\label{eq:second}
+\boxed{\gamma^{(2)}=\frac{1}{p(1-s)},\qquad \beta=\frac{s(1-p)}{p(1-s)}}
+\end{equation}
+For example, $p=0.3$ and $s=0.2$ give $\rho^{(1)}\approx0.96$ and $\rho^{(2)}\approx0.76$. Note that $\gamma^{(2)}=(1+\beta)\,\gamma^{(1)}$, so the second-order step is the first-order step times $(1+\beta)$. These factors hold for a fixed support only, and only if \eqref{eq:edges} matches the true spectrum of $\bm F_S$. The extra cost is one stored vector. The formulas need $s<p$: at $s=p$ we get $\beta=1$ and for $s>p$ even $\beta>1$, which is outside the range where the heavy-ball iteration converges.
+
+%% ------------------------------------------------------------------
+\section{SA-IMAT}\label{sec:sa}
+The formulas of Section~\ref{sec:second} leave $\alpha$ to be tuned for every scenario, and they break down for $s\ge p$. SA-IMAT (spectrum-adaptive IMAT) is the second-order iteration with four changes; step, momentum and threshold rate are all computed from the spectral model, and no constant depends on the scenario.
+
+\paragraph{The four changes.} With $s_i=\|\vc_{i-1}\|_0/N$:
+\begin{enumerate}
+\item \emph{Upper edge.} For $p+s_i>1$ the support always contains vectors lying inside the observed samples, so an eigenvalue equal to $1$ appears while \eqref{eq:edges} gives a smaller $\hat\mu_{\max}$. We set $\hmax{i}=1$ there.
+\item \emph{Momentum factor.} $\tilde\beta_i=2\beta_i/(1+\beta_i)$ is about $2\beta_i$ for small $\beta_i$ and stays below $1$ as long as $\beta_i<1$, that is $\rho_i<1$ ($\hat\mu_{\min,i}>0$, which holds unless $s_i=p$). The factor $2$ is empirical (Section~\ref{sec:scope}).
+\item \emph{Constant safety factor} $\eta=0.85$ on the step.
+\item \emph{Automatic threshold.} The decay rate of $\tau_i$ follows the contraction factor of the model, so $\alpha$ is not chosen by hand.
+\end{enumerate}
+
+\paragraph{Formulas.} With $\bm r_i=\bm y-\A\vc_{i-1}$ and $\bm g_i=\Ah\bm r_i$,
+\begin{equation}\label{eq:sa-edges}
+\hmin{i}=\Big(\sqrt{p(1-s_i)}-\sqrt{s_i(1-p)}\Big)^2,\qquad
+\hmax{i}=\begin{cases}\Big(\sqrt{p(1-s_i)}+\sqrt{s_i(1-p)}\Big)^2,& p+s_i\le 1,\\[2pt] 1,& p+s_i>1,\end{cases}
+\end{equation}
+\begin{equation}\label{eq:sa-par}
+\gamma_i=\frac{2}{\hmin{i}+\hmax{i}},\qquad
+\rho_i=\frac{\sqrt{\hmax{i}}-\sqrt{\hmin{i}}}{\sqrt{\hmax{i}}+\sqrt{\hmin{i}}},\qquad
+\beta_i=\rho_i^{2},\qquad
+\tilde\beta_i=\frac{2\beta_i}{1+\beta_i},
+\end{equation}
+\begin{equation}\label{eq:sa-it}
+\boxed{\ \bm u_i=\vc_{i-1}+\eta\,(1+\tilde\beta_i)\,\gamma_i\,\bm g_i+\tilde\beta_i\,(\vc_{i-1}-\vc_{i-2}),\qquad \vc_i=\Hs_{\tau_i}(\bm u_i)\ }
+\end{equation}
+\begin{equation}\label{eq:sa-tau}
+\tau_1=0.9\,\|\bm u_1\|_\infty,\qquad
+\tau_i=\tau_{i-1}\,e^{-\alpha_i},\qquad
+\alpha_i=\min\!\Big(0.8,\ \kappa\ln\frac{1}{\rho_i}\Big),\quad \kappa=0.14\quad(i\ge 2).
+\end{equation}
+For $p+s_i\le1$ we have $\gamma_i=\gamma^{(1)}(s_i)$ and $\beta_i$ equals the second-order $\beta$ of \eqref{eq:second}; without $\tilde\beta$ and $\eta$ the step is $\gamma^{(2)}$. At $i=1$: $s_1=0$, $\hmin{1}=\hmax{1}=p$, $\rho_1=0$, $\tilde\beta_1=0$ and $\gamma_1=1/p$. If $\rho_i\le0$ we use $\alpha_i=0.8$. When $s_i\to p$ we get $\hmin{i}\to0$, $\rho_i\to1$ and $\alpha_i\to0$, so the threshold stops falling on its own. The only constants are $\eta$, $\kappa$, the cap $0.8$ and the factor $0.9$ in $\tau_1$; none depends on the scenario.
+
+\begin{algorithm}[h]
+\caption{SA-IMAT}\label{alg:sa}
+\begin{algorithmic}[1]
+\Require $\bm y$, $\A$, $p$; $\eta=0.85$, $\kappa=0.14$
+\State $\vc_{-1}\gets\vc_0\gets\bm 0$
+\For{$i=1,2,\dots$}
+  \State $\bm g\gets\Ah(\bm y-\A\vc_{i-1})$, \quad $s\gets\|\vc_{i-1}\|_0/N$
+  \State $\hat\mu_{\min},\hat\mu_{\max}$ from \eqref{eq:sa-edges}; \quad $\gamma,\rho,\tilde\beta$ from \eqref{eq:sa-par}
+  \State $\bm u\gets\vc_{i-1}+\eta(1+\tilde\beta)\gamma\bm g+\tilde\beta(\vc_{i-1}-\vc_{i-2})$
+  \State $\tau\gets 0.9\|\bm u\|_\infty$ if $i=1$, else $\tau\gets\tau\,e^{-\min(0.8,\,\kappa\ln(1/\rho))}$
+  \State $\vc_i\gets\Hs_\tau(\bm u)$
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+%% ------------------------------------------------------------------
+\section{Scenarios}\label{sec:scn}
+All scenarios use $N=1024$ and the DCT. The observed samples are chosen by a Bernoulli mask with probability $p$ (so $p$ is the fraction of observed samples). The $K$ nonzero coefficients have random signs and magnitudes uniform in $[1,2]$. A scenario changes $K$, $p$, the support or the data model; Table~\ref{tab:scn} lists them.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lrrp{8.6cm}}
+\toprule
+name & \multicolumn{1}{c}{$K$} & \multicolumn{1}{c}{$p$} & what is special\\
+\midrule
+S1b & $60$ & $0.3$ & random support\\
+S3a & $75$ & $0.3$ & low-pass support: the first $K$ coefficients\\
+S4  & $70$ & $0.4$ & filtered: a transfer-domain low-pass filter $d_j=1/(1+(j/0.35N)^8)$; support inside the passband\\
+X1  & $90$ & $0.4$ & dense: many nonzeros for the sampling ratio\\
+X2  & $80$ & $0.3$ & dense and low sampling ratio\\
+H2  & $500$ & $0.9$ & high $p$, so that $p+s>1$ occurs\\
+N10, N30 & $30$ & $0.3$ & white Gaussian noise on the observed samples, SNR $10$ and $30$\,dB\\
+\bottomrule
+\end{tabular}
+\caption{Synthetic scenarios.}\label{tab:scn}
+\end{table}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\linewidth]{fig_examples.pdf}
+\caption{One problem of every scenario of Table~\ref{tab:scn}: the observed samples (input), the true signal and the SA-IMAT output after $60$ pairs; $96$ of the $1024$ samples are shown. The seed is the first test seed ($210000$) for all scenarios and was not selected. On this seed SA-IMAT does not reach the target in S3a (the output differs from the signal at the beginning), and in N10 and N30 the SNR is limited by the noise.}\label{fig:ex}
+\end{figure}
+
+Figure~\ref{fig:ex} shows one problem of every scenario. On this seed SA-IMAT recovers seven of the eight to the target; in S3a it does not ($\mathrm{SNR}_{60}=4$\,dB), which is consistent with its success rate of $35\,\%$ in Table~\ref{tab:res}. The signal in the figure is the one in the sample domain; in S4 it is the filtered signal.
+
+\paragraph{Compared methods.} IMAT (Algorithm~\ref{alg:imat} with $\lambda=1$), the first-order and second-order iterations of Sections~\ref{sec:first} and~\ref{sec:second} (O1 and O2), and SA-IMAT (Algorithm~\ref{alg:sa}). For IMAT, O1 and O2 the decay $\alpha$ is tuned for every scenario on separate seeds; SA-IMAT tunes nothing per scenario.
+
+\paragraph{Measures.} For every method and scenario, over the $40$ test seeds: the number of iterations needed to reach the target SNR (a failure counts as $200$); the percentage of runs that reach it within $200$ iterations; the wall time of the iteration loop until the target (the fastest of three identical runs, without the cost of computing the SNR); and the SNR after $60$ iterations, $\mathrm{SNR}_{60}$. One iteration is one transform pair (one call of $\A$ and one of $\Ah$; the code counts the calls), so iterations and pairs are the same number. The target is $40$\,dB against the true coefficients in the noise-free scenarios and the noise SNR minus $5$\,dB in N10 and N30. It uses the true coefficients, so it is an oracle and not a stopping rule; for the same reason $\mathrm{SNR}_{60}$ is taken after $60$ iterations without stopping, and it is very low if an iteration diverges. The decay $\alpha$ of IMAT, O1 and O2 is chosen from nine values, $0.05$ to $0.8$, for every scenario on $8$ tuning seeds; the $40$ test seeds were not used for any choice.
+
+%% ------------------------------------------------------------------
+\section{Results}\label{sec:res}
+Table~\ref{tab:res} gives the comparison on the scenarios of Table~\ref{tab:scn}; the code that produces it is in \texttt{codes/}.
+
+\begin{table}[!ht]
+\centering\small
+\input{../codes/results_table.tex}
+\caption{IMAT, first-order (O1) and second-order (O2) Richardson IMAT and SA-IMAT on $40$ test seeds. Iterations: mean number to the target, failures counted as $200$ (bold: the lowest). $\alpha$ was tuned per scenario for IMAT, O1 and O2 and does not exist in SA-IMAT. ms: time of the iteration loop until the target. $\mathrm{SNR}_{60}$: SNR after $60$ iterations without stopping.}\label{tab:res}
+\end{table}
+
+Among these four methods SA-IMAT has the lowest mean number of iterations in seven of the eight scenarios; in S4, O2 needs $16$ iterations and SA-IMAT $17$. In S3a and X2 every method fails in at least half of the runs: SA-IMAT succeeds in $35\,\%$ and $48\,\%$, the others in at most $25\,\%$ and $28\,\%$; with $40$ runs per cell, differences of this size are only weakly supported. The largest difference is in H2 ($p=0.9$, so $p+s>1$): IMAT, O1 and O2 succeed in $30\,\%$, $12\,\%$ and $20\,\%$ of the runs, SA-IMAT in all runs with $10$ iterations. In the two noisy scenarios SA-IMAT reaches the target in fewer iterations, but its $\mathrm{SNR}_{60}$ is not higher than that of IMAT in N30 ($28$\,dB against $30$\,dB; in N10 it is $8$\,dB against $7$\,dB). The second-order iteration with the raw momentum ($\beta$ of \eqref{eq:second}) diverges in several scenarios (negative $\mathrm{SNR}_{60}$ in S3a, X2, H2, N10 and N30). Since an iteration is one transform pair for all methods, the time to the target follows the number of iterations; the time of one iteration is $0.04$ to $0.09$\,ms for all methods, and the median over scenarios is higher for SA-IMAT ($0.059$\,ms against $0.046$ to $0.049$\,ms) because of the extra scalar formulas and the momentum vector.
+
+\paragraph{Methods that do not need $K$.} Table~\ref{tab:base} adds three methods from the literature that do not use the sparsity $K$: FISTA~\cite{beck-2009-fista} for the LASSO with a decreasing $\lambda$ (decay $q$ and floor $f$), approximate message passing (AMP)~\cite{donoho-2009-amp} (threshold factor $\theta$) and the smoothed-$\ell_0$ method SL0~\cite{mohimani-2009-sl0} (decay $c$ and $\sigma_{\min}$). Their parameters are tuned for every scenario on the tuning seeds, like $\alpha$ of IMAT, while SA-IMAT has nothing to tune; the cost is counted in transform pairs in the same way. In S4 the SL0 projection is replaced by one Landweber step, because the filter makes $\A\Ah$ not diagonal.
+
+\begin{table}[!ht]
+\centering\small
+\input{../codes/results_baselines_table.tex}
+\caption{IMAT, SA-IMAT and three methods that do not need $K$, on the same $40$ test seeds. Pairs: mean number to the target, failures counted as $200$ (bold: the lowest). The parameters of IMAT, FISTA, AMP and SL0 were tuned per scenario.}\label{tab:base}
+\end{table}
+
+SA-IMAT needs the fewest pairs in S1b, X1, X2, H2 and N30; in X2 this comes with a lower success rate than SL0 and AMP, because its successful runs are faster. AMP is the fastest in S4 ($16$ pairs against $17$) and in N10 ($2$ against $3$), SL0 in S3a. In S3a the tuned methods solve clearly more problems than SA-IMAT: SL0, AMP and FISTA succeed in $88\,\%$, $75\,\%$ and $65\,\%$ of the runs against $35\,\%$; in X2 SL0 and AMP succeed in $68\,\%$ and $65\,\%$ against $48\,\%$ (FISTA: $52\,\%$). So SA-IMAT does not make IMAT competitive with these methods in the hardest cases. What it offers is speed in the moderate cases without a parameter chosen for the scenario, while the other three need one.
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\linewidth]{fig_phase.pdf}
+\caption{Success rate (\%) of reaching the $40$\,dB target within $200$ pairs on a grid of $p$ and $\rho=K/m$ with $m=pN$ ($20$ seeds per cell; scenario of Section~\ref{sec:scn} without noise and filter). IMAT, FISTA, AMP and SL0 are tuned in every cell, SA-IMAT is not. Last panel: SA-IMAT minus the best of FISTA, AMP and SL0 (percentage points).}\label{fig:phase}
+\end{figure}
+
+\paragraph{Phase diagram.} Figure~\ref{fig:phase} shows where each method recovers the signal. SA-IMAT succeeds at least as often as IMAT in all $48$ cells and more often in $13$ of them (by up to $80$ percentage points, at $p=0.9$, $\rho=0.6$). It is never better than the best of the three methods that do not need $K$: the two agree in $37$ cells, all of them at $0\,\%$ or $100\,\%$, and in the other $11$ cells SA-IMAT is lower, by up to $50$ points (at $p=0.6$, $\rho=0.4$ it succeeds in $20\,\%$ of the runs, the best of the three in $70\,\%$). The transition of SA-IMAT is thus between that of IMAT and that of the three tuned methods, at most one grid step ($0.1$) in $\rho$ below the latter. The grid is coarse and each cell has $20$ runs, so a single cell is known to about $\pm 10$ points.
+
+\FloatBarrier
+
+%% ------------------------------------------------------------------
+\section{Scope and limitations}\label{sec:scope}
+\begin{itemize}
+\item No convergence proof is available for the thresholded iteration. The step, momentum and threshold rate come from a frozen-support linear analysis and a random-support spectral model.
+\item The model \eqref{eq:edges} describes a random mask and a random support; it was not verified in general. For $s_i>p$ the matrix $\A_S$ has more columns than rows, the true lower edge is $0$, and the formulas are only a heuristic.
+\item $\eta$ and $\kappa$ were chosen on scenarios of the same kind as those tested (with different seeds).
+\item The factor $2$ in $\tilde\beta_i$ is empirical and has no derivation. It was found in a test on S3a (success $37\,\%\to46\,\%$ on $100$ seeds; $11$ seeds gained against $2$ lost) and confirmed on $100$ other seeds ($44\,\%\to54\,\%$, $15$ against $5$, $p=0.04$ in a paired sign test); in the other scenarios it changed little, in X2 not at all.
+\item The method targets \emph{exactly sparse} signals. For compressible signals such as natural images, where small coefficients never vanish, our tests gave a higher PSNR with plain IMAT with a unit step than with SA-IMAT, and we do not claim an improvement there. Structured masks, correlated dictionaries and one-bit measurements were not tested.
+\end{itemize}
+
+\bibliographystyle{unsrt}
+\bibliography{ref}
+\end{document}
