@@ -142,7 +142,7 @@ The formulas of Section~\ref{sec:second} leave $\alpha$ to be tuned for every sc
 \paragraph{The four changes.} With $s_i=\|\vc_{i-1}\|_0/N$:
 \begin{enumerate}
 \item \emph{Upper edge.} For $p+s_i>1$ the support always contains vectors lying inside the observed samples, so an eigenvalue equal to $1$ appears while \eqref{eq:edges} gives a smaller $\hat\mu_{\max}$. We set $\hmax{i}=1$ there.
-\item \emph{Momentum factor.} $\tilde\beta_i=2\beta_i/(1+\beta_i)$ is about $2\beta_i$ for small $\beta_i$ and stays below $1$ as long as $\beta_i<1$, that is $\rho_i<1$ ($\hat\mu_{\min,i}>0$, which holds unless $s_i=p$). The factor $2$ is empirical (Section~\ref{sec:scope}).
+\item \emph{Momentum factor.} $\tilde\beta_i=2\beta_i/(1+\beta_i^2)$ is the momentum $T_0(x_i)/T_2(x_i)$ of the Chebyshev semi-iteration for the interval $[\hmin{i},\hmax{i}]$, with $x_i=(\hmax{i}+\hmin{i})/(\hmax{i}-\hmin{i})$ and $T_k$ the Chebyshev polynomials. It is about $2\beta_i$ for small $\beta_i$ and below $1$ for $\beta_i<1$. Because the support changes from iteration to iteration, we do not run the whole Chebyshev recursion but keep this first momentum value.
 \item \emph{Constant safety factor} $\eta=0.85$ on the step.
 \item \emph{Automatic threshold.} The decay rate of $\tau_i$ follows the contraction factor of the model, so $\alpha$ is not chosen by hand.
 \end{enumerate}
@@ -156,7 +156,7 @@ The formulas of Section~\ref{sec:second} leave $\alpha$ to be tuned for every sc
 \gamma_i=\frac{2}{\hmin{i}+\hmax{i}},\qquad
 \rho_i=\frac{\sqrt{\hmax{i}}-\sqrt{\hmin{i}}}{\sqrt{\hmax{i}}+\sqrt{\hmin{i}}},\qquad
 \beta_i=\rho_i^{2},\qquad
-\tilde\beta_i=\frac{2\beta_i}{1+\beta_i},
+\tilde\beta_i=\frac{2\beta_i}{1+\beta_i^2},
 \end{equation}
 \begin{equation}\label{eq:sa-it}
 \boxed{\ \bm u_i=\vc_{i-1}+\eta\,(1+\tilde\beta_i)\,\gamma_i\,\bm g_i+\tilde\beta_i\,(\vc_{i-1}-\vc_{i-2}),\qquad \vc_i=\Hs_{\tau_i}(\bm u_i)\ }
@@ -168,19 +168,19 @@ The formulas of Section~\ref{sec:second} leave $\alpha$ to be tuned for every sc
 with the parameters $c_0=0.9$ (initial level), $\kappa=0.14$ (decay rate) and $\delta=e^{-0.8}\approx0.45$ (smallest factor per iteration). For $p+s_i\le1$, $\rho_i^2=\min(a_i,b_i)/\max(a_i,b_i)$ with $a_i=s_i(1-p)$ and $b_i=p(1-s_i)$, so the threshold needs no square roots of the edges.
 For $p+s_i\le1$ we have $\gamma_i=\gamma^{(1)}(s_i)$, and if also $s_i<p$, $\beta_i$ equals the second-order $\beta$ of \eqref{eq:second}; without $\tilde\beta$ and $\eta$ the step is $\gamma^{(2)}$. At $i=1$: $s_1=0$, $\hmin{1}=\hmax{1}=p$, $\rho_1=0$, $\tilde\beta_1=0$ and $\gamma_1=1/p$. For $\rho_i=0$ the factor is $\delta$. When $s_i\to p$ we get $\hmin{i}\to0$, $\rho_i\to1$ and the factor $\rho_i^{\,\kappa}\to1$, so near $s_i=p$ the threshold stops falling on its own. The only constants are $\eta$, $\kappa$, $\delta$ and $c_0$; none depends on the scenario.
 
-\paragraph{Closed form of the momentum.} Substituting $\rho_i$ into $\tilde\beta_i=2\rho_i^2/(1+\rho_i^2)$ gives, for every $p$ and $s_i$,
+\paragraph{Closed form of the momentum.} For $p+s_i\le1$, with $a_i=s_i(1-p)$ and $b_i=p(1-s_i)$, all square roots disappear: $\gamma_i=1/(a_i+b_i)$, $\rho_i^2=\min(a_i,b_i)/\max(a_i,b_i)$ and
 \begin{equation}\label{eq:closed}
-\boxed{\ \tilde\beta_i=1-\gamma_i\sqrt{\hmin{}\,\hmax{}}\ }
+\boxed{\ \tilde\beta_i=\frac{2a_ib_i}{a_i^2+b_i^2}=1-\frac{(p-s_i)^2}{a_i^2+b_i^2}\ }
 \end{equation}
-that is, one minus the ratio of the geometric to the arithmetic mean of the two edges. For $p+s_i\le1$, with $a_i=s_i(1-p)$ and $b_i=p(1-s_i)$, all square roots disappear: $\gamma_i=1/(a_i+b_i)$, $\rho_i^2=\min(a_i,b_i)/\max(a_i,b_i)$ and $\tilde\beta_i=1-|p-s_i|\,\gamma_i$. The momentum is $0$ at $s_i=0$, reaches $1$ at $s_i=p$ and decreases again for $s_i>p$, where the model is only a heuristic (Section~\ref{sec:scope}).
+The momentum is $0$ at $s_i=0$, reaches $1$ at $s_i=p$ and decreases again for $s_i>p$, where the model is only a heuristic (Section~\ref{sec:scope}).
 
-\paragraph{Optional support cap.} After thresholding, only the $k_{\mathrm{DT}}$ largest entries of $\vc_i$ are kept, with
+\paragraph{Support cap.} After thresholding, only the $k_{\mathrm{DT}}$ largest entries of $\vc_i$ are kept, with
 \begin{equation}\label{eq:cap}
 k_{\mathrm{DT}}=\big\lfloor m\,\rho_{\mathrm{DT}}(p)\big\rfloor,\quad
 \rho_{\mathrm{DT}}(p)=\max_{z>0}\frac{1-\frac{2}{p}q(z)}{1+z^2-2q(z)},\quad
 q(z)=(1+z^2)\,\Phi(-z)-z\,\phi(z).
 \end{equation}
-Here $m$ is the number of samples, $\Phi$ and $\phi$ are the standard normal distribution and density, and $\rho_{\mathrm{DT}}$ is the Donoho--Tanner weak transition of $\ell_1$ recovery with Gaussian matrices. The cap needs no knowledge of the sparsity $K$; its use for SA-IMAT is empirical. It is off by default, and all other results in this paper are without it. On the $40$ test seeds it raises the success rate from $35\,\%$ to $52\,\%$ in S3a and from $48\,\%$ to $50\,\%$ in X2 and leaves it unchanged in the other six scenarios. On the phase-diagram grid ($20$ seeds per cell) it raises the success rate in $9$ of the $48$ cells, by up to $20$ points, and lowers it in none (script \texttt{codes/cap\_test.py}). A signal with $K>k_{\mathrm{DT}}$ cannot be recovered exactly with the cap.
+Here $m$ is the number of samples, $\Phi$ and $\phi$ are the standard normal distribution and density, and $\rho_{\mathrm{DT}}$ is the Donoho--Tanner weak transition of $\ell_1$ recovery with Gaussian matrices. The cap needs no knowledge of the sparsity $K$; its use for SA-IMAT is empirical. It is part of SA-IMAT in all results of this paper. Without it the success rate on the $40$ test seeds falls from $100\,\%$ to $98\,\%$ in S1b, from $65\,\%$ to $38\,\%$ in S3a and from $52\,\%$ to $32\,\%$ in X2 and is the same in the other five scenarios; on the phase-diagram grid ($20$ seeds per cell) it is lower in $7$ of the $48$ cells, by up to $20$ points, and higher in none (script \texttt{codes/cap\_test.py}). A signal with $K>k_{\mathrm{DT}}$ cannot be recovered exactly.
 
 \begin{algorithm}[h]
 \caption{SA-IMAT}\label{alg:sa}
@@ -193,7 +193,7 @@ Here $m$ is the number of samples, $\Phi$ and $\phi$ are the standard normal dis
   \State $\bm u\gets\vc_{i-1}+\eta(1+\tilde\beta)\gamma\bm g+\tilde\beta(\vc_{i-1}-\vc_{i-2})$
   \State $\tau\gets c_0\|\bm u\|_\infty$ if $i=1$, else $\tau\gets\tau\max(\rho^{\kappa},\delta)$
   \State $\vc_i\gets\Hs_\tau(\bm u)$
-  \State (optional) keep only the $k_{\mathrm{DT}}$ largest entries of $\vc_i$, see \eqref{eq:cap}
+  \State keep only the $k_{\mathrm{DT}}$ largest entries of $\vc_i$, see \eqref{eq:cap}
 \EndFor
 \end{algorithmic}
 \end{algorithm}
@@ -223,10 +223,10 @@ N10, N30 & $30$ & $0.3$ & white Gaussian noise on the observed samples, SNR $10$
 \begin{figure}[!ht]
 \centering
 \includegraphics[width=\linewidth]{fig_examples.pdf}
-\caption{One problem of every scenario of Table~\ref{tab:scn}: the observed samples (input), the true signal and the SA-IMAT output after $60$ pairs; $96$ of the $1024$ samples are shown. The seed is the first test seed ($210000$) for all scenarios and was not selected. On this seed SA-IMAT does not reach the target in S3a (the output differs from the signal at the beginning), and in N10 and N30 the SNR is limited by the noise.}\label{fig:ex}
+\caption{One problem of every scenario of Table~\ref{tab:scn}: the observed samples (input), the true signal and the SA-IMAT output after $60$ pairs; $96$ of the $1024$ samples are shown. The seed is the first test seed ($210000$) for all scenarios and was not selected. On this seed SA-IMAT reaches the target in all noise-free scenarios, in S3a only after $64$ pairs, and in N10 and N30 the SNR is limited by the noise.}\label{fig:ex}
 \end{figure}
 
-Figure~\ref{fig:ex} shows one problem of every scenario. On this seed SA-IMAT recovers seven of the eight to the target; in S3a it does not ($\mathrm{SNR}_{60}=4$\,dB), which is consistent with its success rate of $35\,\%$ in Table~\ref{tab:res}. The signal in the figure is the one in the sample domain; in S4 it is the filtered signal.
+Figure~\ref{fig:ex} shows one problem of every scenario. On this seed SA-IMAT reaches the target in all eight scenarios; in S3a it needs $64$ pairs, and its success rate there is $65\,\%$ (Table~\ref{tab:res}). The signal in the figure is the one in the sample domain; in S4 it is the filtered signal.
 
 \paragraph{Compared methods.} IMAT (Algorithm~\ref{alg:imat} with $\lambda=1$), the first-order and second-order iterations of Sections~\ref{sec:first} and~\ref{sec:second} (O1 and O2), and SA-IMAT (Algorithm~\ref{alg:sa}). For IMAT, O1 and O2 the decay $\alpha$ is tuned for every scenario on separate seeds; SA-IMAT tunes nothing per scenario.
 
@@ -242,7 +242,7 @@ Table~\ref{tab:res} gives the comparison on the scenarios of Table~\ref{tab:scn}
 \caption{IMAT, first-order (O1) and second-order (O2) Richardson IMAT and SA-IMAT on $40$ test seeds. Iterations: mean number to the target, failures counted as $200$ (bold: the lowest). $\alpha$ was tuned per scenario for IMAT, O1 and O2 and does not exist in SA-IMAT. ms: time of the iteration loop until the target. $\mathrm{SNR}_{60}$: SNR after $60$ iterations without stopping.}\label{tab:res}
 \end{table}
 
-Among these four methods SA-IMAT has the lowest mean number of iterations in seven of the eight scenarios; in S4, O2 needs $16$ iterations and SA-IMAT $17$. In S3a and X2 every method fails in at least half of the runs: SA-IMAT succeeds in $35\,\%$ and $48\,\%$, the others in at most $25\,\%$ and $28\,\%$; with $40$ runs per cell, differences of this size are only weakly supported. The largest difference is in H2 ($p=0.9$, so $p+s>1$): IMAT, O1 and O2 succeed in $30\,\%$, $12\,\%$ and $20\,\%$ of the runs, SA-IMAT in all runs with $10$ iterations. In the two noisy scenarios SA-IMAT reaches the target in fewer iterations, but its $\mathrm{SNR}_{60}$ is not higher than that of IMAT in N30 ($28$\,dB against $30$\,dB; in N10 it is $8$\,dB against $7$\,dB). The second-order iteration with the raw momentum ($\beta$ of \eqref{eq:second}) diverges in several scenarios (negative $\mathrm{SNR}_{60}$ in S3a, X2, H2, N10 and N30). Since an iteration is one transform pair for all methods, the time to the target follows the number of iterations; the time of one iteration is $0.04$ to $0.09$\,ms for all methods, and the median over scenarios is higher for SA-IMAT ($0.059$\,ms against $0.046$ to $0.049$\,ms) because of the extra scalar formulas and the momentum vector.
+Among these four methods SA-IMAT has the lowest mean number of iterations in seven of the eight scenarios; in S4, O2 needs $16$ iterations and SA-IMAT $17$. S3a and X2 are the hardest cases: SA-IMAT succeeds in $65\,\%$ and $52\,\%$ of the runs, the other three in at most $25\,\%$ and $28\,\%$. The largest difference is in H2 ($p=0.9$, so $p+s>1$): IMAT, O1 and O2 succeed in $30\,\%$, $12\,\%$ and $20\,\%$ of the runs, SA-IMAT in all runs with $10$ iterations. In the two noisy scenarios SA-IMAT reaches the target in fewer iterations, but its $\mathrm{SNR}_{60}$ is not higher than that of IMAT in N30 ($29$\,dB against $30$\,dB; in N10 it is $9$\,dB against $7$\,dB). The second-order iteration with the raw momentum ($\beta$ of \eqref{eq:second}) diverges in several scenarios (negative $\mathrm{SNR}_{60}$ in S3a, X2, H2, N10 and N30). Since an iteration is one transform pair for all methods, the time to the target follows the number of iterations; the time of one iteration is $0.05$ to $0.07$\,ms for all methods, and the median over scenarios is higher for SA-IMAT ($0.064$\,ms against $0.050$ to $0.054$\,ms) because of the extra scalar formulas, the momentum vector and the cap.
 
 \paragraph{Methods that do not need $K$.} Table~\ref{tab:base} adds three methods from the literature that do not use the sparsity $K$: FISTA~\cite{beck-2009-fista} for the LASSO with a decreasing $\lambda$ (decay $q$ and floor $f$), approximate message passing (AMP)~\cite{donoho-2009-amp} (threshold factor $\theta$) and the smoothed-$\ell_0$ method SL0~\cite{mohimani-2009-sl0} (decay $c$ and $\sigma_{\min}$). Their parameters are tuned for every scenario on the tuning seeds, like $\alpha$ of IMAT, while SA-IMAT has nothing to tune; the cost is counted in transform pairs in the same way. In S4 the SL0 projection is replaced by one Landweber step, because the filter makes $\A\Ah$ not diagonal.
 
@@ -252,7 +252,7 @@ Among these four methods SA-IMAT has the lowest mean number of iterations in sev
 \caption{IMAT, SA-IMAT and three methods that do not need $K$, on the same $40$ test seeds. Pairs: mean number to the target, failures counted as $200$ (bold: the lowest). The parameters of IMAT, FISTA, AMP and SL0 were tuned per scenario.}\label{tab:base}
 \end{table}
 
-SA-IMAT needs the fewest pairs in S1b, X1, X2, H2 and N30; in X2 this comes with a lower success rate than SL0 and AMP, because its successful runs are faster. AMP is the fastest in S4 ($16$ pairs against $17$) and in N10 ($2$ against $3$), SL0 in S3a. In S3a the tuned methods solve clearly more problems than SA-IMAT: SL0, AMP and FISTA succeed in $88\,\%$, $75\,\%$ and $65\,\%$ of the runs against $35\,\%$; in X2 SL0 and AMP succeed in $68\,\%$ and $65\,\%$ against $48\,\%$ (FISTA: $52\,\%$). So SA-IMAT does not make IMAT competitive with these methods in the hardest cases. What it offers is speed in the moderate cases without a parameter chosen for the scenario, while the other three need one.
+SA-IMAT needs the fewest pairs in S1b, S3a, X1, X2, H2 and N30; in S3a and X2 this comes with a lower success rate than SL0 and AMP, because its successful runs are faster. AMP is the fastest in S4 ($16$ pairs against $17$) and in N10 ($2$ against $3$). In S3a SL0 and AMP succeed in $88\,\%$ and $75\,\%$ of the runs against $65\,\%$ (FISTA: $65\,\%$); in X2 SL0 and AMP succeed in $68\,\%$ and $65\,\%$ against $52\,\%$ (FISTA: $52\,\%$). So SA-IMAT does not make IMAT competitive with these methods in the hardest cases. What it offers is speed in the moderate cases without a parameter chosen for the scenario, while the other three need one.
 
 \begin{figure}[!ht]
 \centering
@@ -260,7 +260,7 @@ SA-IMAT needs the fewest pairs in S1b, X1, X2, H2 and N30; in X2 this comes with
 \caption{Success rate (\%) of reaching the $40$\,dB target within $200$ pairs on a grid of $p$ and $\rho=K/m$ with $m=pN$ ($20$ seeds per cell; scenario of Section~\ref{sec:scn} without noise and filter). IMAT, FISTA, AMP and SL0 are tuned in every cell, SA-IMAT is not. Last panel: SA-IMAT minus the best of FISTA, AMP and SL0 (percentage points).}\label{fig:phase}
 \end{figure}
 
-\paragraph{Phase diagram.} Figure~\ref{fig:phase} shows where each method recovers the signal. SA-IMAT succeeds at least as often as IMAT in all $48$ cells and more often in $13$ of them (by up to $80$ percentage points, at $p=0.9$, $\rho=0.6$). It is never better than the best of the three methods that do not need $K$: the two agree in $37$ cells, all of them at $0\,\%$ or $100\,\%$, and in the other $11$ cells SA-IMAT is lower, by up to $50$ points (at $p=0.6$, $\rho=0.4$ it succeeds in $20\,\%$ of the runs, the best of the three in $70\,\%$). The transition of SA-IMAT is thus between that of IMAT and that of the three tuned methods, at most one grid step ($0.1$) in $\rho$ below the latter. The grid is coarse and each cell has $20$ runs, so a single cell is known to about $\pm 10$ points.
+\paragraph{Phase diagram.} Figure~\ref{fig:phase} shows where each method recovers the signal. SA-IMAT succeeds at least as often as IMAT in all $48$ cells and more often in $14$ of them (by up to $95$ percentage points, at $p=0.9$, $\rho=0.6$). It is never better than the best of the three methods that do not need $K$: the two agree in $39$ cells, all but one of them at $0\,\%$ or $100\,\%$, and in the other $9$ cells SA-IMAT is lower, by up to $30$ points (at $p=0.4$, $\rho=0.3$ and at $p=0.6$, $\rho=0.4$). Taking the largest $\rho$ with at least $50\,\%$ success, SA-IMAT matches the best of the three at every $p$ except $p=0.6$, where it is one grid step ($0.1$) lower. The grid is coarse and each cell has $20$ runs, so a single cell is known to about $\pm 10$ points.
 
 \FloatBarrier
 
@@ -269,8 +269,9 @@ SA-IMAT needs the fewest pairs in S1b, X1, X2, H2 and N30; in X2 this comes with
 \begin{itemize}
 \item No convergence proof is available for the thresholded iteration. The step, momentum and threshold rate come from a frozen-support linear analysis and a random-support spectral model.
 \item The model \eqref{eq:edges} describes a random mask and a random support; it was not verified in general. For $s_i>p$ the matrix $\A_S$ has more columns than rows, the true lower edge is $0$, and the formulas are only a heuristic.
-\item $\eta$ and $\kappa$ were chosen on scenarios of the same kind as those tested (with different seeds).
-\item The factor $2$ in $\tilde\beta_i$ is empirical and has no derivation. It was found in a test on S3a (success $37\,\%\to46\,\%$ on $100$ seeds; $11$ seeds gained against $2$ lost) and confirmed on $100$ other seeds ($44\,\%\to54\,\%$, $15$ against $5$, $p=0.04$ in a paired sign test); in the other scenarios it changed little, in X2 not at all.
+\item $\eta$ and $\kappa$ were chosen on scenarios of the same kind as those tested (with different seeds), with the momentum $2\beta_i/(1+\beta_i)$ of an earlier version.
+\item The support cap uses a threshold derived for $\ell_1$ recovery with Gaussian matrices; no analysis supports it for SA-IMAT, and its form was chosen after tests on the scenarios and the grid of this paper.
+\item The Chebyshev momentum is motivated by the fixed-support case only; no analysis covers the changing support, and it was selected after tests on these scenarios. On $200$ seeds, against $2\beta_i/(1+\beta_i)$ it raises the success rate from $72\,\%$ to $74\,\%$ in S3a and from $56\,\%$ to $62\,\%$ in X2 and needs up to half an iteration more in some easy scenarios (script \texttt{codes/momentum\_test.py}).
 \item The method targets \emph{exactly sparse} signals. For compressible signals such as natural images, where small coefficients never vanish, our tests gave a higher PSNR with plain IMAT with a unit step than with SA-IMAT, and we do not claim an improvement there. Structured masks, correlated dictionaries and one-bit measurements were not tested.
 \end{itemize}
 

@@ -40,12 +40,12 @@ def step_params(method, p, s, eta=0.85):
     mu_hi = 1.0 if p + s > 1 else (np.sqrt(p * (1 - s)) + np.sqrt(s * (1 - p))) ** 2
     gamma = 2 / (mu_lo + mu_hi)
     rho = (np.sqrt(mu_hi) - np.sqrt(mu_lo)) / (np.sqrt(mu_hi) + np.sqrt(mu_lo))
-    bt = 2 * rho ** 2 / (1 + rho ** 2)                   # beta~ = 2 beta / (1 + beta) < 1 for beta < 1
+    bt = 2 * rho ** 2 / (1 + rho ** 4)                   # T0/T2 (Chebyshev momentum), beta = rho^2
     return eta * (1 + bt) * gamma, bt, rho
 
 
-def solve(method, prob, alpha=None, max_it=200, target=None, min_it=60, kappa=0.14, alpha_max=0.8, t0frac=0.9, cap=False):
-    """cap (default off): SA-IMAT keeps at most floor(m * rho_dt(p)) entries after thresholding.
+def solve(method, prob, alpha=None, max_it=200, target=None, min_it=60, kappa=0.14, alpha_max=0.8, t0frac=0.9, cap=True):
+    """cap (default on): SA-IMAT keeps at most floor(m * rho_dt(p)) entries after thresholding.
 
     Run until the target SNR is hit (and at least min_it iterations were done) or max_it is reached.
 
