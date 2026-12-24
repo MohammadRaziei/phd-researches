@@ -174,18 +174,13 @@ For $p+s_i\le1$ we have $\gamma_i=\gamma^{(1)}(s_i)$, and if also $s_i<p$, $\bet
 \end{equation}
 that is, one minus the ratio of the geometric to the arithmetic mean of the two edges. For $p+s_i\le1$, with $a_i=s_i(1-p)$ and $b_i=p(1-s_i)$, all square roots disappear: $\gamma_i=1/(a_i+b_i)$, $\rho_i^2=\min(a_i,b_i)/\max(a_i,b_i)$ and $\tilde\beta_i=1-|p-s_i|\,\gamma_i$. The momentum is $0$ at $s_i=0$, reaches $1$ at $s_i=p$ and decreases again for $s_i>p$, where the model is only a heuristic (Section~\ref{sec:scope}).
 
-\paragraph{Optional support cap.} If an upper bound $K_{\max}$ on the sparsity is known, only the $K_{\max}$ largest entries of $\mathcal H_{\tau_i}(\bm u_i)$ are kept. The default $K_{\max}=N$ leaves SA-IMAT unchanged, and all other results in this paper use the default. Success rates (\%) over $200$ seeds ($800000$--$800199$, script \texttt{codes/cap\_test.py}), with $K$ the true sparsity:
-\begin{center}
-\begin{tabular}{lccccc}
-\toprule
-cap & none & $K$ & $1.2K$ & $2K$ & $\lfloor m\,\rho_{\mathrm{DT}}(p)\rfloor$ \\
-\midrule
-S3a & 48.5 & 65.5 & 68.5 & 51.0 & 67.5 \\
-X2 & 47.0 & 56.5 & 55.5 & 50.5 & 56.0 \\
-\bottomrule
-\end{tabular}
-\end{center}
-The last column needs no knowledge of $K$: $\rho_{\mathrm{DT}}(p)$ is the Donoho--Tanner weak transition of $\ell_1$ recovery with Gaussian matrices. Its use here is empirical and was tested only at $p=0.3$. The cap raises the success rate in these hard cases but does not noticeably reduce the number of iterations.
+\paragraph{Optional support cap.} After thresholding, only the $k_{\mathrm{DT}}$ largest entries of $\vc_i$ are kept, with
+\begin{equation}\label{eq:cap}
+k_{\mathrm{DT}}=\big\lfloor m\,\rho_{\mathrm{DT}}(p)\big\rfloor,\quad
+\rho_{\mathrm{DT}}(p)=\max_{z>0}\frac{1-\frac{2}{p}q(z)}{1+z^2-2q(z)},\quad
+q(z)=(1+z^2)\,\Phi(-z)-z\,\phi(z).
+\end{equation}
+Here $m$ is the number of samples, $\Phi$ and $\phi$ are the standard normal distribution and density, and $\rho_{\mathrm{DT}}$ is the Donoho--Tanner weak transition of $\ell_1$ recovery with Gaussian matrices. The cap needs no knowledge of the sparsity $K$; its use for SA-IMAT is empirical. It is off by default, and all other results in this paper are without it. On the $40$ test seeds it raises the success rate from $35\,\%$ to $52\,\%$ in S3a and from $48\,\%$ to $50\,\%$ in X2 and leaves it unchanged in the other six scenarios. On the phase-diagram grid ($20$ seeds per cell) it raises the success rate in $9$ of the $48$ cells, by up to $20$ points, and lowers it in none (script \texttt{codes/cap\_test.py}). A signal with $K>k_{\mathrm{DT}}$ cannot be recovered exactly with the cap.
 
 \begin{algorithm}[h]
 \caption{SA-IMAT}\label{alg:sa}
@@ -198,7 +193,7 @@ The last column needs no knowledge of $K$: $\rho_{\mathrm{DT}}(p)$ is the Donoho
   \State $\bm u\gets\vc_{i-1}+\eta(1+\tilde\beta)\gamma\bm g+\tilde\beta(\vc_{i-1}-\vc_{i-2})$
   \State $\tau\gets c_0\|\bm u\|_\infty$ if $i=1$, else $\tau\gets\tau\max(\rho^{\kappa},\delta)$
   \State $\vc_i\gets\Hs_\tau(\bm u)$
-  \State (optional) keep only the $K_{\max}$ largest entries of $\vc_i$
+  \State (optional) keep only the $k_{\mathrm{DT}}$ largest entries of $\vc_i$, see \eqref{eq:cap}
 \EndFor
 \end{algorithmic}
 \end{algorithm}

@@ -11,9 +11,20 @@ One iteration = one transform pair (one A and one AH); the driver counts the cal
 T0 = 0.9 max|u_1| for all methods.
 """
 import time
+from functools import lru_cache
+
 import numpy as np
+from scipy.stats import norm
 
 METHODS = ("imat", "order1", "order2", "sa")
+
+
+@lru_cache(maxsize=None)
+def rho_dt(d):
+    """Donoho-Tanner l1 weak transition k/m at d = m/N."""
+    z = np.linspace(1e-4, 8, 80000)
+    q = (1 + z * z) * norm.cdf(-z) - z * norm.pdf(z)
+    return float(np.max((1 - 2 * q / d) / (1 + z * z - 2 * q)))
 
 
 def step_params(method, p, s, eta=0.85):
@@ -33,8 +44,8 @@ def step_params(method, p, s, eta=0.85):
     return eta * (1 + bt) * gamma, bt, rho
 
 
-def solve(method, prob, alpha=None, max_it=200, target=None, min_it=60, kappa=0.14, alpha_max=0.8, t0frac=0.9, k_max=None):
-    """k_max: largest support kept after thresholding (default N, i.e. no limit).
+def solve(method, prob, alpha=None, max_it=200, target=None, min_it=60, kappa=0.14, alpha_max=0.8, t0frac=0.9, cap=False):
+    """cap (default off): SA-IMAT keeps at most floor(m * rho_dt(p)) entries after thresholding.
 
     Run until the target SNR is hit (and at least min_it iterations were done) or max_it is reached.
 
@@ -48,7 +59,7 @@ def solve(method, prob, alpha=None, max_it=200, target=None, min_it=60, kappa=0.
     tau = None
     nc, hit, t_acc, t_hit, snr, c_min = np.linalg.norm(c_true), None, 0.0, None, [], None
     calls0 = prob.calls
-    k_max = prob.N if k_max is None else k_max
+    k_dt = int(prob.m * rho_dt(prob.p)) if cap and method == "sa" else prob.N
     with np.errstate(all="ignore"):
         for i in range(1, max_it + 1):
             t = time.perf_counter()
@@ -63,8 +74,8 @@ def solve(method, prob, alpha=None, max_it=200, target=None, min_it=60, kappa=0.
             else:
                 tau *= np.exp(-alpha)
             prev, c = c, np.where(np.abs(u) > tau, u, 0.0)
-            if np.count_nonzero(c) > k_max:  # keep only the k_max largest
-                c[np.argpartition(np.abs(c), prob.N - k_max)[:prob.N - k_max]] = 0.0
+            if np.count_nonzero(c) > k_dt:  # keep only the k_dt largest
+                c[np.argpartition(np.abs(c), prob.N - k_dt)[:prob.N - k_dt]] = 0.0
             t_acc += time.perf_counter() - t
             e = np.linalg.norm(c - c_true)
             v = 20 * np.log10(nc / e) if (e > 0 and np.isfinite(e)) else (300.0 if e == 0 else -300.0)
