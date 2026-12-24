@@ -168,20 +168,24 @@ The formulas of Section~\ref{sec:second} leave $\alpha$ to be tuned for every sc
 with the parameters $c_0=0.9$ (initial level), $\kappa=0.14$ (decay rate) and $\delta=e^{-0.8}\approx0.45$ (smallest factor per iteration). For $p+s_i\le1$, $\rho_i^2=\min(a_i,b_i)/\max(a_i,b_i)$ with $a_i=s_i(1-p)$ and $b_i=p(1-s_i)$, so the threshold needs no square roots of the edges.
 For $p+s_i\le1$ we have $\gamma_i=\gamma^{(1)}(s_i)$, and if also $s_i<p$, $\beta_i$ equals the second-order $\beta$ of \eqref{eq:second}; without $\tilde\beta$ and $\eta$ the step is $\gamma^{(2)}$. At $i=1$: $s_1=0$, $\hmin{1}=\hmax{1}=p$, $\rho_1=0$, $\tilde\beta_1=0$ and $\gamma_1=1/p$. For $\rho_i=0$ the factor is $\delta$. When $s_i\to p$ we get $\hmin{i}\to0$, $\rho_i\to1$ and the factor $\rho_i^{\,\kappa}\to1$, so near $s_i=p$ the threshold stops falling on its own. The only constants are $\eta$, $\kappa$, $\delta$ and $c_0$; none depends on the scenario.
 
-\paragraph{Closed form of the momentum.} Let $p+s\le1$ (index $i$ omitted), $a=s(1-p)$ and $b=p(1-s)$. Then $\gamma=1/(a+b)$ and $\rho^2=\min(a,b)/\max(a,b)$, so
+\paragraph{Closed form of the momentum.} Substituting $\rho_i$ into $\tilde\beta_i=2\rho_i^2/(1+\rho_i^2)$ gives, for every $p$ and $s_i$,
 \begin{equation}\label{eq:closed}
-\boxed{\ \tilde\beta=\frac{2\min(a,b)}{a+b}=1-|p-s|\,\gamma\ }
+\boxed{\ \tilde\beta_i=1-\gamma_i\sqrt{\hmin{}\,\hmax{}}\ }
 \end{equation}
-For $s<p$ this is $\tilde\beta=2s(1-p)/(p+s-2ps)$, and for $s>p$ it is $\tilde\beta=2p(1-s)/(p+s-2ps)$. The momentum is $0$ at $s=0$, reaches $1$ at $s=p$ and decreases again for $s>p$; it never exceeds $1$. Beyond $s=p$ the model is only a heuristic (Section~\ref{sec:scope}), $\rho_i$ falls below $1$ again and the threshold resumes its decay, so nothing stops the support from growing further. For $p+s>1$ we have $\hmax{}=1$ and \eqref{eq:closed} does not apply.
+that is, one minus the ratio of the geometric to the arithmetic mean of the two edges. For $p+s_i\le1$, with $a_i=s_i(1-p)$ and $b_i=p(1-s_i)$, all square roots disappear: $\gamma_i=1/(a_i+b_i)$, $\rho_i^2=\min(a_i,b_i)/\max(a_i,b_i)$ and $\tilde\beta_i=1-|p-s_i|\,\gamma_i$. The momentum is $0$ at $s_i=0$, reaches $1$ at $s_i=p$ and decreases again for $s_i>p$, where the model is only a heuristic (Section~\ref{sec:scope}).
 
-\paragraph{Remark (simplified form for $p+s_i\le1$).} With $a_i=s_i(1-p)$ and $b_i=p(1-s_i)$, all square roots disappear:
-\begin{equation}\label{eq:simple}
-\gamma_i=\frac{1}{a_i+b_i},\quad
-\beta_i=\frac{\min(a_i,b_i)}{\max(a_i,b_i)},\quad
-\tilde\beta_i=1-|p-s_i|\,\gamma_i,\quad
-\tau_i=\tau_{i-1}\max\!\big(\beta_i^{\kappa/2},\,\delta\big)\ \ (i\ge2).
-\end{equation}
-For $p+s_i>1$ use \eqref{eq:sa-edges}--\eqref{eq:sa-tau}.
+\paragraph{Optional support cap.} If an upper bound $K_{\max}$ on the sparsity is known, only the $K_{\max}$ largest entries of $\mathcal H_{\tau_i}(\bm u_i)$ are kept. The default $K_{\max}=N$ leaves SA-IMAT unchanged, and all other results in this paper use the default. Success rates (\%) over $200$ seeds ($800000$--$800199$, script \texttt{codes/cap\_test.py}), with $K$ the true sparsity:
+\begin{center}
+\begin{tabular}{lccccc}
+\toprule
+cap & none & $K$ & $1.2K$ & $2K$ & $\lfloor m\,\rho_{\mathrm{DT}}(p)\rfloor$ \\
+\midrule
+S3a & 48.5 & 65.5 & 68.5 & 51.0 & 67.5 \\
+X2 & 47.0 & 56.5 & 55.5 & 50.5 & 56.0 \\
+\bottomrule
+\end{tabular}
+\end{center}
+The last column needs no knowledge of $K$: $\rho_{\mathrm{DT}}(p)$ is the Donoho--Tanner weak transition of $\ell_1$ recovery with Gaussian matrices. Its use here is empirical and was tested only at $p=0.3$. The cap raises the success rate in these hard cases but does not noticeably reduce the number of iterations.
 
 \begin{algorithm}[h]
 \caption{SA-IMAT}\label{alg:sa}
@@ -194,6 +198,7 @@ For $p+s_i>1$ use \eqref{eq:sa-edges}--\eqref{eq:sa-tau}.
   \State $\bm u\gets\vc_{i-1}+\eta(1+\tilde\beta)\gamma\bm g+\tilde\beta(\vc_{i-1}-\vc_{i-2})$
   \State $\tau\gets c_0\|\bm u\|_\infty$ if $i=1$, else $\tau\gets\tau\max(\rho^{\kappa},\delta)$
   \State $\vc_i\gets\Hs_\tau(\bm u)$
+  \State (optional) keep only the $K_{\max}$ largest entries of $\vc_i$
 \EndFor
 \end{algorithmic}
 \end{algorithm}
@@ -261,25 +266,6 @@ SA-IMAT needs the fewest pairs in S1b, X1, X2, H2 and N30; in X2 this comes with
 \end{figure}
 
 \paragraph{Phase diagram.} Figure~\ref{fig:phase} shows where each method recovers the signal. SA-IMAT succeeds at least as often as IMAT in all $48$ cells and more often in $13$ of them (by up to $80$ percentage points, at $p=0.9$, $\rho=0.6$). It is never better than the best of the three methods that do not need $K$: the two agree in $37$ cells, all of them at $0\,\%$ or $100\,\%$, and in the other $11$ cells SA-IMAT is lower, by up to $50$ points (at $p=0.6$, $\rho=0.4$ it succeeds in $20\,\%$ of the runs, the best of the three in $70\,\%$). The transition of SA-IMAT is thus between that of IMAT and that of the three tuned methods, at most one grid step ($0.1$) in $\rho$ below the latter. The grid is coarse and each cell has $20$ runs, so a single cell is known to about $\pm 10$ points.
-
-\paragraph{Sensitivity to the momentum map.} We replaced $\tilde\beta=2\beta/(1+\beta)$ by other maps $f(\beta)$, with $\eta$ and $\kappa$ unchanged, on all eight scenarios with $100$ seeds each (seeds $300000$--$300099$, script \texttt{codes/f\_sensitivity.py}). Failures count as $200$ iterations.
-\begin{center}
-\begin{tabular}{lrrr}
-\toprule
-$f(x)$ & success \% & iterations & S3a success \% \\
-\midrule
-$2x-x^2$ & 87.0 & 36.0 & 51 \\
-$2x/(1+x)$ & 86.9 & 36.2 & 51 \\
-$2(x-x^2+x^3)$ & 86.6 & 36.6 & 50 \\
-$x-x^2+x^3$ & 85.9 & 39.3 & 40 \\
-$x/(1+x)$ & 85.9 & 39.3 & 41 \\
-$\min(2x,1)$ & 85.8 & 38.1 & 47 \\
-$x$ & 85.6 & 39.3 & 41 \\
-$\sqrt x$ & 85.1 & 39.5 & 41 \\
-\bottomrule
-\end{tabular}
-\end{center}
-The three smooth maps with slope $2$ at zero give nearly the same results, so the exact form of $f$ is not critical in these tests. This does not derive the factor $2$.
 
 \FloatBarrier
 
