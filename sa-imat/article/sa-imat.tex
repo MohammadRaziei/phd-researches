@@ -115,7 +115,7 @@ This needs only $p$ and the current support size $s_i=\|\vc_{i-1}\|_0/N$, so it 
 \caption{Spectral model against the true extreme eigenvalues of $\bm F_S$ ($N=1024$, DCT). (a)~Random mask with $pN$ samples and random support of density $s<p$: lines are the model edges \eqref{eq:edges} (with $\hat\mu_{\max}=1$ for $p+s>1$), markers are the mean of $8$ draws and bars the range. (b)~The supports that SA-IMAT produces on scenario S1b (seed $210000$): true edges of $\bm F_{S_i}$ against the model edges at $s_i$.}\label{fig:spec}
 \end{figure}
 
-\paragraph{How well does the model hold?} Figure~\ref{fig:spec} compares the model edges with the eigenvalues of $\bm F_S$ computed explicitly. For random supports with $s<p$ the mean of the true edges differs from the model by at most $0.021$ ($\mu_{\min}$) and $0.017$ ($\mu_{\max}$); the relative error of $\mu_{\min}$ is large only when $s$ is close to $p$, where $\mu_{\min}$ itself is below $0.01$. For the supports that SA-IMAT builds in S1b the largest differences are $0.031$ and $0.033$ (the model gives $\mu_{\min}\approx0.11$, $\mu_{\max}\approx0.54$ at the end, the true values are about $0.13$ and $0.51$). This check was made on these two kinds of support only; it does not cover structured masks or correlated dictionaries.
+\paragraph{How well does the model hold?} Figure~\ref{fig:spec} compares the model edges with the eigenvalues of $\bm F_S$ computed explicitly. For random supports with $s<p$ the mean of the true edges differs from the model by at most $0.021$ ($\mu_{\min}$) and $0.017$ ($\mu_{\max}$); the relative error of $\mu_{\min}$ is large only when $s$ is close to $p$, where $\mu_{\min}$ itself is below $0.01$. For the supports that SA-IMAT builds in S1b the largest differences are $0.031$ and $0.031$ (the model gives $\mu_{\min}\approx0.11$, $\mu_{\max}\approx0.54$ at the end, the true values are about $0.13$ and $0.51$). This check was made on these two kinds of support only; it does not cover structured masks or correlated dictionaries.
 
 %% ------------------------------------------------------------------
 \section{Second-order Richardson step}\label{sec:second}
@@ -174,13 +174,31 @@ For $p+s_i\le1$ we have $\gamma_i=\gamma^{(1)}(s_i)$, and if also $s_i<p$, $\bet
 \end{equation}
 The momentum is $0$ at $s_i=0$, reaches $1$ at $s_i=p$ and decreases again for $s_i>p$, where the model is only a heuristic (Section~\ref{sec:scope}).
 
-\paragraph{Support cap.} After thresholding, only the $k_{\mathrm{DT}}$ largest entries of $\vc_i$ are kept, with
+Figure~\ref{fig:beta} compares $\tilde\beta=2\beta/(1+\beta^2)$ with the unchanged value $\beta$. For $0<\beta<1$ one has $\tilde\beta-\beta=\beta(1-\beta^2)/(1+\beta^2)>0$, so the momentum used is larger than $\beta$; the two agree at $\beta=0$ and $\beta=1$.
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}[>=Stealth, x=6cm, y=6cm]
+  \draw[gray!30, very thin, step=0.2] (0,0) grid (1,1);
+  \draw[->] (0,0) -- (1.08,0) node[right] {$\beta$};
+  \draw[->] (0,0) -- (0,1.08) node[above] {momentum};
+  \foreach \t in {0,0.2,0.4,0.6,0.8,1} {
+    \node[below] at (\t,0) {\scriptsize $\t$};
+    \node[left] at (0,\t) {\scriptsize $\t$};
+  }
+  \draw[thick, dashed] plot[domain=0:1, samples=2] (\x,\x);
+  \draw[thick, blue] plot[domain=0:1, samples=101] (\x,{2*\x/(1+\x*\x)});
+  \node[blue, above left] at (0.45,0.75) {$\tilde\beta=\dfrac{2\beta}{1+\beta^2}$};
+  \node[below right] at (0.6,0.6) {$\beta$};
+\end{tikzpicture}
+\caption{The momentum $\tilde\beta$ (solid) against the identity line $\beta$ (dashed).}\label{fig:beta}
+\end{figure}
+
+\paragraph{Support cap.} After thresholding, only the $k_{\max}$ largest entries of $\vc_i$ are kept, with
 \begin{equation}\label{eq:cap}
-k_{\mathrm{DT}}=\big\lfloor m\,\rho_{\mathrm{DT}}(p)\big\rfloor,\quad
-\rho_{\mathrm{DT}}(p)=\max_{z>0}\frac{1-\frac{2}{p}q(z)}{1+z^2-2q(z)},\quad
-q(z)=(1+z^2)\,\Phi(-z)-z\,\phi(z).
+k_{\max}=\Big\lceil \frac{m}{1+2\ln(1/p)}\Big\rceil .
 \end{equation}
-Here $m$ is the number of samples, $\Phi$ and $\phi$ are the standard normal distribution and density, and $\rho_{\mathrm{DT}}$ is the Donoho--Tanner weak transition of $\ell_1$ recovery with Gaussian matrices, written here in the form that follows from the state evolution of AMP~\cite{donoho-2009-amp}. The same transition has been observed empirically for many non-Gaussian and deterministic matrices~\cite{donoho-2009-universality,monajemi-2013-deterministic}, and phase-transition measurements have been used before to tune iterative thresholding without knowing $K$~\cite{maleki-2010-tuned}. The cap needs no knowledge of the sparsity $K$; its use for SA-IMAT is empirical. It is part of SA-IMAT in all results of this paper. Without it the success rate on the $40$ test seeds falls from $100\,\%$ to $98\,\%$ in S1b, from $65\,\%$ to $38\,\%$ in S3a and from $52\,\%$ to $32\,\%$ in X2 and is the same in the other five scenarios; on the phase-diagram grid ($20$ seeds per cell) it is lower in $7$ of the $48$ cells, by up to $20$ points, and higher in none (script \texttt{codes/cap\_test.py}). A signal with $K>k_{\mathrm{DT}}$ cannot be recovered exactly.
+Here $m$ is the number of samples. The ratio $k_{\max}/m$ is a simple form of the Donoho--Tanner weak transition of $\ell_1$ recovery with Gaussian matrices~\cite{donoho-2009-amp}: it has its small-$p$ behaviour $1/(2\ln(1/p))$ and equals $1$ at $p=1$. It is not the transition itself and lies above it for large $p$. The cap needs no knowledge of the sparsity $K$; its use for SA-IMAT is empirical. It is part of SA-IMAT in all results of this paper. Without it the success rate on the $40$ test seeds falls from $100\,\%$ to $98\,\%$ in S1b, from $65\,\%$ to $38\,\%$ in S3a and from $48\,\%$ to $32\,\%$ in X2 and is the same in the other five scenarios; on the phase-diagram grid ($20$ seeds per cell) it is lower in $5$ of the $48$ cells, by up to $20$ points, and higher in none (script \texttt{codes/cap\_test.py}). A signal with $K>k_{\max}$ cannot be recovered exactly.
 
 \begin{algorithm}[h]
 \caption{SA-IMAT}\label{alg:sa}
@@ -193,7 +211,7 @@ Here $m$ is the number of samples, $\Phi$ and $\phi$ are the standard normal dis
   \State $\bm u\gets\vc_{i-1}+\eta(1+\tilde\beta)\gamma\bm g+\tilde\beta(\vc_{i-1}-\vc_{i-2})$
   \State $\tau\gets c_0\|\bm u\|_\infty$ if $i=1$, else $\tau\gets\tau\max(\rho^{\kappa},\delta)$
   \State $\vc_i\gets\Hs_\tau(\bm u)$
-  \State keep only the $k_{\mathrm{DT}}$ largest entries of $\vc_i$, see \eqref{eq:cap}
+  \State keep only the $k_{\max}$ largest entries of $\vc_i$, see \eqref{eq:cap}
 \EndFor
 \end{algorithmic}
 \end{algorithm}
@@ -223,10 +241,10 @@ N10, N30 & $30$ & $0.3$ & white Gaussian noise on the observed samples, SNR $10$
 \begin{figure}[!ht]
 \centering
 \includegraphics[width=\linewidth]{fig_examples.pdf}
-\caption{One problem of every scenario of Table~\ref{tab:scn}: the observed samples (input), the true signal and the SA-IMAT output after $60$ pairs; $96$ of the $1024$ samples are shown. The seed is the first test seed ($210000$) for all scenarios and was not selected. On this seed SA-IMAT reaches the target in all noise-free scenarios, in S3a only after $64$ pairs, and in N10 and N30 the SNR is limited by the noise.}\label{fig:ex}
+\caption{One problem of every scenario of Table~\ref{tab:scn}: the observed samples (input), the true signal and the SA-IMAT output after $60$ pairs; $96$ of the $1024$ samples are shown. The seed is the first test seed ($210000$) for all scenarios and was not selected. On this seed SA-IMAT reaches the target in all noise-free scenarios, in S3a only after $72$ pairs, and in N10 and N30 the SNR is limited by the noise.}\label{fig:ex}
 \end{figure}
 
-Figure~\ref{fig:ex} shows one problem of every scenario. On this seed SA-IMAT reaches the target in all eight scenarios; in S3a it needs $64$ pairs, and its success rate there is $65\,\%$ (Table~\ref{tab:res}). The signal in the figure is the one in the sample domain; in S4 it is the filtered signal.
+Figure~\ref{fig:ex} shows one problem of every scenario. On this seed SA-IMAT reaches the target in all eight scenarios; in S3a it needs $72$ pairs, and its success rate there is $65\,\%$ (Table~\ref{tab:res}). The signal in the figure is the one in the sample domain; in S4 it is the filtered signal.
 
 \paragraph{Compared methods.} IMAT (Algorithm~\ref{alg:imat} with $\lambda=1$), the first-order and second-order iterations of Sections~\ref{sec:first} and~\ref{sec:second} (O1 and O2), and SA-IMAT (Algorithm~\ref{alg:sa}). For IMAT, O1 and O2 the decay $\alpha$ is tuned for every scenario on separate seeds; SA-IMAT tunes nothing per scenario.
 
@@ -242,7 +260,15 @@ Table~\ref{tab:res} gives the comparison on the scenarios of Table~\ref{tab:scn}
 \caption{IMAT, first-order (O1) and second-order (O2) Richardson IMAT and SA-IMAT on $40$ test seeds. Iterations: mean number to the target, failures counted as $200$ (bold: the lowest). $\alpha$ was tuned per scenario for IMAT, O1 and O2 and does not exist in SA-IMAT. ms: time of the iteration loop until the target. $\mathrm{SNR}_{60}$: SNR after $60$ iterations without stopping.}\label{tab:res}
 \end{table}
 
-Among these four methods SA-IMAT has the lowest mean number of iterations in seven of the eight scenarios; in S4, O2 needs $16$ iterations and SA-IMAT $17$. S3a and X2 are the hardest cases: SA-IMAT succeeds in $65\,\%$ and $52\,\%$ of the runs, the other three in at most $25\,\%$ and $28\,\%$. The largest difference is in H2 ($p=0.9$, so $p+s>1$): IMAT, O1 and O2 succeed in $30\,\%$, $12\,\%$ and $20\,\%$ of the runs, SA-IMAT in all runs with $10$ iterations. In the two noisy scenarios SA-IMAT reaches the target in fewer iterations, but its $\mathrm{SNR}_{60}$ is not higher than that of IMAT in N30 ($29$\,dB against $30$\,dB; in N10 it is $9$\,dB against $7$\,dB). The second-order iteration with the raw momentum ($\beta$ of \eqref{eq:second}) diverges in several scenarios (negative $\mathrm{SNR}_{60}$ in S3a, X2, H2, N10 and N30). Since an iteration is one transform pair for all methods, the time to the target follows the number of iterations; the time of one iteration is $0.05$ to $0.07$\,ms for all methods, and the median over scenarios is higher for SA-IMAT ($0.064$\,ms against $0.050$ to $0.054$\,ms) because of the extra scalar formulas, the momentum vector and the cap.
+Among these four methods SA-IMAT has the lowest mean number of iterations in seven of the eight scenarios; in S4, O2 needs $16$ iterations and SA-IMAT $17$. S3a and X2 are the hardest cases: SA-IMAT succeeds in $65\,\%$ and $48\,\%$ of the runs, the other three in at most $25\,\%$ and $28\,\%$. The largest difference is in H2 ($p=0.9$, so $p+s>1$): IMAT, O1 and O2 succeed in $30\,\%$, $12\,\%$ and $20\,\%$ of the runs, SA-IMAT in all runs with $10$ iterations. In the two noisy scenarios SA-IMAT reaches the target in fewer iterations, but its $\mathrm{SNR}_{60}$ is not higher than that of IMAT in N30 ($29$\,dB against $30$\,dB; in N10 it is $9$\,dB against $7$\,dB). The second-order iteration with the raw momentum ($\beta$ of \eqref{eq:second}) diverges in several scenarios (negative $\mathrm{SNR}_{60}$ in S3a, X2, H2, N10 and N30). Since an iteration is one transform pair for all methods, the time to the target follows the number of iterations; the time of one iteration is $0.03$ to $0.06$\,ms for all methods, and the median over scenarios is higher for SA-IMAT ($0.043$\,ms against $0.038$ to $0.040$\,ms) because of the extra scalar formulas, the momentum vector and the cap.
+
+\paragraph{Stopping rule.} The target SNR of Section~\ref{sec:scn} needs the true coefficients. In practice SA-IMAT can be stopped at the first iteration with
+\begin{equation}\label{eq:stop}
+\|\bm r_i\|<10^{-3}\|\bm y\|
+\quad\text{or}\quad
+\|\bm r_i-\bm r_{i-5}\|\le 10^{-2}\,\|\bm r_{i-5}\| ,
+\end{equation}
+where $\bm r_i=\bm y-\A\vc_i$ and the second test needs $i\ge 6$. It uses neither $\vc^\star$ nor the noise level. Since $\bm r_i-\bm r_{i-5}=\A(\vc_{i-5}-\vc_i)$, the second test asks whether the estimate has stopped moving. The rule does not tell a successful run from a failed one. On $200$ seeds that were not used to choose its form or constants, among the runs that reach the target within $200$ iterations, the SNR at the stop is at least the target minus $3$\,dB in all of them in the eight scenarios; the mean stopping iteration is between $13$ and $39$. With Gaussian instead of uniform amplitudes the share is $92\,\%$ in N10, $98.5\,\%$ in N30, $99.5\,\%$ in S3a and $100\,\%$ otherwise (script \texttt{codes/stop\_test.py}). The results of this section do not use this rule.
 
 \paragraph{Methods that do not need $K$.} Table~\ref{tab:base} adds three methods from the literature that do not use the sparsity $K$: FISTA~\cite{beck-2009-fista} for the LASSO with a decreasing $\lambda$ (decay $q$ and floor $f$), approximate message passing (AMP)~\cite{donoho-2009-amp} (threshold factor $\theta$) and the smoothed-$\ell_0$ method SL0~\cite{mohimani-2009-sl0} (decay $c$ and $\sigma_{\min}$). Their parameters are tuned for every scenario on the tuning seeds, like $\alpha$ of IMAT, while SA-IMAT has nothing to tune; the cost is counted in transform pairs in the same way. In S4 the SL0 projection is replaced by one Landweber step, because the filter makes $\A\Ah$ not diagonal.
 
@@ -252,7 +278,7 @@ Among these four methods SA-IMAT has the lowest mean number of iterations in sev
 \caption{IMAT, SA-IMAT and three methods that do not need $K$, on the same $40$ test seeds. Pairs: mean number to the target, failures counted as $200$ (bold: the lowest). The parameters of IMAT, FISTA, AMP and SL0 were tuned per scenario.}\label{tab:base}
 \end{table}
 
-SA-IMAT needs the fewest pairs in S1b, S3a, X1, X2, H2 and N30; in S3a and X2 this comes with a lower success rate than SL0 and AMP, because its successful runs are faster. AMP is the fastest in S4 ($16$ pairs against $17$) and in N10 ($2$ against $3$). In S3a SL0 and AMP succeed in $88\,\%$ and $75\,\%$ of the runs against $65\,\%$ (FISTA: $65\,\%$); in X2 SL0 and AMP succeed in $68\,\%$ and $65\,\%$ against $52\,\%$ (FISTA: $52\,\%$). So SA-IMAT does not make IMAT competitive with these methods in the hardest cases. What it offers is speed in the moderate cases without a parameter chosen for the scenario, while the other three need one.
+SA-IMAT needs the fewest pairs in S1b, S3a, X1, X2, H2 and N30; in S3a and X2 this comes with a lower success rate than SL0 and AMP, because its successful runs are faster. AMP is the fastest in S4 ($16$ pairs against $17$) and in N10 ($2$ against $3$). In S3a SL0 and AMP succeed in $88\,\%$ and $75\,\%$ of the runs against $65\,\%$ (FISTA: $65\,\%$); in X2 SL0 and AMP succeed in $68\,\%$ and $65\,\%$ against $48\,\%$ (FISTA: $52\,\%$). So SA-IMAT does not make IMAT competitive with these methods in the hardest cases. What it offers is speed in the moderate cases without a parameter chosen for the scenario, while the other three need one.
 
 \begin{figure}[!ht]
 \centering
@@ -260,7 +286,7 @@ SA-IMAT needs the fewest pairs in S1b, S3a, X1, X2, H2 and N30; in S3a and X2 th
 \caption{Success rate (\%) of reaching the $40$\,dB target within $200$ pairs on a grid of $p$ and $\rho=K/m$ with $m=pN$ ($20$ seeds per cell; scenario of Section~\ref{sec:scn} without noise and filter). IMAT, FISTA, AMP and SL0 are tuned in every cell, SA-IMAT is not. Last panel: SA-IMAT minus the best of FISTA, AMP and SL0 (percentage points).}\label{fig:phase}
 \end{figure}
 
-\paragraph{Phase diagram.} Figure~\ref{fig:phase} shows where each method recovers the signal. SA-IMAT succeeds at least as often as IMAT in all $48$ cells and more often in $14$ of them (by up to $95$ percentage points, at $p=0.9$, $\rho=0.6$). It is never better than the best of the three methods that do not need $K$: the two agree in $39$ cells, all but one of them at $0\,\%$ or $100\,\%$, and in the other $9$ cells SA-IMAT is lower, by up to $30$ points (at $p=0.4$, $\rho=0.3$ and at $p=0.6$, $\rho=0.4$). Taking the largest $\rho$ with at least $50\,\%$ success, SA-IMAT matches the best of the three at every $p$ except $p=0.6$, where it is one grid step ($0.1$) lower. The grid is coarse and each cell has $20$ runs, so a single cell is known to about $\pm 10$ points.
+\paragraph{Phase diagram.} Figure~\ref{fig:phase} shows where each method recovers the signal. SA-IMAT succeeds at least as often as IMAT in all $48$ cells and more often in $14$ of them (by up to $85$ percentage points, at $p=0.9$, $\rho=0.6$). It is never better than the best of the three methods that do not need $K$: the two agree in $38$ cells, all of them at $0\,\%$ or $100\,\%$, and in the other $10$ cells SA-IMAT is lower, by up to $30$ points (at $p=0.6$, $\rho=0.4$). Taking the largest $\rho$ with at least $50\,\%$ success, SA-IMAT matches the best of the three at every $p$ except $p=0.6$, where it is one grid step ($0.1$) lower. The grid is coarse and each cell has $20$ runs, so a single cell is known to about $\pm 10$ points.
 
 \FloatBarrier
 
@@ -270,8 +296,8 @@ SA-IMAT needs the fewest pairs in S1b, S3a, X1, X2, H2 and N30; in S3a and X2 th
 \item No convergence proof is available for the thresholded iteration. The step, momentum and threshold rate come from a frozen-support linear analysis and a random-support spectral model.
 \item The model \eqref{eq:edges} describes a random mask and a random support; it was not verified in general. For $s_i>p$ the matrix $\A_S$ has more columns than rows, the true lower edge is $0$, and the formulas are only a heuristic.
 \item $\eta$ and $\kappa$ were chosen on scenarios of the same kind as those tested (with different seeds), with the momentum $2\beta_i/(1+\beta_i)$ of an earlier version.
-\item The support cap uses a threshold derived for $\ell_1$ recovery with Gaussian matrices; no analysis supports it for SA-IMAT, and its form was chosen after tests on the scenarios and the grid of this paper.
-\item The Chebyshev momentum is motivated by the fixed-support case only; no analysis covers the changing support, and it was selected after tests on these scenarios. On $200$ seeds, against $2\beta_i/(1+\beta_i)$ it raises the success rate from $72\,\%$ to $74\,\%$ in S3a and from $56\,\%$ to $62\,\%$ in X2 and needs up to half an iteration more in some easy scenarios (script \texttt{codes/momentum\_test.py}).
+\item The support cap is motivated by a threshold of $\ell_1$ recovery with Gaussian matrices; no analysis supports it for SA-IMAT, and its form was chosen after tests on the scenarios and the grid of this paper.
+\item The Chebyshev momentum is motivated by the fixed-support case only; no analysis covers the changing support, and it was selected after tests on these scenarios. On $200$ seeds, against $2\beta_i/(1+\beta_i)$ it raises the success rate from $56\,\%$ to $60\,\%$ in X2, not in S3a ($72\,\%$ against $73\,\%$), and needs up to half an iteration more in some easy scenarios (script \texttt{codes/momentum\_test.py}).
 \item The method targets \emph{exactly sparse} signals. For compressible signals such as natural images, where small coefficients never vanish, our tests gave a higher PSNR with plain IMAT with a unit step than with SA-IMAT, and we do not claim an improvement there. Structured masks, correlated dictionaries and one-bit measurements were not tested.
 \end{itemize}
 

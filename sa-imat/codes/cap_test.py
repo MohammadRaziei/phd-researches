@@ -1,4 +1,4 @@
-"""SA-IMAT without and with the Donoho-Tanner support cap. Run from codes/: python3 cap_test.py"""
+"""SA-IMAT without and with the support cap. Run from codes/: python3 cap_test.py"""
 import json
 import numpy as np
 from sa_imat import solve

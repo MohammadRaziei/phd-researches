@@ -11,20 +11,15 @@ One iteration = one transform pair (one A and one AH); the driver counts the cal
 T0 = 0.9 max|u_1| for all methods.
 """
 import time
-from functools import lru_cache
 
 import numpy as np
-from scipy.stats import norm
 
 METHODS = ("imat", "order1", "order2", "sa")
 
 
-@lru_cache(maxsize=None)
-def rho_dt(d):
-    """Donoho-Tanner l1 weak transition k/m at d = m/N."""
-    z = np.linspace(1e-4, 8, 80000)
-    q = (1 + z * z) * norm.cdf(-z) - z * norm.pdf(z)
-    return float(np.max((1 - 2 * q / d) / (1 + z * z - 2 * q)))
+def cap_ratio(d):
+    """Cap ratio k/m = 1/(1 + 2 ln(1/d)): small-d Donoho-Tanner asymptotics, equal to 1 at d = 1."""
+    return 1.0 / (1.0 + 2.0 * np.log(1.0 / d))
 
 
 def step_params(method, p, s, eta=0.85):
@@ -44,12 +39,16 @@ def step_params(method, p, s, eta=0.85):
     return eta * (1 + bt) * gamma, bt, rho
 
 
-def solve(method, prob, alpha=None, max_it=200, target=None, min_it=60, kappa=0.14, alpha_max=0.8, t0frac=0.9, cap=True):
-    """cap (default on): SA-IMAT keeps at most floor(m * rho_dt(p)) entries after thresholding.
+def solve(method, prob, alpha=None, max_it=200, target=None, min_it=60, kappa=0.14, alpha_max=0.8, t0frac=0.9, cap=True, stop=False,
+          res_tol=1e-3, stall_tol=1e-2, window=5):
+    """cap (default on): SA-IMAT keeps at most ceil(m / (1 + 2 ln(1/p))) entries after thresholding.
 
     Run until the target SNR is hit (and at least min_it iterations were done) or max_it is reached.
 
-    Returns dict: hit (iterations to target or None), snr (list, dB, after each iteration), c_min (iterate after min_it iterations),
+    stop=True: ignore min_it and stop by a rule that does not use c_true: ||r|| < res_tol ||y||, or
+    ||r_i - r_{i-window}|| <= stall_tol ||r_{i-window}||, with r_i = y - A c_i.
+
+    Returns dict: stopped (True if the rule fired), hit (iterations to target or None), snr (list, dB, after each iteration), c_min (iterate after min_it iterations),
     t_hit / t_all (seconds spent in the iteration, excluding SNR bookkeeping), iters, pairs.
     """
     if method not in METHODS:
@@ -59,11 +58,19 @@ def solve(method, prob, alpha=None, max_it=200, target=None, min_it=60, kappa=0.
     tau = None
     nc, hit, t_acc, t_hit, snr, c_min = np.linalg.norm(c_true), None, 0.0, None, [], None
     calls0 = prob.calls
-    k_dt = int(prob.m * rho_dt(prob.p)) if cap and method == "sa" else prob.N
+    k_dt = int(np.ceil(prob.m * cap_ratio(prob.p))) if cap and method == "sa" else prob.N
+    res, stopped, ny = [], False, np.linalg.norm(y)
     with np.errstate(all="ignore"):
         for i in range(1, max_it + 1):
             t = time.perf_counter()
-            g = AH(y - A(c))
+            r = y - A(c)
+            if stop and i > 1:  # r is the residual of the previous iterate
+                res.append(r)
+                stalled = len(res) > window and np.linalg.norm(res[-1] - res[-1 - window]) <= stall_tol * np.linalg.norm(res[-1 - window]) + 1e-12 * ny
+                if np.linalg.norm(res[-1]) < res_tol * ny or stalled:
+                    stopped = True
+                    break
+            g = AH(r)
             s = np.count_nonzero(c) / prob.N
             gamma, beta, rho = step_params(method, p, s)
             u = c + gamma * g + beta * (c - prev)
@@ -83,6 +90,6 @@ def solve(method, prob, alpha=None, max_it=200, target=None, min_it=60, kappa=0.
             if i == min_it: c_min = c.copy()
             if target is not None and hit is None and v >= target:
                 hit, t_hit = i, t_acc
-            if hit is not None and i >= min_it:
+            if not stop and hit is not None and i >= min_it:
                 break
-    return dict(hit=hit, snr=snr, t_hit=t_hit, t_all=t_acc, iters=len(snr), pairs=(prob.calls - calls0) / 2, c_min=c_min)
+    return dict(stopped=stopped, hit=hit, snr=snr, t_hit=t_hit, t_all=t_acc, iters=len(snr), pairs=(prob.calls - calls0) / 2, c_min=c_min)

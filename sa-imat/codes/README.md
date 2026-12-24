@@ -6,6 +6,7 @@
 |---|---|
 | `sa_imat.py` | چهار الگوریتم و درایور مشترک (شمارش جفت تبدیل، زمان، SNR) |
 | `scenarios.py` | سناریوها (N=1024، DCT، ماسک برنولی)، seedهای tune و test |
+| `stop_test.py` | آزمون قاعده‌ی توقف عملی (`solve(..., stop=True)`) روی ۲۰۰ seed تازه |
 | `run_table.py` | tune کردن α برای IMAT/O1/O2، اجرای ۴۰ seed تازه، نوشتن جدول |
 | `fig_spectrum.py` | شکل مدل طیفی در برابر مقادیر ویژه‌ی واقعی `F_S` (خروجی: `../article/fig_spectrum.pdf`) |
 | `run_phase.py`, `fig_phase.py`, `phase_results.json` | نمودار فاز: موفقیت روی شبکه‌ی `p × K/m` (۴۸ خانه، ۲۰ seed، پارامتر رقبا در هر خانه tune می‌شود)؛ خروجی `../article/fig_phase.pdf` |
