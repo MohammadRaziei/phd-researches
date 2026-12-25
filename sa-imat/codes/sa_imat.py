@@ -17,9 +17,9 @@ import numpy as np
 METHODS = ("imat", "order1", "order2", "sa")
 
 
-def cap_ratio(d):
-    """Cap ratio k/m = 1/(1 + 2 ln(1/d)): small-d Donoho-Tanner asymptotics, equal to 1 at d = 1."""
-    return 1.0 / (1.0 + 2.0 * np.log(1.0 / d))
+def cap_ratio(d, complex_coef=False):
+    """Cap ratio k/m = 1/(1 + b ln(1/d)), b = 2 for real and 1 for complex coefficients (small-d weak transition)."""
+    return 1.0 / (1.0 + (1.0 if complex_coef else 2.0) * np.log(1.0 / d))
 
 
 def step_params(method, p, s, eta=0.85):
@@ -58,7 +58,7 @@ def solve(method, prob, alpha=None, max_it=200, target=None, min_it=60, kappa=0.
     tau = None
     nc, hit, t_acc, t_hit, snr, c_min = np.linalg.norm(c_true), None, 0.0, None, [], None
     calls0 = prob.calls
-    k_dt = int(np.ceil(prob.m * cap_ratio(prob.p))) if cap and method == "sa" else prob.N
+    k_dt = int(np.ceil(prob.m * cap_ratio(prob.p, np.iscomplexobj(prob.c_true)))) if cap and method == "sa" else prob.N
     res, stopped, ny = [], False, np.linalg.norm(y)
     with np.errstate(all="ignore"):
         for i in range(1, max_it + 1):

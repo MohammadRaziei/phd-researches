@@ -174,6 +174,19 @@ For $p+s_i\le1$ we have $\gamma_i=\gamma^{(1)}(s_i)$, and if also $s_i<p$, $\bet
 \end{equation}
 The momentum is $0$ at $s_i=0$, reaches $1$ at $s_i=p$ and decreases again for $s_i>p$, where the model is only a heuristic (Section~\ref{sec:scope}).
 
+\paragraph{Two ways to obtain $\tilde\beta$.} Let $x=(\mu_{\max}+\mu_{\min})/(\mu_{\max}-\mu_{\min})$ for the edges of the spectrum.
+
+\emph{First, from the second-order momentum.} With $\beta=\big(x-\sqrt{x^2-1}\big)^2$,
+\begin{equation}\label{eq:bt1}
+\tilde\beta=\frac{2\beta}{1+\beta^2}.
+\end{equation}
+
+\emph{Second, from the first-order contraction factor.} The first-order iteration has $\rho^{(1)}=1/x$, and the first Chebyshev momentum is $T_0(x)/T_2(x)=1/(2x^2-1)$, that is,
+\begin{equation}\label{eq:bt2}
+\tilde\beta=\frac{\big(\rho^{(1)}\big)^2}{2-\big(\rho^{(1)}\big)^2}.
+\end{equation}
+This route needs neither $\beta$ nor a square root of $x$. The two expressions are equal: $\sqrt\beta+1/\sqrt\beta=2x$ gives $\beta+1/\beta=4x^2-2$, hence $2\beta/(1+\beta^2)=2/(\beta+1/\beta)=1/(2x^2-1)$.
+
 Figure~\ref{fig:beta} compares $\tilde\beta=2\beta/(1+\beta^2)$ with the unchanged value $\beta$. For $0<\beta<1$ one has $\tilde\beta-\beta=\beta(1-\beta^2)/(1+\beta^2)>0$, so the momentum used is larger than $\beta$; the two agree at $\beta=0$ and $\beta=1$.
 
 \begin{figure}[!ht]
@@ -196,9 +209,9 @@ Figure~\ref{fig:beta} compares $\tilde\beta=2\beta/(1+\beta^2)$ with the unchang
 
 \paragraph{Support cap.} After thresholding, only the $k_{\max}$ largest entries of $\vc_i$ are kept, with
 \begin{equation}\label{eq:cap}
-k_{\max}=\Big\lceil \frac{m}{1+2\ln(1/p)}\Big\rceil .
+k_{\max}=\Big\lceil \frac{m}{1+b\ln(1/p)}\Big\rceil ,\qquad b=\begin{cases}2&\text{real coefficients,}\\1&\text{complex coefficients.}\end{cases}
 \end{equation}
-Here $m$ is the number of samples. The ratio $k_{\max}/m$ is a simple form of the Donoho--Tanner weak transition of $\ell_1$ recovery with Gaussian matrices~\cite{donoho-2009-amp}: it has its small-$p$ behaviour $1/(2\ln(1/p))$ and equals $1$ at $p=1$. It is not the transition itself and lies above it for large $p$. The cap needs no knowledge of the sparsity $K$; its use for SA-IMAT is empirical. It is part of SA-IMAT in all results of this paper. Without it the success rate on the $40$ test seeds falls from $100\,\%$ to $98\,\%$ in S1b, from $65\,\%$ to $38\,\%$ in S3a and from $48\,\%$ to $32\,\%$ in X2 and is the same in the other five scenarios; on the phase-diagram grid ($20$ seeds per cell) it is lower in $5$ of the $48$ cells, by up to $20$ points, and higher in none (script \texttt{codes/cap\_test.py}). A signal with $K>k_{\max}$ cannot be recovered exactly.
+Here $m$ is the number of samples. The ratio $k_{\max}/m$ is a simple form of the Donoho--Tanner weak transition of $\ell_1$ recovery with Gaussian matrices~\cite{donoho-2009-amp}: it has its small-$p$ behaviour $1/(b\ln(1/p))$ and equals $1$ at $p=1$. The two values of $b$ come from the tail of the magnitude of the effective noise, $e^{-z^2/2}$ for real and $e^{-z^2}$ for complex Gaussian variables of unit variance. It is not the transition itself and lies above it for large $p$. The cap needs no knowledge of the sparsity $K$; its use for SA-IMAT is empirical. It is part of SA-IMAT in all results of this paper. Without it the success rate on the $40$ test seeds falls from $100\,\%$ to $98\,\%$ in S1b, from $65\,\%$ to $38\,\%$ in S3a and from $48\,\%$ to $32\,\%$ in X2 and is the same in the other five scenarios; on the phase-diagram grid ($20$ seeds per cell) it is lower in $5$ of the $48$ cells, by up to $20$ points, and higher in none (script \texttt{codes/cap\_test.py}). A signal with $K>k_{\max}$ cannot be recovered exactly.
 
 \begin{algorithm}[h]
 \caption{SA-IMAT}\label{alg:sa}
@@ -279,6 +292,22 @@ where $\bm r_i=\bm y-\A\vc_i$ and the second test needs $i\ge 6$. It uses neithe
 \end{table}
 
 SA-IMAT needs the fewest pairs in S1b, S3a, X1, X2, H2 and N30; in S3a and X2 this comes with a lower success rate than SL0 and AMP, because its successful runs are faster. AMP is the fastest in S4 ($16$ pairs against $17$) and in N10 ($2$ against $3$). In S3a SL0 and AMP succeed in $88\,\%$ and $75\,\%$ of the runs against $65\,\%$ (FISTA: $65\,\%$); in X2 SL0 and AMP succeed in $68\,\%$ and $65\,\%$ against $48\,\%$ (FISTA: $52\,\%$). So SA-IMAT does not make IMAT competitive with these methods in the hardest cases. What it offers is speed in the moderate cases without a parameter chosen for the scenario, while the other three need one.
+
+\paragraph{Ablation.} Table~\ref{tab:abl} removes one part of SA-IMAT at a time ($200$ seeds). The safety factor matters most: with $\eta=1$ the method almost always fails in S3a and X2. The spectral step comes next: with a unit step the mean iteration count is $1.3$ to $2.5$ times larger. Without the cap the success rate falls from $67\,\%$ to $50\,\%$ in S3a and from $58\,\%$ to $45\,\%$ in X2, and without momentum to $57\,\%$ and $48\,\%$. The automatic threshold rate matters least: one fixed $\alpha=0.28$, chosen on tuning seeds for all scenarios together, is close to it except in H2 ($84\,\%$ against $100\,\%$) and, by a few points, in S3a and X2.
+
+\begin{table}[!ht]
+\centering\small\setlength{\tabcolsep}{4pt}
+\input{../codes/ablation_table.tex}
+\caption{Ablation: success in \% / mean iterations to the target (failures counted as $200$), $200$ seeds. Script \texttt{codes/ablation.py}.}\label{tab:abl}
+\end{table}
+
+\paragraph{Other transforms.} Table~\ref{tab:tr} repeats the comparison with a complex DFT and with a random orthogonal matrix in place of the DCT; SA-IMAT is not tuned again (only $b$ in~\eqref{eq:cap} is $1$ for the complex DFT), the other methods are tuned again, and S4 is left out. SA-IMAT needs the fewest pairs in $10$ of the $14$ cases (all except N10 and N30 with the DFT, and N10 and X2 with the random matrix). Its success rate is below the best method in some hard cases, most clearly in X2 with the random matrix ($50\,\%$ against $80\,\%$ for SL0).
+
+\begin{table}[!ht]
+\centering\small
+\input{../codes/transfer_table.tex}
+\caption{Other transforms: success in \% / mean pairs to the target (failures counted as $200$), $40$ seeds. Script \texttt{codes/transfer\_test.py}.}\label{tab:tr}
+\end{table}
 
 \begin{figure}[!ht]
 \centering
