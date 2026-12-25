@@ -1,0 +1,187 @@
+% =====================================================================
+% تمپلیت مقاله IEEE (IEEEtran) به زبان فارسی با XeLaTeX و xepersian
+% =====================================================================
+%
+% نحوه‌ی کامپایل (این نسخه با BibTeX است):
+%   باید حتماً با XeLaTeX کامپایل شود (نه pdflatex):
+%       xelatex main.tex
+%       bibtex main
+%       xelatex main.tex
+%       xelatex main.tex
+%
+% سوئیچ بین یک‌ستونی و دوستونی:
+%   کافیست در خط \documentclass زیر، کلمه‌ی "onecolumn" را
+%   اضافه یا حذف کنید. فرمت‌بندی به‌هم نمی‌ریزد چون بقیه‌ی فایل
+%   با هر دو حالت سازگار نوشته شده است.
+%
+%     دوستونی (پیش‌فرض IEEE):  \documentclass[journal]{IEEEtran}
+%     یک‌ستونی:                \documentclass[journal,onecolumn]{IEEEtran}
+%
+% =====================================================================
+
+\documentclass[journal]{IEEEtran}
+% برای یک‌ستونی شدن، خط بالا را با خط زیر جایگزین کنید:
+% \documentclass[journal,onecolumn]{IEEEtran}
+
+% ------------------------- بسته‌های پایه -------------------------
+\usepackage{amsmath,amssymb,amsfonts,amsthm,dsfont}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{setspace}
+\usepackage{cuted}
+\usepackage{listings}
+\usepackage[numbers,square,sort&compress]{natbib}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{adjustbox}
+
+\usepackage{algorithm2e}
+\RestyleAlgo{ruled}
+\SetKwComment{Comment}{\color{gray}// }{}
+
+\usepackage{subcaption}
+\usepackage{enumitem}
+
+\makeatletter
+\let\old@lstKV@SwitchCases\lstKV@SwitchCases
+\def\lstKV@SwitchCases#1#2#3{}
+\makeatother
+\usepackage{lstlinebgrd}
+\makeatletter
+\let\lstKV@SwitchCases\old@lstKV@SwitchCases
+
+\lst@Key{numbers}{none}{%
+	\def\lst@PlaceNumber{\lst@linebgrd}%
+	\lstKV@SwitchCases{#1}%
+	{none:\\%
+		left:\def\lst@PlaceNumber{\llap{\normalfont
+				\lst@numberstyle{\thelstnumber}\kern\lst@numbersep}\lst@linebgrd}\\%
+		right:\def\lst@PlaceNumber{\rlap{\normalfont
+				\kern\linewidth \kern\lst@numbersep
+				\lst@numberstyle{\thelstnumber}}\lst@linebgrd}%
+	}{\PackageError{Listings}{Numbers #1 unknown}\@ehc}}
+\makeatother
+\newcounter{subListing}[subfigure]
+
+\usepackage{color}
+\definecolor{deepblue}{rgb}{0,0,0.5}
+\definecolor{deepred}{rgb}{0.6,0,0}
+\definecolor{deepgreen}{rgb}{0,0.5,0}
+
+\lstdefinelanguage{CUDA}{
+	language=C++,
+	morekeywords=[1]{__device__, __global__, __shared__, __constant__, __managed__, __restrict__},
+	morekeywords=[2]{uchar, uchar2, uchar3, uchar4,
+		char2, char3, char4,
+		ushort, ushort2, ushort3, ushort4,
+		short2, short3, short4,
+		uint, uint2, uint3, uint4,
+		int2, int3, int4,
+		ulong, ulong2, ulong3, ulong4,
+		long2, long3, long4,
+		float2, float3, float4,
+		double2, double3, double4,
+		dim3, cudaError_t, cudaMemcpyKind},
+	keywordstyle=[1]\color{blue},
+	keywordstyle=[2]\color{purple},
+	morecomment=[l]{//},
+	commentstyle=\color{deepgreen}
+}
+
+\newcommand{\boxc}[1]{\colorbox{lightgray}{#1}}
+
+\lstset{language=CUDA,
+	basicstyle=\ttfamily\scriptsize,
+	frame=single,
+	rulecolor=\color{gray},
+	showstringspaces=false,
+	columns=fullflexible,
+	numbers=left,
+	numberstyle={\tiny\color{gray}},
+	numbersep=8pt,
+	%	breaklines=true,
+	postbreak=\mbox{\textcolor{gray}{$\hookrightarrow$}\space},
+	tabsize=2,
+	escapechar=`,
+	xleftmargin=1.8em,
+	framexleftmargin=2em,
+}
+
+
+\let\keptmaketitle\maketitle
+\usepackage[
+colorlinks=true,
+linkcolor=blue,
+citecolor=blue,
+urlcolor=blue,
+pdfstartview=FitH]{hyperref}
+\usepackage{url,doi}
+\let\maketitle\keptmaketitle
+% ------------------------- پشتیبانی فارسی -------------------------
+% باید بعد از بسته‌های بالا لود شود.
+% توجه: عمداً hyperref را اینجا دستی لود نکرده‌ایم؛ بسته‌ی xepersian
+% (از طریق bidi) خودش hyperref را با تنظیمات درست برای راست‌به‌چپ
+% لود می‌کند. لود دستی hyperref قبل از xepersian باعث خطای
+% «TeX capacity exceeded, sorry [input stack size=10000]» می‌شود.
+\usepackage{xepersian}
+
+% فونت‌های متن (در صورت نیاز فونت سیستم خود را جایگزین کنید)
+\settextfont{XB Niloofar}
+\setlatintextfont{TeX Gyre Termes}
+\setdigitfont{Yas}
+
+\linespread{1.2}
+%\textlabeldelim{:}
+
+\makeatletter
+\renewcommand{\IEEEkeywordsname}{کلیدواژه‌ها}
+\def\abstract{\@IEEEabskeysecsize\bfseries\textit{\abstractname}:\relax}
+\def\IEEEkeywords{\@IEEEabskeysecsize\bfseries\textit{\IEEEkeywordsname}:\relax}
+\makeatother
+
+\newcommand{\transpose}{{\mkern-1.5mu\mathsf{T}}}
+
+
+\newtheorem{theorem}{قضیه}
+\newtheorem{lemma}{لم}
+\newtheorem{definition}{تعریف}
+
+% ------------------------- اطلاعات مقاله -------------------------
+\title{\lr{
+Fast Parallel Prefix Sum via Single-Cycle Bit-Reversal Intrinsics (BRI-Scan)	
+}}
+
+\author{
+	محمد رضیئی
+}
+
+% =====================================================================
+\begin{document}
+
+\maketitle
+
+\begin{strip}
+\begin{abstract}
+در این قسمت چکیده‌ی مقاله نوشته می‌شود. چکیده باید کوتاه و گویا باشد و
+هدف، روش، نتایج و دستاورد اصلی پژوهش را در یک یا دو پاراگراف کوتاه بیان کند.
+معمولاً طول چکیده بین ۱۵۰ تا ۲۵۰ کلمه پیشنهاد می‌شود.
+\end{abstract}
+
+\begin{IEEEkeywords}
+کلیدواژه اول, کلیدواژه دوم, کلیدواژه سوم, کلیدواژه چهارم
+\end{IEEEkeywords}
+\end{strip}
+% =====================================================================
+
+\input{body}
+
+
+% =====================================================================
+% منابع با BibTeX (فایل references.bib را در همین پوشه ببینید)
+\nocite{*}
+\bibliographystyle{plainnat-fa}
+\bibliography{references}
+
+
+\end{document}

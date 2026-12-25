@@ -1,0 +1,399 @@
+% !TeX root=main.tex
+
+
+\section{\lr{Introduction}}
+
+ما در مقاله گذشته ماان
+\cite{esact-article}
+اصلی ترین مشکل الگوریتم \lr{Blelloch} 
+\cite{blelloch1989}
+در پیاده سازی در روی \lr{NVidia GPUs}
+با \lr{CUDA}
+ \cite{nvidia-scan-2007}
+ نشانه گرفتیم. هرچند الگوریتم  
+ \lr{Blelloch}،
+ \lr{Work efficient}
+است اما به طور ذاتی از 
+\lr{bank conflict}
+در 
+\lr{shared memory}
+رنج میبرد.
+مقاله 
+\cite{nvidia-scan-2007}
+برای حل مشکل 
+\lr{memory padding}
+رو پیشنهاد داد اما اشغال بیشتر
+\lr{shared memory}
+باعث می‌شود که تعداد بلوک هایی که روی  \lr{SM} به صورت همزمان
+می‌تواند ران شود محدود شود چرا که تا جایی میتوان منابع باشد، عملیات موازی سازی می‌تواند اجرا شود، در نتیجه سرعت اجرای کل بلوکها کمتر خواهد شد.
+
+در مقاله 
+\cite{esact-article}
+ما ریشه این مشکل را در پترن اکسس به شیرد مموری دیدیم و سعی کردیم آن را تغییر دهیم. اصلی ترین مشکل این الگوریتم، 
+\lr{interleaved access}
+به 
+\lr{shared memory}
+بود. پدیده ای که در مسيله 
+\lr{reduction} \cite{nvidia-reduction}
+نیز وجود دارد. در 
+\cite{esact-article}
+سعی کردیم که این پترن اکسس را به 
+\lr{sequential}
+تغییر بدیم. در الگوریتم 
+\lr{SACT}\cite{esact-article}
+سعی شد تا بعد از خواندن از 
+\lr{Global memory}
+ و لود کردنش داخل 
+ \lr{shared memory}
+ ایندکس ها را به گونه ای 
+ \lr{reorder}
+ کنیم که پترن اکسس به صورت 
+ \lr{sequential}
+ بشود. اما این تغییر خود الگوریتم را نیز دچار تغییر می‌کند که نیازمند بررسی ریاضی دقیقی دارد که در نتیجه آن اندیس های آن از رابطه  
+ \eqref{eq:sact-equation}
+ به دست آمد که معادله ای پیچیده و بازگشتی است که به دست آوردن آن روال ریاضی زیادی را طی کرد که در \cite{esact-article} بررسی شد. اما این روش نیز یک مشکل بزرگ دارد و آن این است که رابطه صریحی به صورت 
+ $\Omega_n[i] = f(i)$
+ که $i$ مثلا اندیس 
+ \lr{Global memory}
+ و $\Omega_n[i]$ اندیس 
+ \lr{Shared memory} مرتبط با آن است.
+ بدست نیامد. همین موضوع باعث شد ابتدا این اندیس را به اندازه نیاز یک بلاک 
+ که عموما $n=1024$ هست از قبل محاسبه شده و داخل 
+ \lr{global memory}
+ ریخته شود و سپس استفاده شود.
+ هر چند \cite{esact-article} الگوریتم موازی ای نیز برای محاسبه این یک بلاک نیز پیشنهاد داده است اما این موضوع اهمیت چندانی ندارد چرا که میتوان آن را از قبل محاسبه کرد و سپس در \lr{gpu} ریخت چرا که تنها تابع $n$ است و مقادیر آن مشخص است. 
+ هرچند در نهایت بهبود 27 درصدی در سرعت اجرا حاصل شد اما بخاطر این که مقادیر ایندکس را از گلوبال مموری میخواند ترافیک در باس نیز بوجود می‌آید که این موضوع خود یک محدود کننده است و نیازمند بررسی است. 
+ 
+ اگر می‌توانستیم 
+ $\Omega_n[i]$
+ را به صورت یک تابع ساده 
+ $\Omega_n[i] = f(i)$
+ بنویسیم که 
+ $f(i)$
+ تابعی غیر بازگشتی است که محاسبه آن برای هر ترد $i$ ام ساده باشد، آن وقت دیگر نیاز به پیش محاسبه و ذخیره آن در 
+ \lr{Global memory}
+ که باس را مشغول می‌کند نداریم و به صورت 
+ \lr{On the fly}
+ می‌توانیم اندیس مربوط به هر ترد را محاسبه کنیم. که انتظار افزایش سرعت از این موضوع داریم.
+ 
+ در این مقاله این تابع را پیدا کردیم و همانطور که از اسم این مقاله مشخص است، تابع پیچیده 
+ $\Omega_n[i]$
+ را می‌توان به صورت تابعی از عملیات بیتی نوشت که برای کامپیوتر ها بسیار بهینه است و سرعت را افزایش چشمگیری می‌دهد.
+ 
+ 
+ 
+ 
+ \begin{figure}
+ 	\centering
+ 	\begin{latin}
+ 	\begin{adjustbox}{max width=\linewidth}
+ 		\begin{tikzpicture}[
+ 			method/.style={draw, rounded corners, align=center, fill=cyan!20},
+ 			group/.style={fill=gray!20, draw=black, dotted, minimum width=10cm, minimum height=2cm, anchor=north},
+ 			every label/.style={align=center},
+ 			arrow/.style={-{Stealth[scale=1.2]}, thick},
+ 			dasharrow/.style={-{Stealth[scale=1.2]}, thick, dashed},
+ 			]
+ 			
+ 			% VLSI Adders Group
+ 			\node [group, minimum height=3.7cm] (vlsi) at (0,0) {};
+ 			\node [below, yshift=-.3cm, xshift=-5cm, darkgray, anchor=west] at (vlsi.north) {VLSI Adders};
+ 			
+ 			\node[method] (Sklansky) at (0, -1) {Sklansky\\(1960)\cite{Sklansky}};
+ 			\node[method] (Brent-Kung) at (-3.5, -2) {Brent-Kung\\(1982)\cite{Brent-Kung}};
+ 			\node[method] (Kogge-Stone) at (3.5, -2) {Kogge-Stone\\(1973)\cite{Kogge-Stone}};
+ 			\node[method] (Han-Carlson) at (0, -3) {Han-Carlson\\(1987)\cite{han1987fast}};
+ 			
+ 			% CPU Group
+ 			\node [group, minimum height=2.1cm, below=.3cm of vlsi] (super) {};
+ 			\node [below, yshift=-.3cm, xshift=-5cm, darkgray, anchor=west] at (super.north) {CPU};
+ 			
+ 			\node[method] (Blelloch) at (-3.5, -5.3) {Blelloch\\(1990)\cite{blelloch1989}};
+ 			\node[method] (Hillis-Steele) at (3.5, -5.3) {Hillis-Steele\\(1986) \cite{HillisSteele1986}};
+ 			\node[method] (Zhang) at (-1.5, -5.3) {Zhang\\(2010) \cite{Zhang2010}};
+ 			\node[method] (SIMD) at (.9, -5.3) {SIMD\\(2023) \cite{zhang2023parallel}};
+ 			
+ 			
+ 			% GPGPU Group
+ 			\node [group, minimum height=5.3cm, below=.3cm of super] (gpgpu) {};
+ 			\node [below, yshift=-.3cm, xshift=-5cm, darkgray, anchor=west] at (gpgpu.north) {GPGPU};
+ 			
+ 			\node[method] (Harris-Owens) at (-3.5, -7.7) {Harris-Owens\\(2007) \cite{nvidia-scan-2007}};
+ 			\node[method] (Horn) at (3.5, -7.7) {Horn\\(2005) \cite{HornReduction}};
+ 			\node[method] (Sengupta) at (1.5, -7.7) {Sengupta\\(2008) \cite{sengupta2007scan}};
+ 			\node[method] (Han-Ha) at (-1, -7.7) {Han-Ha\\(2013) \cite{hanha2013}};
+ 			\node[method] (ESACT) at (-3.5, -9.3) {ESACT\\(2026)
+ 			\cite{esact-article}};
+ 			\node[method] (StreamScan) at (-1., -9) {StreamScan\\(2013) \cite{Yan2013StreamScanFS}};
+ 			\node[method,fill=pink!50] (BriScan) at (-3.5, -11) {BRI-Scan\\(2026)};
+ 			
+ 			
+ 			% Arrows
+ 			\draw [arrow] (Sklansky) -| (Brent-Kung);
+ 			\draw [arrow] (Sklansky) -| (Kogge-Stone);
+ 			\draw [arrow] (Brent-Kung) -- (Han-Carlson);
+ 			\draw [arrow] (Kogge-Stone) -- (Han-Carlson);
+ 			\draw [arrow] (Kogge-Stone) -- (Hillis-Steele);
+ 			\draw [arrow] (Brent-Kung) -- (Blelloch);
+ 			\draw [arrow] (Blelloch) to (Harris-Owens);
+ 			\draw [arrow] (Kogge-Stone) to [bend right=.3cm] (Sengupta);
+ 			\draw [arrow] (Han-Carlson) to [bend left=.2cm] (Han-Ha);
+ 			\draw [arrow] (Hillis-Steele) -- (Horn);
+ 			\draw [arrow] (Harris-Owens) to (ESACT);
+ 			\draw [arrow] (Harris-Owens) to (Zhang);
+ 			\draw [arrow] (Harris-Owens) to (StreamScan);
+ 			\draw [arrow] (Zhang) to (SIMD);
+ 			\draw [arrow] (ESACT) to (BriScan);
+ 			
+ 		\end{tikzpicture}
+ 	\end{adjustbox}
+	 \end{latin}
+ 	\caption{\lr{Taxonomy and evolution of parallel prefix sum algorithms (adapted and extended from \cite{esact-article}). The proposed BRI-Scan represents the latest hardware-intrinsic progression in the GPGPU domain.}}
+ 	\label{fig:Taxonomy}
+ \end{figure}
+ 
+ 
+ 
+ 
+ 
+ 
+% 
+% 
+% \section{\lr{Background \& Related Work}}
+% 
+% 
+% 
+% 
+% 
+% 
+% \subsection{Parallel Scan and Shared Memory Bank Conflicts}
+% % معرفی کوتاه Blelloch و معماری Shared Memory در GPU
+% 
+% \subsection{Memory Padding and Pre-computed Permutations}
+% % مرور روش Harris (همراه با فرمول پدینگ) و محدودیت‌های روش‌های مبتنی بر Lookup Table (مانند ESACT اولیه)
+% 
+% \subsection{Bit-Reversal Operations in Hardware}
+% % معرفی کوتاه مفهوم Bit-Reversal و دستور intrinsic سخت‌افزاری __brev در CUDA
+% 
+ 
+ 
+ 
+ 
+% 
+% \subsection{مسئله‌ی اسکن (\lr{Scan})}\label{sec:scan-problem}
+% 
+% الگوریتم اسکن (\lr{Scan}) که با نام مجموع پیشوندی (\lr{Prefix Sum}) نیز شناخته می‌شود، یک عمل پایه‌ای در محاسبات موازی است. این الگوریتم مجموع‌های افزایشی را روی دنباله‌ای از عناصر به صورت کارآمد محاسبه می‌کند و همین امر آن را برای کاربردهای گوناگون حیاتی می‌سازد. مسئله‌ی اسکن به طور کلی روی یک گروه آبلی $G(\mathds{A}, \oplus)$ تعریف می‌شود، که در آن $\oplus$ نشان‌دهنده‌ی یک عمل دوتایی است که ویژگی‌های گروه را برآورده می‌سازد.
+% 
+% به طور کلی دو نوع اصلی از عملیات اسکن وجود دارد:
+% \begin{itemize}
+% 	\item \textit{اسکن شامل‌کننده (\lr{Inclusive scan}):} مجموع‌های افزایشی را با احتساب عنصر جاری محاسبه می‌کند.
+% 	\item \textit{اسکن انحصاری (\lr{Exclusive scan}):} مجموع‌های افزایشی را بدون احتساب عنصر جاری محاسبه می‌کند.
+% \end{itemize}
+% 
+% معمولاً مجموعه $\mathds{A}$ شامل اعداد حقیقی ($\mathds{R}$) یا اعداد صحیح ($\mathds{I}$) است و عمل $\oplus$ می‌تواند جمع ($+$)، ضرب ($\times$)، بیشینه ($\max$) یا کمینه ($\min$) باشد.
+% 
+% خروجی اسکن‌های شامل‌کننده و انحصاری را می‌توان به صورت ریاضی زیر بیان کرد:
+% \begin{align}
+% 	Y_{\text{in}} &= \left[ x_0, \ (x_0 \oplus x_1), \ \dots, \ (x_0 \oplus \cdots \oplus x_{n-1}) \right]^\transpose, \label{eq:inclusive-scan} \\
+% 	Y_{\text{ex}} &= \left[ e, \ x_0, \ (x_0 \oplus x_1), \ \dots, \ (x_0 \oplus \cdots \oplus x_{n-2}) \right]^\transpose, \label{eq:exclusive-scan}
+% \end{align}
+% که در آن $e$ عنصر همانی (\lr{identity element}) گروه است.
+% 
+ 
+ 
+ 
+ \section{پیش‌زمینه و مفاهیم اولیه}\label{sec:background}
+ 
+ 
+% 
+% \subsection{مسئله اسکن و تعاریف}\label{sec:scan-problem}
+% 
+%  الگوریتم اسکن (\lr{Scan}) که با نام مجموع پیشوندی (\lr{Prefix Sum}) نیز شناخته می‌شود، یکی از عملگرهای پایه‌ای و بسیار حیاتی در پردازش موازی و محاسبات بر روی پردازنده‌های گرافیکی (\lr{GPU}) است. این عملگر در مسائل متنوعی از جمله مرتب‌سازی رادیکس (\lr{Radix Sort})، تخصیص حافظه پویا، پردازش تصویر و الگوریتم‌های نموداری کاربرد گسترده‌ای دارد. پیش از بررسی چالش‌های دسترسی به حافظه اشتراکی و ارائه الگوریتم پیشنهادی، فرمول‌بندی ریاضی این مسئله را به صورت زیر تعریف می‌کنیم.
+% 
+% \begin{definition}[عملیات اسکن موازی]
+% 	فرض کنید $G = (\mathbb{A}, \oplus)$ یک گروه آبلی با عملگر دوتایی شرکت‌پذیر $\oplus$ و عنصر همانی $e$ باشد. برای یک دنباله ورودی $X = [x_0, x_1, \dots, x_{n-1}]^T \in \mathbb{A}^n$، عملیات اسکن موازی دنباله خروجی $Y \in \mathbb{A}^n$ را تولید می‌کند. مجموعه $\mathbb{A}$ معمولاً شامل اعداد حقیقی ($\mathbb{R}$) یا اعداد صحیح ($\mathbb{Z}$) بوده و عملگر $\oplus$ می‌تواند عملیاتی مانند جمع ($+$)، ضرب ($\times$)، بیشینه ($\max$) یا کمینه ($\min$) باشد. این عملیات بر اساس نحوه حضور عنصر جاری $x_i$ در محاسبات، به دو دسته اصلی تقسیم می‌شود:
+% 	\begin{enumerate}[rightmargin=0pt,leftmargin=15pt]
+% 		\item \textbf{اسکن شامل‌کننده (\lr{Inclusive Scan}):} مجموع‌های افزایشی را با احتساب خود عنصر جاری $x_i$ محاسبه می‌کند:
+% 		\begin{equation}\label{eq:inclusive-scan}
+% 			Y_{\text{in}} = \left[ x_0, \ (x_0 \oplus x_1), \ \dots, \ (x_0 \oplus \cdots \oplus x_{n-1}) \right]^\transpose
+% 		\end{equation}
+% 		
+% 		\item \textbf{اسکن انحصاری (\lr{Exclusive Scan}):} مجموع‌های افزایشی را بدون احتساب عنصر جاری $x_i$ و با شروع از عنصر همانی $e$ محاسبه می‌کند:
+% 		\begin{equation}\label{eq:exclusive-scan}
+% 			Y_{\text{ex}} = \left[ e, \ x_0, \ (x_0 \oplus x_1), \ \dots, \ (x_0 \oplus \cdots \oplus x_{n-2}) \right]^\transpose
+% 		\end{equation}
+% 	\end{enumerate}
+% \end{definition}
+
+ \subsection{مسئله اسکن و تعاریف}\label{sec:scan-problem}
+ 
+ الگوریتم اسکن (\lr{Scan}) که با نام مجموع پیشوندی (\lr{Prefix Sum}) نیز شناخته می‌شود، یکی از عملگرهای پایه و مهم در محاسبات موازی و داده‌موازی است. این عملگر، با وجود آنکه در تعریف ترتیبی خود ظاهراً به محاسبه‌ی تجمعی عناصر پیشین وابسته است، می‌تواند به صورت کارآمد و موازی محاسبه شود و ازاین‌رو به عنوان یکی از الگوهای بنیادی در طراحی الگوریتم‌های موازی شناخته می‌شود \cite{blelloch1989}.
+ 
+ اهمیت عملیات اسکن تنها به محاسبه‌ی مجموع‌های پیشوندی محدود نمی‌شود، بلکه این عملگر به عنوان یک سازه‌ی داده‌موازی عمومی در طیف گسترده‌ای از الگوریتم‌ها مورد استفاده قرار می‌گیرد. از جمله کاربردهای آن می‌توان به مرتب‌سازی رادیکس (\lr{Radix Sort})، فشرده‌سازی جریان داده (\lr{Stream Compaction}) و برخی مسائل پردازش داده اشاره کرد \cite{blelloch1990prefix}. در حوزه‌ی پردازنده‌های گرافیکی (\lr{GPU}) نیز Scan به عنوان یک primitive داده‌موازی عمومی، در پیاده‌سازی الگوریتم‌هایی نظیر مرتب‌سازی سریع (\lr{Quicksort})، ضرب ماتریس تنک در بردار (\lr{Sparse Matrix-Vector Multiplication}) و حل دستگاه‌های سه‌قطری (\lr{Tridiagonal Systems}) به کار گرفته شده است \cite{sengupta2007scan}. همچنین، پیاده‌سازی Scan بر روی معماری‌های \lr{GPU} و محیط CUDA، از جمله با هدف بهره‌گیری از موازی‌سازی گسترده‌ی این معماری‌ها، مورد مطالعه قرار گرفته است \cite{nvidia-scan-2007}.
+ 
+ پیش از بررسی چالش‌های دسترسی به حافظه اشتراکی و ارائه‌ی الگوریتم پیشنهادی، فرمول‌بندی ریاضی مسئله‌ی Scan را به صورت زیر تعریف می‌کنیم.
+ 
+ \begin{definition}[عملیات اسکن موازی]
+ 	فرض کنید
+ 	$G = (\mathbb{A}, \oplus)$
+ 	یک گروه روی مجموعه $\mathbb{A}$ با عملگر دوتایی شرکت‌پذیر $\oplus$ و عنصر همانی $e$ باشد. برای یک دنباله‌ی ورودی
+ 	\[
+ 	X = [x_0, x_1, \dots, x_{n-1}]^\transpose \in \mathbb{A}^n,
+ 	\]
+ 	عملیات اسکن موازی دنباله‌ی خروجی
+ 	$Y \in \mathbb{A}^n$
+ 	را تولید می‌کند که هر عنصر آن متناظر با تجمیع یک پیشوند از دنباله‌ی ورودی تحت عملگر $\oplus$ است \cite{esact-article,Hinze2004}.
+ 	
+ 	در این تعریف، مجموعه‌ی $\mathbb{A}$ می‌تواند شامل اعداد صحیح یا حقیقی باشد و عملگر $\oplus$ می‌تواند عملیاتی مانند جمع ($+$)، ضرب ($\times$)، بیشینه ($\max$) یا کمینه ($\min$) باشد. این عملیات، بر اساس نحوه‌ی حضور عنصر جاری $x_i$ در محاسبه‌ی خروجی، به دو دسته‌ی اصلی تقسیم می‌شود:
+ 	
+ 	\begin{enumerate}[rightmargin=0pt,leftmargin=15pt]
+ 		
+ 		\item \textbf{اسکن شامل‌کننده (\lr{Inclusive Scan}):}
+ 		در اسکن شامل‌کننده، عنصر جاری $x_i$ نیز در محاسبه‌ی خروجی متناظر با موقعیت $i$ شرکت داده می‌شود. بنابراین، برای هر $0 \leq i < n$ داریم:
+ 		\begin{equation}\label{eq:inclusive-scan}
+ 			Y_{\text{in}}[i]
+ 			=
+ 			x_0 \oplus x_1 \oplus \cdots \oplus x_i,
+ 		\end{equation}
+ 		و در نتیجه:
+ 		\begin{equation}
+ 			Y_{\text{in}}
+ 			=
+ 			\left[
+ 			x_0,\,
+ 			(x_0 \oplus x_1),\,
+ 			\dots,\,
+ 			(x_0 \oplus \cdots \oplus x_{n-1})
+ 			\right]^\transpose.
+ 		\end{equation}
+ 		
+ 		\item \textbf{اسکن انحصاری (\lr{Exclusive Scan}):}
+ 		در اسکن انحصاری، عنصر جاری $x_i$ در محاسبه‌ی خروجی متناظر با همان موقعیت شرکت داده نمی‌شود و خروجی نخست با عنصر همانی $e$ آغاز می‌گردد. بنابراین، برای هر $0 \leq i < n$ داریم:
+ 		\begin{equation}\label{eq:exclusive-scan}
+ 			Y_{\text{ex}}[i]
+ 			=
+ 			\begin{cases}
+ 				e, & i=0,\\
+ 				x_0 \oplus x_1 \oplus \cdots \oplus x_{i-1}, & 1 \leq i < n,
+ 			\end{cases}
+ 		\end{equation}
+ 		و در نتیجه:
+ 		\begin{equation}
+ 			Y_{\text{ex}}
+ 			=
+ 			\left[
+ 			e,\,
+ 			x_0,\,
+ 			(x_0 \oplus x_1),\,
+ 			\dots,\,
+ 			(x_0 \oplus \cdots \oplus x_{n-2})
+ 			\right]^\transpose.
+ 		\end{equation}
+ 		
+ 	\end{enumerate}
+ 	
+% 	\RTLfootnotetext{در این تعریف، فرض گروه آبلی با هدف ارائه‌ی یک چارچوب جبری یکپارچه برای عملگرهای مورد استفاده در این پژوهش در نظر گرفته شده است. از دیدگاه نظری، شرط بنیادی برای محاسبه‌ی موازی Scan، شرکت‌پذیری (\lr{Associativity}) عملگر $\oplus$ است و جابجایی‌پذیری (\lr{Commutativity}) لزوماً شرط لازم برای تعریف Scan نیست. با این حال، انتخاب ساختار گروه آبلی در این پژوهش با توجه به چارچوب جبری مورد استفاده و عملگرهای مورد بررسی انجام شده است. همچنین، جابجایی‌پذیری عملگر را نباید با امکان جابه‌جایی دلخواه عناصر ورودی در Scan یکسان دانست؛ زیرا خروجی‌های Scan به ترتیب عناصر ورودی وابسته‌اند و هرگونه بازآرایی باید بدون تغییر ترتیب معنایی عناصر در محاسبات پیشوندی انجام شود \cite{esact-article}.}
+ 	
+ \end{definition}
+ 
+ 
+\begin{equation}
+	\Omega^{\text{\tiny padded}}_n[i] = i + \lfloor \frac{i}{32} \rfloor
+\end{equation}
+
+
+
+
+
+\begin{equation}\label{eq:sact-equation}
+	\Omega_n[i] = \frac{\Omega_n\left[\left\lfloor\frac{i}{2}\right\rfloor\right] - 1}{2} + \big(1 - \bmod(i,2)\big) \frac{n}{2}
+\end{equation}
+
+
+\begin{equation}
+	\Omega_n[i] =
+		(\Omega_n\left[\mathtt{i >> 1} \right]) \ \mathtt{ >> 1}  + \big(\mathtt{!}(\mathtt{i \,\&\, 1})\big) \mathtt{(n >> 1)}
+\end{equation}
+
+
+
+\begin{lemma}[رابطه بازگشتی معکوس بیت‌ها] \label{lem:bit_reverse}
+	برای $n = 2^k$ و $i \in \{0, 1, \dots, n-1\}$ رابطه زیر برقرار است:
+	\begin{equation}
+		R_n[i] = \frac{R_n\left[\left\lfloor\frac{i}{2}\right\rfloor\right]}{2} + (i \bmod 2) \cdot \frac{n}{2}\label{eq:bitreverse}
+	\end{equation}
+\end{lemma}
+
+\begin{proof}
+	نمایش $k$-بیتی عدد $i$ را به صورت $i = (x \, b)_2$ قرار می‌دهیم که در آن:
+	\begin{equation}
+		b = i \bmod 2 
+		\quad,\quad
+		x = \left\lfloor\tfrac{i}{2}\right\rfloor \label{eq:xb_def}
+	\end{equation}
+	
+	با معکوس کردن بیت‌های $i$، بیت $b$ به باارزش‌ترین موقعیت منتقل شده و بیت‌های $x$ معکوس می‌شوند:
+	\begin{align}
+		R_n[i] = (b \, x^R)_2 = b \cdot 2^{k-1} + x^R \label{eq:main_split}
+	\end{align}
+	
+	از آنجا که $x^R$ معکوس رشته $(k-1)$-بیتی $x$ است، رابطه آن با معکوس $k$-بیتی به صورت زیر نوشته می‌شود:
+	\begin{equation}
+		x^R = \frac{R_n[x]}{2} = \frac{R_n\left[\left\lfloor\frac{i}{2}\right\rfloor\right]}{2} \label{eq:xr_val}
+	\end{equation}
+	
+	حال با جایگذاری روابط \eqref{eq:xb_def}، \eqref{eq:xr_val} و مقدار $2^{k-1} = \frac{n}{2}$ در رابطه \eqref{eq:main_split} داریم:
+	\begin{align}
+		R_n[i] = b \cdot \frac{n}{2} + x^R = (i \bmod 2) \cdot \frac{n}{2} + \frac{R_n\left[\left\lfloor\frac{i}{2}\right\rfloor\right]}{2}
+	\end{align}
+\end{proof}
+
+
+
+
+
+\begin{theorem} \label{thm:omega_relation}
+	فرض کنید $n = 2^k$ باشد. اگر $R_n[i]$ معکوس بیت‌های $k$-بیتی عدد $i$ برای $i \in \{0, 1, \dots, n-1\}$ باشد، آنگاه مقدار $\Omega_n[i]$ در رابطه \eqref{eq:sact-equation} را می‌توان به صورت زیر برحسب $R_n[i]$ نوشت:
+	\begin{equation}
+		\Omega_n[i] = (n - 1) - R_n[i]
+	\end{equation}
+\end{theorem}
+
+\begin{proof}
+	کافی است به جای $R_n[i]$ مقدار بازگشتی آن را از رابطه  \eqref{eq:bitreverse} قرار دهیم:
+	\begin{align}
+		\Omega_n[i] &= (n - 1) - R_n[i] \nonumber \\
+		&= (n - 1) - \Big( \frac{R_n\left[\left\lfloor\frac{i}{2}\right\rfloor\right]}{2} + (i \bmod 2) \cdot \frac{n}{2} \Big) \label{eq:step1}
+	\end{align}
+	
+	حال با جاگذاری $R_n\left[\left\lfloor\frac{i}{2}\right\rfloor\right] = (n - 1) - \Omega_n\left[\left\lfloor\frac{i}{2}\right\rfloor\right]$ در رابطه \eqref{eq:step1} داریم:
+	\begin{align}
+		\Omega_n[i] &= (n - 1) - \frac{(n - 1) - \Omega_n\left[\left\lfloor\frac{i}{2}\right\rfloor\right]}{2} - (i \bmod 2) \cdot \frac{n}{2} \nonumber \\
+		&= \frac{n - 1 + \Omega_n\left[\left\lfloor\frac{i}{2}\right\rfloor\right]}{2} - (i \bmod 2) \cdot \frac{n}{2} \nonumber \\
+		&= \frac{\Omega_n\left[\left\lfloor\frac{i}{2}\right\rfloor\right] - 1}{2} + \big(1 - (i \bmod 2)\big) \cdot \frac{n}{2}
+	\end{align}
+\end{proof}
+
+\verb|__brev(x)|
+
+\begin{latin}
+\begin{lstlisting}
+__device__ unsigned int bit_reverse(unsigned int x, int m_bits) {
+	return __brev(x) >> (32 - m_bits);
+}
+\end{lstlisting}
+\end{latin}
+\begin{latin}
+	\begin{lstlisting}
+__device__ unsigned int fast_log2(unsigned int x) {
+	return 31 - __clz(x);
+}
+\end{lstlisting}
+\end{latin}
+\begin{latin}
+\begin{lstlisting}
+__device__ unsigned int R_n(unsigned int x, int n) {
+	return __brev(x) >> (1 + __clz(n));
+}
+\end{lstlisting}
+\end{latin}
