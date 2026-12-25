@@ -1,4 +1,4 @@
-"""IMAT, first-order (O1) and second-order (O2) Richardson IMAT, and SA-IMAT, with a common driver.
+"""IMAT, Richardson-1, Richardson-2, Chebyshev, and SA-IMAT, with a common driver.
 
 A(c), AH(r): forward operator and adjoint, p: fraction of observed samples, s = ||c_{i-1}||_0 / N.
 One iteration = one transform pair (one A and one AH); the driver counts the calls.
@@ -14,7 +14,7 @@ import time
 
 import numpy as np
 
-METHODS = ("imat", "order1", "order2", "sa")
+METHODS = ("imat", "order1", "order2", "cheb", "sa")
 
 
 def cap_ratio(d, complex_coef=False):
@@ -36,6 +36,8 @@ def step_params(method, p, s, eta=0.85):
     gamma = 2 / (mu_lo + mu_hi)
     rho = (np.sqrt(mu_hi) - np.sqrt(mu_lo)) / (np.sqrt(mu_hi) + np.sqrt(mu_lo))
     bt = 2 * rho ** 2 / (1 + rho ** 4)                   # T0/T2 (Chebyshev momentum), beta = rho^2
+    if method == "cheb":                                 # no safety factor; alpha is tuned and there is no cap
+        eta = 1.0
     return eta * (1 + bt) * gamma, bt, rho
 
 

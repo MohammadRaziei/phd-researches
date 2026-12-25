@@ -1,4 +1,4 @@
-"""Comparison table: IMAT, O1, O2 (alpha tuned per scenario on TUNE_SEEDS) and SA-IMAT (nothing tuned per scenario).
+"""Comparison table: IMAT, Richardson-1, Richardson-2, Chebyshev (alpha tuned per scenario on TUNE_SEEDS) and SA-IMAT (nothing tuned per scenario).
 
 python run_table.py            -> results.md, results.csv, results_table.tex in this folder
 Metrics per scenario and method, averaged over the 40 test seeds:
@@ -18,7 +18,7 @@ from scenarios import SCENARIOS, TUNE_SEEDS, TEST_SEEDS, make
 MAXIT = 200
 REPEATS = 3                                  # timing: fastest of 3 identical runs
 ALPHAS = [0.05, 0.07, 0.1, 0.14, 0.2, 0.28, 0.4, 0.57, 0.8]
-NAMES = {"imat": "IMAT", "order1": "O1", "order2": "O2", "sa": "SA-IMAT"}
+NAMES = {"imat": "IMAT", "order1": "Richardson-1", "order2": "Richardson-2", "cheb": "Chebyshev", "sa": "SA-IMAT"}
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 

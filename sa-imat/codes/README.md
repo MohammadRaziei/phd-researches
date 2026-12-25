@@ -1,6 +1,6 @@
 # codes
 
-آزمایش مقایسه‌ی IMAT، O1، O2 و SA-IMAT (بخش Results مقاله). فقط به `numpy` و `scipy` نیاز دارد و به بقیه‌ی ریپو وابسته نیست.
+آزمایش مقایسه‌ی IMAT، Richardson-1، Richardson-2، Chebyshev و SA-IMAT (بخش Results مقاله). فقط به `numpy` و `scipy` نیاز دارد و به بقیه‌ی ریپو وابسته نیست.
 
 | فایل | کار |
 |---|---|
@@ -8,7 +8,7 @@
 | `scenarios.py` | سناریوها (N=1024، DCT، ماسک برنولی)، seedهای tune و test |
 | `stop_test.py` | آزمون قاعده‌ی توقف عملی (`solve(..., stop=True)`) روی ۲۰۰ seed تازه |
 | `ablation.py`, `transfer_test.py` | حذف تک‌تک اجزای SA-IMAT؛ آزمون روی DFT و ماتریس متعامد تصادفی |
-| `run_table.py` | tune کردن α برای IMAT/O1/O2، اجرای ۴۰ seed تازه، نوشتن جدول |
+| `run_table.py` | tune کردن α برای IMAT/Richardson/Chebyshev، اجرای ۴۰ seed تازه، نوشتن جدول |
 | `fig_spectrum.py` | شکل مدل طیفی در برابر مقادیر ویژه‌ی واقعی `F_S` (خروجی: `../article/fig_spectrum.pdf`) |
 | `run_phase.py`, `fig_phase.py`, `phase_results.json` | نمودار فاز: موفقیت روی شبکه‌ی `p × K/m` (۴۸ خانه، ۲۰ seed، پارامتر رقبا در هر خانه tune می‌شود)؛ خروجی `../article/fig_phase.pdf` |
 | `fig_examples.py` | شکل نمونه‌ی ورودی/خروجی برای هر سناریو (seed اول تست، بدون انتخاب)؛ خروجی `../article/fig_examples.pdf` |

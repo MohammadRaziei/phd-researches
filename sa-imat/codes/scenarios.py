@@ -17,7 +17,7 @@ SCENARIOS = {  # name: (kwargs, target dB)
     "N10": (dict(K=30, p=0.3, noise_snr_db=10), 5),
     "N30": (dict(K=30, p=0.3, noise_snr_db=30), 25),
 }
-TUNE_SEEDS = list(range(100, 108))          # for choosing alpha of IMAT, O1, O2
+TUNE_SEEDS = list(range(100, 108))          # for choosing alpha of IMAT, Richardson-1/2, Chebyshev
 TEST_SEEDS = list(range(210000, 210040))    # 40 fresh seeds, not used for any choice
 
 

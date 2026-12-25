@@ -174,18 +174,18 @@ For $p+s_i\le1$ we have $\gamma_i=\gamma^{(1)}(s_i)$, and if also $s_i<p$, $\bet
 \end{equation}
 The momentum is $0$ at $s_i=0$, reaches $1$ at $s_i=p$ and decreases again for $s_i>p$, where the model is only a heuristic (Section~\ref{sec:scope}).
 
-\paragraph{Two ways to obtain $\tilde\beta$.} Let $x=(\mu_{\max}+\mu_{\min})/(\mu_{\max}-\mu_{\min})$ for the edges of the spectrum.
+\paragraph{Two ways to obtain $\tilde\beta$.} Let $\xi=(\mu_{\max}+\mu_{\min})/(\mu_{\max}-\mu_{\min})$ for the edges of the spectrum.
 
-\emph{First, from the second-order momentum.} With $\beta=\big(x-\sqrt{x^2-1}\big)^2$,
+\emph{First, from the second-order momentum.} With $\beta=\big(\xi-\sqrt{\xi^2-1}\big)^2$,
 \begin{equation}\label{eq:bt1}
 \tilde\beta=\frac{2\beta}{1+\beta^2}.
 \end{equation}
 
-\emph{Second, from the first-order contraction factor.} The first-order iteration has $\rho^{(1)}=1/x$, and the first Chebyshev momentum is $T_0(x)/T_2(x)=1/(2x^2-1)$, that is,
+\emph{Second, from the first-order contraction factor.} The first-order iteration has $\rho^{(1)}=1/\xi$, and the first Chebyshev momentum is $T_0(\xi)/T_2(\xi)=1/(2\xi^2-1)$, that is,
 \begin{equation}\label{eq:bt2}
 \tilde\beta=\frac{\big(\rho^{(1)}\big)^2}{2-\big(\rho^{(1)}\big)^2}.
 \end{equation}
-This route needs neither $\beta$ nor a square root of $x$. The two expressions are equal: $\sqrt\beta+1/\sqrt\beta=2x$ gives $\beta+1/\beta=4x^2-2$, hence $2\beta/(1+\beta^2)=2/(\beta+1/\beta)=1/(2x^2-1)$.
+This route needs neither $\beta$ nor a square root of $\xi$. The two expressions are equal: $\sqrt\beta+1/\sqrt\beta=2\xi$ gives $\beta+1/\beta=4\xi^2-2$, hence $2\beta/(1+\beta^2)=2/(\beta+1/\beta)=1/(2\xi^2-1)$.
 
 Figure~\ref{fig:beta} compares $\tilde\beta=2\beta/(1+\beta^2)$ with the unchanged value $\beta$. For $0<\beta<1$ one has $\tilde\beta-\beta=\beta(1-\beta^2)/(1+\beta^2)>0$, so the momentum used is larger than $\beta$; the two agree at $\beta=0$ and $\beta=1$.
 
@@ -259,9 +259,9 @@ N10, N30 & $30$ & $0.3$ & white Gaussian noise on the observed samples, SNR $10$
 
 Figure~\ref{fig:ex} shows one problem of every scenario. On this seed SA-IMAT reaches the target in all eight scenarios; in S3a it needs $72$ pairs, and its success rate there is $65\,\%$ (Table~\ref{tab:res}). The signal in the figure is the one in the sample domain; in S4 it is the filtered signal.
 
-\paragraph{Compared methods.} IMAT (Algorithm~\ref{alg:imat} with $\lambda=1$), the first-order and second-order iterations of Sections~\ref{sec:first} and~\ref{sec:second} (O1 and O2), and SA-IMAT (Algorithm~\ref{alg:sa}). For IMAT, O1 and O2 the decay $\alpha$ is tuned for every scenario on separate seeds; SA-IMAT tunes nothing per scenario.
+\paragraph{Compared methods.} IMAT (Algorithm~\ref{alg:imat} with $\lambda=1$), the first-order and second-order iterations of Sections~\ref{sec:first} and~\ref{sec:second} (Richardson-1 and Richardson-2), Chebyshev, and SA-IMAT (Algorithm~\ref{alg:sa}). Chebyshev is the iteration with the momentum $\tilde\beta$ and step $(1+\tilde\beta)\gamma$, without the safety factor $\eta$, the automatic threshold and the support cap. All of them apply hard thresholding after each step; the names refer to the linear part. For all methods but SA-IMAT the decay $\alpha$ is tuned for every scenario on separate seeds; SA-IMAT tunes nothing per scenario.
 
-\paragraph{Measures.} For every method and scenario, over the $40$ test seeds: the number of iterations needed to reach the target SNR (a failure counts as $200$); the percentage of runs that reach it within $200$ iterations; the wall time of the iteration loop until the target (the fastest of three identical runs, without the cost of computing the SNR); and the SNR after $60$ iterations, $\mathrm{SNR}_{60}$. One iteration is one transform pair (one call of $\A$ and one of $\Ah$; the code counts the calls), so iterations and pairs are the same number. The target is $40$\,dB against the true coefficients in the noise-free scenarios and the noise SNR minus $5$\,dB in N10 and N30. It uses the true coefficients, so it is an oracle and not a stopping rule; for the same reason $\mathrm{SNR}_{60}$ is taken after $60$ iterations without stopping, and it is very low if an iteration diverges. The decay $\alpha$ of IMAT, O1 and O2 is chosen from nine values, $0.05$ to $0.8$, for every scenario on $8$ tuning seeds; the $40$ test seeds were not used for any choice.
+\paragraph{Measures.} For every method and scenario, over the $40$ test seeds: the number of iterations needed to reach the target SNR (a failure counts as $200$); the percentage of runs that reach it within $200$ iterations; the wall time of the iteration loop until the target (the fastest of three identical runs, without the cost of computing the SNR); and the SNR after $60$ iterations, $\mathrm{SNR}_{60}$. One iteration is one transform pair (one call of $\A$ and one of $\Ah$; the code counts the calls), so iterations and pairs are the same number. The target is $40$\,dB against the true coefficients in the noise-free scenarios and the noise SNR minus $5$\,dB in N10 and N30. It uses the true coefficients, so it is an oracle and not a stopping rule; for the same reason $\mathrm{SNR}_{60}$ is taken after $60$ iterations without stopping, and it is very low if an iteration diverges. The decay $\alpha$ of the methods other than SA-IMAT is chosen from nine values, $0.05$ to $0.8$, for every scenario on $8$ tuning seeds; the $40$ test seeds were not used for any choice.
 
 %% ------------------------------------------------------------------
 \section{Results}\label{sec:res}
@@ -270,10 +270,10 @@ Table~\ref{tab:res} gives the comparison on the scenarios of Table~\ref{tab:scn}
 \begin{table}[!ht]
 \centering\small
 \input{../codes/results_table.tex}
-\caption{IMAT, first-order (O1) and second-order (O2) Richardson IMAT and SA-IMAT on $40$ test seeds. Iterations: mean number to the target, failures counted as $200$ (bold: the lowest). $\alpha$ was tuned per scenario for IMAT, O1 and O2 and does not exist in SA-IMAT. ms: time of the iteration loop until the target. $\mathrm{SNR}_{60}$: SNR after $60$ iterations without stopping.}\label{tab:res}
+\caption{IMAT, Richardson-1, Richardson-2, Chebyshev and SA-IMAT on $40$ test seeds. Iterations: mean number to the target, failures counted as $200$ (bold: the lowest). $\alpha$ was tuned per scenario for all methods but SA-IMAT, where it does not exist. ms: time of the iteration loop until the target. $\mathrm{SNR}_{60}$: SNR after $60$ iterations without stopping.}\label{tab:res}
 \end{table}
 
-Among these four methods SA-IMAT has the lowest mean number of iterations in seven of the eight scenarios; in S4, O2 needs $16$ iterations and SA-IMAT $17$. S3a and X2 are the hardest cases: SA-IMAT succeeds in $65\,\%$ and $48\,\%$ of the runs, the other three in at most $25\,\%$ and $28\,\%$. The largest difference is in H2 ($p=0.9$, so $p+s>1$): IMAT, O1 and O2 succeed in $30\,\%$, $12\,\%$ and $20\,\%$ of the runs, SA-IMAT in all runs with $10$ iterations. In the two noisy scenarios SA-IMAT reaches the target in fewer iterations, but its $\mathrm{SNR}_{60}$ is not higher than that of IMAT in N30 ($29$\,dB against $30$\,dB; in N10 it is $9$\,dB against $7$\,dB). The second-order iteration with the raw momentum ($\beta$ of \eqref{eq:second}) diverges in several scenarios (negative $\mathrm{SNR}_{60}$ in S3a, X2, H2, N10 and N30). Since an iteration is one transform pair for all methods, the time to the target follows the number of iterations; the time of one iteration is $0.03$ to $0.06$\,ms for all methods, and the median over scenarios is higher for SA-IMAT ($0.043$\,ms against $0.038$ to $0.040$\,ms) because of the extra scalar formulas, the momentum vector and the cap.
+Among these five methods SA-IMAT has the lowest mean number of iterations in six of the eight scenarios; in S4 Chebyshev needs $11$ iterations and SA-IMAT $17$, and in N30 $5$ against $6$. S3a and X2 are the hardest cases: SA-IMAT succeeds in $65\,\%$ and $48\,\%$ of the runs, the other four in at most $25\,\%$ and $28\,\%$. The largest difference is in H2 ($p=0.9$, so $p+s>1$): IMAT, Richardson-1, Richardson-2 and Chebyshev succeed in $30\,\%$, $12\,\%$, $20\,\%$ and $48\,\%$ of the runs, SA-IMAT in all runs with $10$ iterations. Chebyshev alone therefore does not explain the gap between Richardson-2 and SA-IMAT; see the ablation below. In N30, $\mathrm{SNR}_{60}$ of SA-IMAT is not higher than that of IMAT ($29$\,dB against $30$\,dB; in N10 it is $9$\,dB against $7$\,dB). Richardson-2, with the raw momentum ($\beta$ of \eqref{eq:second}), diverges in several scenarios (negative $\mathrm{SNR}_{60}$ in S3a, X2, H2, N10 and N30). Since an iteration is one transform pair for all methods, the time to the target follows the number of iterations; the time of one iteration is $0.03$ to $0.05$\,ms for all methods, and the median over scenarios is $0.041$\,ms for SA-IMAT against $0.032$ to $0.040$\,ms for the others.
 
 \paragraph{Stopping rule.} The target SNR of Section~\ref{sec:scn} needs the true coefficients. In practice SA-IMAT can be stopped at the first iteration with
 \begin{equation}\label{eq:stop}
